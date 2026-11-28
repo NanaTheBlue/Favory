@@ -17,15 +17,25 @@ export const FAVOR_STATUSES = [
   'cancelled',
 ] as const;
 
+export const UPDATABLE_FAVOR_STATUSES = [
+  'accepted',
+  'completed',
+  'declined',
+  'cancelled',
+] as const;
+
 export type FavorCategory = (typeof FAVOR_CATEGORIES)[number];
 export type FavorRole = (typeof FAVOR_ROLES)[number];
 export type FavorStatus = (typeof FAVOR_STATUSES)[number];
+export type UpdatableFavorStatus = (typeof UPDATABLE_FAVOR_STATUSES)[number];
 
 export interface FavorRow {
   id: string;
   created_by_id: string;
   requester_id: string;
+  requester_name: string;
   recipient_id: string;
+  recipient_name: string;
   title: string;
   description: string;
   category: FavorCategory;
@@ -40,7 +50,9 @@ export interface Favor {
   id: string;
   createdById: string;
   requesterId: string;
+  requesterName: string;
   recipientId: string;
+  recipientName: string;
   title: string;
   description: string;
   category: FavorCategory;
@@ -82,7 +94,9 @@ export function mapFavorRow(row: FavorRow): Favor {
     id: row.id,
     createdById: row.created_by_id,
     requesterId: row.requester_id,
+    requesterName: row.requester_name,
     recipientId: row.recipient_id,
+    recipientName: row.recipient_name,
     title: row.title,
     description: row.description,
     category: row.category,

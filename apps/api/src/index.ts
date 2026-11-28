@@ -9,14 +9,23 @@ import {
 } from './errors/app-error';
 import { authMiddleware } from './middleware/auth.middleware';
 import { rateLimitMiddleware } from './middleware/rate-limit.middleware';
+import { authRoutes } from './routes/auth.routes';
 import { favorRoutes } from './routes/favor.routes';
 import { healthRoutes } from './routes/health.routes';
 import { itemRoutes } from './routes/item.routes';
+import { inviteRoutes, partnerRoutes } from './routes/partner.routes';
 import type { AppEnv } from './types/env';
 
 const app = new Hono<AppEnv>();
 
 const EXPOSED_CORS_HEADERS = ['Idempotency-Replayed', 'Retry-After'];
+const PROTECTED_PATHS = [
+  '/api/auth/me',
+  '/api/partners',
+  '/api/partners/*',
+  '/api/favors',
+  '/api/favors/*',
+] as const;
 
 function isOriginAllowed(origin: string, configuredOrigins: string | undefined): boolean {
   let parsedOrigin: URL;
@@ -70,9 +79,19 @@ app.use(
   })
 );
 
-// Authenticate both `/api/favors` and `/api/favors/*` before rate limiting so `user:<id>` keying activates
-app.use('/api/favors', authMiddleware);
-app.use('/api/favors/*', authMiddleware);
+// Authenticate protected endpoints before rate limiting so `user:<id>` keying activates
+for (const path of PROTECTED_PATHS) {
+  app.use(path, authMiddleware);
+}
+
+app.use('/api/invites', authMiddleware);
+app.use('/api/invites/*', async (c, next) => {
+  if (c.req.method === 'GET' || c.req.method === 'OPTIONS') {
+    return next();
+  }
+  return authMiddleware(c, next);
+});
+
 app.use('*', rateLimitMiddleware);
 
 const routes = app
@@ -82,14 +101,20 @@ const routes = app
       status: 'ok',
       endpoints: {
         health: '/api/health',
-        items: '/api/items',
+        auth: '/api/auth',
+        invites: '/api/invites',
+        partners: '/api/partners',
         favors: '/api/favors',
+        items: '/api/items',
       },
     })
   )
   .route('/api/health', healthRoutes)
-  .route('/api/items', itemRoutes)
-  .route('/api/favors', favorRoutes);
+  .route('/api/auth', authRoutes)
+  .route('/api/invites', inviteRoutes)
+  .route('/api/partners', partnerRoutes)
+  .route('/api/favors', favorRoutes)
+  .route('/api/items', itemRoutes);
 
 app.notFound((c) => {
   applyErrorCorsHeaders(c);
@@ -118,6 +143,7 @@ app.onError((err, c) => {
   return c.json({ error: 'Internal server error', code: 'INTERNAL_ERROR' }, 500);
 });
 
+export type { AuthSession, LoginInput, RegisterInput, User } from './types/auth';
 export type {
   D1DatabaseBinding,
   D1MetaBinding,
@@ -133,7 +159,14 @@ export type {
   FavorCategory,
   FavorRole,
   FavorStatus,
+  UpdatableFavorStatus,
 } from './types/favor';
 export type { CreateItemInput, HealthReport, Item, UpdateItemInput } from './types/item';
+export type {
+  InvitePreview,
+  Partner,
+  PartnerInvite,
+  PartnersOverview,
+} from './types/partner';
 export type AppType = typeof routes;
 export default app;

@@ -11,7 +11,8 @@ Full-stack TypeScript monorepo boilerplate:
 │   ├── api/                             # Cloudflare Worker (Repository -> Service -> API)
 │   │   ├── migrations/
 │   │   │   ├── 0001_init.sql
-│   │   │   └── 0002_favors.sql
+│   │   │   ├── 0002_favors.sql
+│   │   │   └── 0003_users_and_partners.sql
 │   │   ├── src/
 │   │   │   ├── errors/app-error.ts      # Typed domain/HTTP errors
 │   │   │   ├── middleware/
@@ -53,9 +54,19 @@ Full-stack TypeScript monorepo boilerplate:
 └── package.json
 ```
 
-## Protected Favors API (`POST /api/favors`)
+## Auth & Partner Invites API
 
-Protected by `authMiddleware` (`Authorization: Bearer <jwt>`), designed for mobile clients adding favors between two users (`authUser.id` and `partnerId`):
+- `POST /api/auth/register` — Register with `{ email, displayName, password }` (PBKDF2-SHA256 `100,000` iterations + HS256 JWT)
+- `POST /api/auth/login` — Sign in with `{ email, password }`
+- `GET /api/auth/me` — Current authenticated user (`Authorization: Bearer <jwt>`)
+- `POST /api/invites` — Create a 7-day single-use partner invite code (`?invite=<code>`)
+- `GET /api/invites/:code` — Public invite preview (inviter display name & status)
+- `POST /api/invites/:code/accept` — Accept invite and pair accounts (supports multiple paired partners)
+- `GET /api/partners` — List paired partners and active pending invite links
+
+## Protected Favors API (`/api/favors`)
+
+Protected by `authMiddleware` (`Authorization: Bearer <jwt>`), designed for mobile clients exchanging favors between paired partners (`GET /api/favors`, `POST /api/favors`, `PATCH /api/favors/:id/status`):
 
 - **Headers**:
   - `Authorization: Bearer <jwt>` (required; verified via `AUTH_JWKS_URI` or `JWT_SECRET`)

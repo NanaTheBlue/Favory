@@ -1,13 +1,18 @@
 import {
   BadRequestError,
   ConflictError,
+  ForbiddenError,
+  InternalError,
+  NotFoundError,
 } from '../errors/app-error';
 import type { FavorRepository } from '../repositories/favor.repository';
+import type { PartnerRepository } from '../repositories/partner.repository';
 import type {
   AddFavorCommand,
   AddFavorResult,
   Favor,
   FavorCategory,
+  UpdatableFavorStatus,
 } from '../types/favor';
 
 function normalizeDueAt(dueAt: string | undefined): string | null {
@@ -41,7 +46,15 @@ function matchesReplayPayload(
 }
 
 export class FavorService {
-  constructor(private readonly favorRepo: FavorRepository) {}
+  constructor(
+    private readonly favorRepo: FavorRepository,
+    private readonly partnerRepo: PartnerRepository
+  ) {}
+
+  listFavors(actorUserId: string, partnerId?: string): Promise<Favor[]> {
+    const normalizedPartnerId = partnerId?.trim() || undefined;
+    return this.favorRepo.listForUser(actorUserId, normalizedPartnerId);
+  }
 
   async addFavor(
     actorUserId: string,
@@ -63,6 +76,14 @@ export class FavorService {
     }
     if (!title) {
       throw new BadRequestError('Title is required', 'INVALID_TITLE');
+    }
+
+    const isPaired = await this.partnerRepo.arePaired(actorUserId, partnerId);
+    if (!isPaired) {
+      throw new ForbiddenError(
+        'You must pair with this partner via an invite link before adding favors',
+        'NOT_PAIRED'
+      );
     }
 
     const dueAt = normalizeDueAt(command.dueAt);
@@ -112,5 +133,61 @@ export class FavorService {
     }
 
     return { favor: result.favor, replayed: false };
+  }
+
+  async updateFavorStatus(
+    actorUserId: string,
+    favorId: string,
+    nextStatus: UpdatableFavorStatus
+  ): Promise<Favor> {
+    const favor = await this.favorRepo.findById(favorId);
+    if (!favor) {
+      throw new NotFoundError('Favor not found', 'FAVOR_NOT_FOUND');
+    }
+
+    const isRequester = favor.requesterId === actorUserId;
+    const isRecipient = favor.recipientId === actorUserId;
+    if (!isRequester && !isRecipient) {
+      throw new ForbiddenError('You do not have access to this favor', 'FORBIDDEN');
+    }
+
+    if (
+      favor.status === 'completed' ||
+      favor.status === 'declined' ||
+      favor.status === 'cancelled'
+    ) {
+      throw new ConflictError(
+        `Favor is already ${favor.status}`,
+        'FAVOR_ALREADY_FINALIZED'
+      );
+    }
+
+    if ((nextStatus === 'accepted' || nextStatus === 'declined') && !isRecipient) {
+      throw new ForbiddenError(
+        'Only the recipient can accept or decline a favor',
+        'FORBIDDEN_STATUS_TRANSITION'
+      );
+    }
+
+    if ((nextStatus === 'accepted' || nextStatus === 'declined') && favor.status !== 'pending') {
+      throw new ConflictError(
+        'Only pending favors can be accepted or declined',
+        'INVALID_STATUS_TRANSITION'
+      );
+    }
+
+    if (nextStatus === 'cancelled' && !isRequester) {
+      throw new ForbiddenError(
+        'Only the requester can cancel a favor',
+        'FORBIDDEN_STATUS_TRANSITION'
+      );
+    }
+
+    const updated = await this.favorRepo.updateStatus(favorId, nextStatus);
+    if (!updated) {
+      throw new InternalError('Failed to update favor status', 'FAVOR_UPDATE_FAILED');
+    }
+
+    return updated;
   }
 }

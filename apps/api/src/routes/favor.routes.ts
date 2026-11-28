@@ -3,10 +3,15 @@ import { z } from 'zod';
 import { BadRequestError } from '../errors/app-error';
 import { authMiddleware } from '../middleware/auth.middleware';
 import { D1FavorRepository } from '../repositories/favor.repository';
+import { D1PartnerRepository } from '../repositories/partner.repository';
 import { FavorService } from '../services/favor.service';
 import type { D1DatabaseBinding } from '../types/cloudflare';
 import type { AppEnv } from '../types/env';
-import { FAVOR_CATEGORIES, FAVOR_ROLES } from '../types/favor';
+import {
+  FAVOR_CATEGORIES,
+  FAVOR_ROLES,
+  UPDATABLE_FAVOR_STATUSES,
+} from '../types/favor';
 import { validate } from './validate';
 
 const idempotencyKeySchema = z
@@ -14,6 +19,14 @@ const idempotencyKeySchema = z
   .trim()
   .min(1, 'Idempotency-Key header cannot be empty')
   .max(128, 'Idempotency-Key header cannot exceed 128 characters');
+
+const listFavorsQuerySchema = z.object({
+  partnerId: z.string().trim().min(1).max(128).optional(),
+});
+
+const favorIdParamSchema = z.object({
+  id: z.string().trim().min(1).max(128),
+});
 
 const addFavorSchema = z.object({
   partnerId: z.string().trim().min(1, 'partnerId is required').max(128),
@@ -24,8 +37,12 @@ const addFavorSchema = z.object({
   dueAt: z.iso.datetime({ offset: true }).optional(),
 });
 
+const updateFavorStatusSchema = z.object({
+  status: z.enum(UPDATABLE_FAVOR_STATUSES),
+});
+
 function createFavorService(db: D1DatabaseBinding): FavorService {
-  return new FavorService(new D1FavorRepository(db));
+  return new FavorService(new D1FavorRepository(db), new D1PartnerRepository(db));
 }
 
 function parseOptionalIdempotencyKey(rawHeader: string | undefined): string | undefined {
@@ -42,6 +59,16 @@ function parseOptionalIdempotencyKey(rawHeader: string | undefined): string | un
 
 export const favorRoutes = new Hono<AppEnv>()
   .use('*', authMiddleware)
+  .get('/', validate('query', listFavorsQuerySchema), async (c) => {
+    const authUser = c.get('authUser');
+    const { partnerId } = c.req.valid('query');
+    const favors = await createFavorService(c.env.DB).listFavors(
+      authUser.id,
+      partnerId
+    );
+    c.header('Cache-Control', 'no-store');
+    return c.json({ favors });
+  })
   .post('/', validate('json', addFavorSchema), async (c) => {
     const authUser = c.get('authUser');
     const payload = c.req.valid('json');
@@ -59,4 +86,21 @@ export const favorRoutes = new Hono<AppEnv>()
     }
 
     return c.json({ favor: result.favor }, 201);
-  });
+  })
+  .patch(
+    '/:id/status',
+    validate('param', favorIdParamSchema),
+    validate('json', updateFavorStatusSchema),
+    async (c) => {
+      const authUser = c.get('authUser');
+      const { id } = c.req.valid('param');
+      const { status } = c.req.valid('json');
+      const favor = await createFavorService(c.env.DB).updateFavorStatus(
+        authUser.id,
+        id,
+        status
+      );
+      c.header('Cache-Control', 'no-store');
+      return c.json({ favor });
+    }
+  );
