@@ -2,7 +2,6 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { BadRequestError } from '../errors/app-error';
 import { authMiddleware } from '../middleware/auth.middleware';
-import { favorCreateRateLimitMiddleware } from '../middleware/rate-limit.middleware';
 import { D1FavorRepository } from '../repositories/favor.repository';
 import { FavorService } from '../services/favor.service';
 import type { AppEnv } from '../types/env';
@@ -42,7 +41,7 @@ function parseOptionalIdempotencyKey(rawHeader: string | undefined): string | un
 
 export const favorRoutes = new Hono<AppEnv>()
   .use('*', authMiddleware)
-  .post('/', favorCreateRateLimitMiddleware, validate('json', addFavorSchema), async (c) => {
+  .post('/', validate('json', addFavorSchema), async (c) => {
     const authUser = c.get('authUser');
     const payload = c.req.valid('json');
     const idempotencyKey = parseOptionalIdempotencyKey(c.req.header('Idempotency-Key'));

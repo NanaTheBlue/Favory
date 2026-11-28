@@ -16,7 +16,7 @@ Full-stack TypeScript monorepo boilerplate:
 │   │   │   ├── errors/app-error.ts      # Typed domain/HTTP errors
 │   │   │   ├── middleware/
 │   │   │   │   ├── auth.middleware.ts       # Bearer JWT auth (JWKS or HS256)
-│   │   │   │   └── rate-limit.middleware.ts # IP & per-user Cloudflare RateLimit guards
+│   │   │   │   └── rate-limit.middleware.ts # Global Cloudflare RateLimit guard
 │   │   │   ├── repositories/            # D1 SQLite persistence layer
 │   │   │   │   ├── favor.repository.ts
 │   │   │   │   ├── health.repository.ts
@@ -61,8 +61,7 @@ Protected by `authMiddleware` (`Authorization: Bearer <jwt>`), designed for mobi
   - `Authorization: Bearer <jwt>` (required; verified via `AUTH_JWKS_URI` or `JWT_SECRET`)
   - `Idempotency-Key: <uuid>` (optional; prevents duplicate favors on mobile network retries — identical retries return `200` with `Idempotency-Replayed: true`, conflicting payloads return `409`)
 - **Rate Limiting (`ratelimits` in `apps/api/wrangler.jsonc`)**:
-  - `API_RATE_LIMITER`: pre-auth IP guard on `/api/*` (`120 req / 60s` per IP)
-  - `FAVOR_WRITE_RATE_LIMITER`: post-auth user guard on `POST /api/favors` (`20 req / 60s` per `authUser.id`, avoiding mobile CGNAT false positives)
+  - `API_RATE_LIMITER`: global middleware applied across all routes (`120 req / 60s`), running after `authMiddleware` on `/api/favors/*` so authenticated requests key by `user:<id>` (avoiding mobile CGNAT collisions) and public routes fall back to `ip:<client-ip>`
   - Exceeded limits return `429 Too Many Requests` with `Retry-After` and `code: "RATE_LIMIT_EXCEEDED"`
 - **JSON Body**:
   ```json

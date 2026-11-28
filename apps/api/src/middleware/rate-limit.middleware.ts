@@ -1,14 +1,9 @@
 import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { TooManyRequestsError } from '../errors/app-error';
-import type { AppEnv, Bindings } from '../types/env';
+import type { AppEnv, AuthUser } from '../types/env';
 
-interface RateLimitMiddlewareOptions {
-  scope: string;
-  retryAfterSeconds: number;
-  selectLimiter: (env: Bindings) => RateLimit | undefined;
-  selectKey: (c: Context<AppEnv>) => string;
-}
+const RETRY_AFTER_SECONDS = 60;
 
 function getClientIp(c: Context<AppEnv>): string {
   const cfIp = c.req.header('cf-connecting-ip')?.trim();
@@ -18,47 +13,32 @@ function getClientIp(c: Context<AppEnv>): string {
   return forwarded || 'local-dev';
 }
 
-function createRateLimitMiddleware({
-  scope,
-  retryAfterSeconds,
-  selectLimiter,
-  selectKey,
-}: RateLimitMiddlewareOptions) {
-  return createMiddleware<AppEnv>(async (c, next) => {
-    if (c.req.method === 'OPTIONS') {
-      return next();
-    }
-
-    const limiter = selectLimiter(c.env);
-    if (!limiter) {
-      return next();
-    }
-
-    const key = `${scope}:${selectKey(c)}`;
-    const { success } = await limiter.limit({ key });
-    if (!success) {
-      throw new TooManyRequestsError(
-        'Rate limit exceeded. Please wait before retrying.',
-        retryAfterSeconds
-      );
-    }
-
-    await next();
-  });
+function getRateLimitKey(c: Context<AppEnv>): string {
+  const authUser = c.get('authUser') as AuthUser | undefined;
+  if (authUser?.id) {
+    return `user:${authUser.id}`;
+  }
+  return `ip:${getClientIp(c)}`;
 }
 
-/** Pre-auth IP rate limiter to absorb unauthenticated request floods. */
-export const apiIpRateLimitMiddleware = createRateLimitMiddleware({
-  scope: 'ip',
-  retryAfterSeconds: 60,
-  selectLimiter: (env) => env.API_RATE_LIMITER,
-  selectKey: getClientIp,
-});
+/** Global Cloudflare RateLimit middleware protecting all routes. */
+export const rateLimitMiddleware = createMiddleware<AppEnv>(async (c, next) => {
+  if (c.req.method === 'OPTIONS') {
+    return next();
+  }
 
-/** Per-user rate limiter applied after authMiddleware so mobile CGNAT users do not affect each other. */
-export const favorCreateRateLimitMiddleware = createRateLimitMiddleware({
-  scope: 'favor-create',
-  retryAfterSeconds: 60,
-  selectLimiter: (env) => env.FAVOR_WRITE_RATE_LIMITER,
-  selectKey: (c) => c.get('authUser').id,
+  const limiter = c.env.API_RATE_LIMITER;
+  if (!limiter) {
+    return next();
+  }
+
+  const { success } = await limiter.limit({ key: getRateLimitKey(c) });
+  if (!success) {
+    throw new TooManyRequestsError(
+      'Rate limit exceeded. Please wait before retrying.',
+      RETRY_AFTER_SECONDS
+    );
+  }
+
+  await next();
 });

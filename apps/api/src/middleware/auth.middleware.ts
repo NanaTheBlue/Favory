@@ -86,6 +86,15 @@ async function verifyBearerToken(
 
 /** Protects routes with Bearer JWT authentication (JWKS or HS256 secret). */
 export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
+  if (c.req.method === 'OPTIONS') {
+    return next();
+  }
+
+  const existingUser = c.get('authUser') as AuthUser | undefined;
+  if (existingUser?.id) {
+    return next();
+  }
+
   const token = extractBearerToken(c.req.header('Authorization'));
   if (!token) {
     throw new UnauthorizedError(

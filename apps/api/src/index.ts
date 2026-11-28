@@ -7,7 +7,8 @@ import {
   TooManyRequestsError,
   UnauthorizedError,
 } from './errors/app-error';
-import { apiIpRateLimitMiddleware } from './middleware/rate-limit.middleware';
+import { authMiddleware } from './middleware/auth.middleware';
+import { rateLimitMiddleware } from './middleware/rate-limit.middleware';
 import { favorRoutes } from './routes/favor.routes';
 import { healthRoutes } from './routes/health.routes';
 import { itemRoutes } from './routes/item.routes';
@@ -56,7 +57,9 @@ app.use(
   })
 );
 
-app.use('/api/*', apiIpRateLimitMiddleware);
+// Authenticate protected routes before rate limiting so user:<id> keying activates (avoiding mobile CGNAT collisions)
+app.use('/api/favors/*', authMiddleware);
+app.use('*', rateLimitMiddleware);
 
 const routes = app
   .get('/', (c) =>
