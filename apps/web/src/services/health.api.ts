@@ -1,8 +1,8 @@
 import type { HealthReport } from '@favory/api';
-import { api, assertOk } from './client';
+import { api, throwApiError } from './client';
 
 export async function fetchHealth(): Promise<HealthReport> {
   const res = await api.api.health.$get();
-  await assertOk(res, 'Worker health check failed');
+  if (!res.ok) return throwApiError(res, 'Worker health check failed');
   return res.json();
 }

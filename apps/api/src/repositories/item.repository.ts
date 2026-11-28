@@ -1,3 +1,4 @@
+import type { D1DatabaseBinding } from '../types/cloudflare';
 import {
   mapItemRow,
   type CreateItemInput,
@@ -17,14 +18,14 @@ export interface ItemRepository {
 const ITEM_COLUMNS = 'id, title, notes, is_favorite, created_at, updated_at';
 
 export class D1ItemRepository implements ItemRepository {
-  constructor(private readonly db: D1Database) {}
+  constructor(private readonly db: D1DatabaseBinding) {}
 
   async findAll(): Promise<Item[]> {
     const { results } = await this.db
       .prepare(`SELECT ${ITEM_COLUMNS} FROM items ORDER BY is_favorite DESC, id DESC`)
       .all<ItemRow>();
 
-    return results.map(mapItemRow);
+    return (results ?? []).map(mapItemRow);
   }
 
   async findById(id: number): Promise<Item | null> {

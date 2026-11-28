@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
@@ -15,6 +15,8 @@ import { itemRoutes } from './routes/item.routes';
 import type { AppEnv } from './types/env';
 
 const app = new Hono<AppEnv>();
+
+const EXPOSED_CORS_HEADERS = ['Idempotency-Replayed', 'Retry-After'];
 
 function isOriginAllowed(origin: string, configuredOrigins: string | undefined): boolean {
   let parsedOrigin: URL;
@@ -42,6 +44,17 @@ function isOriginAllowed(origin: string, configuredOrigins: string | undefined):
   });
 }
 
+function applyErrorCorsHeaders(c: Context<AppEnv>): void {
+  if (!c.req.path.startsWith('/api')) return;
+
+  const origin = c.req.header('Origin');
+  if (!origin || !isOriginAllowed(origin, c.env.CORS_ORIGIN)) return;
+
+  c.header('Access-Control-Allow-Origin', origin);
+  c.header('Access-Control-Expose-Headers', EXPOSED_CORS_HEADERS.join(', '));
+  c.header('Vary', 'Origin');
+}
+
 app.use('*', logger());
 
 app.use(
@@ -53,11 +66,12 @@ app.use(
     },
     allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
-    exposeHeaders: ['Idempotency-Replayed', 'Retry-After'],
+    exposeHeaders: EXPOSED_CORS_HEADERS,
   })
 );
 
-// Authenticate protected routes before rate limiting so user:<id> keying activates (avoiding mobile CGNAT collisions)
+// Authenticate both `/api/favors` and `/api/favors/*` before rate limiting so `user:<id>` keying activates
+app.use('/api/favors', authMiddleware);
 app.use('/api/favors/*', authMiddleware);
 app.use('*', rateLimitMiddleware);
 
@@ -77,9 +91,14 @@ const routes = app
   .route('/api/items', itemRoutes)
   .route('/api/favors', favorRoutes);
 
-app.notFound((c) => c.json({ error: 'Not found', code: 'NOT_FOUND' }, 404));
+app.notFound((c) => {
+  applyErrorCorsHeaders(c);
+  return c.json({ error: 'Not found', code: 'NOT_FOUND' }, 404);
+});
 
 app.onError((err, c) => {
+  applyErrorCorsHeaders(c);
+
   if (err instanceof UnauthorizedError) {
     c.header('WWW-Authenticate', 'Bearer');
   }
@@ -99,6 +118,13 @@ app.onError((err, c) => {
   return c.json({ error: 'Internal server error', code: 'INTERNAL_ERROR' }, 500);
 });
 
+export type {
+  D1DatabaseBinding,
+  D1MetaBinding,
+  D1PreparedStatementBinding,
+  D1ResultBinding,
+  RateLimitBinding,
+} from './types/cloudflare';
 export type { AppEnv, AuthUser, Bindings, Variables } from './types/env';
 export type {
   AddFavorCommand,

@@ -1,9 +1,10 @@
 import { Hono } from 'hono';
 import { D1HealthRepository } from '../repositories/health.repository';
 import { HealthService } from '../services/health.service';
+import type { D1DatabaseBinding } from '../types/cloudflare';
 import type { AppEnv } from '../types/env';
 
-function createHealthService(db: D1Database): HealthService {
+function createHealthService(db: D1DatabaseBinding): HealthService {
   return new HealthService(new D1HealthRepository(db));
 }
 

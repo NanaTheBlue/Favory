@@ -1,4 +1,5 @@
 import { InternalError } from '../errors/app-error';
+import type { D1DatabaseBinding } from '../types/cloudflare';
 import {
   mapFavorRow,
   type CreateFavorRecord,
@@ -19,7 +20,7 @@ function isUniqueConstraintError(err: unknown): boolean {
 }
 
 export class D1FavorRepository implements FavorRepository {
-  constructor(private readonly db: D1Database) {}
+  constructor(private readonly db: D1DatabaseBinding) {}
 
   async findByIdempotencyKey(
     createdById: string,

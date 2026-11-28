@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { D1ItemRepository } from '../repositories/item.repository';
 import { ItemService } from '../services/item.service';
+import type { D1DatabaseBinding } from '../types/cloudflare';
 import type { AppEnv } from '../types/env';
 import { validate } from './validate';
 
@@ -28,7 +29,7 @@ const updateItemSchema = z
     { message: 'At least one field must be provided' }
   );
 
-function createItemService(db: D1Database): ItemService {
+function createItemService(db: D1DatabaseBinding): ItemService {
   return new ItemService(new D1ItemRepository(db));
 }
 

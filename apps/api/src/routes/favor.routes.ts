@@ -4,6 +4,7 @@ import { BadRequestError } from '../errors/app-error';
 import { authMiddleware } from '../middleware/auth.middleware';
 import { D1FavorRepository } from '../repositories/favor.repository';
 import { FavorService } from '../services/favor.service';
+import type { D1DatabaseBinding } from '../types/cloudflare';
 import type { AppEnv } from '../types/env';
 import { FAVOR_CATEGORIES, FAVOR_ROLES } from '../types/favor';
 import { validate } from './validate';
@@ -23,7 +24,7 @@ const addFavorSchema = z.object({
   dueAt: z.iso.datetime({ offset: true }).optional(),
 });
 
-function createFavorService(db: D1Database): FavorService {
+function createFavorService(db: D1DatabaseBinding): FavorService {
   return new FavorService(new D1FavorRepository(db));
 }
 

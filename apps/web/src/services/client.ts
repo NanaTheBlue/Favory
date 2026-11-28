@@ -17,7 +17,10 @@ export class ApiClientError extends Error {
   }
 }
 
-export async function readApiError(res: Response, fallback: string): Promise<string> {
+export async function readApiError(
+  res: { json(): Promise<unknown> },
+  fallback: string
+): Promise<string> {
   try {
     const data = (await res.json()) as { error?: unknown; message?: unknown };
     if (typeof data.error === 'string' && data.error.trim()) return data.error;
@@ -28,8 +31,9 @@ export async function readApiError(res: Response, fallback: string): Promise<str
   }
 }
 
-export async function assertOk(res: Response, fallback: string): Promise<void> {
-  if (!res.ok) {
-    throw new ApiClientError(await readApiError(res, fallback), res.status);
-  }
+export async function throwApiError(
+  res: { status: number; json(): Promise<unknown> },
+  fallback: string
+): Promise<never> {
+  throw new ApiClientError(await readApiError(res, fallback), res.status);
 }
