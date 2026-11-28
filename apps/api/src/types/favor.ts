@@ -1,0 +1,94 @@
+export const FAVOR_CATEGORIES = [
+  'general',
+  'errand',
+  'chore',
+  'ride',
+  'food',
+  'other',
+] as const;
+
+export const FAVOR_ROLES = ['request', 'offer'] as const;
+
+export const FAVOR_STATUSES = [
+  'pending',
+  'accepted',
+  'completed',
+  'declined',
+  'cancelled',
+] as const;
+
+export type FavorCategory = (typeof FAVOR_CATEGORIES)[number];
+export type FavorRole = (typeof FAVOR_ROLES)[number];
+export type FavorStatus = (typeof FAVOR_STATUSES)[number];
+
+export interface FavorRow {
+  id: string;
+  created_by_id: string;
+  requester_id: string;
+  recipient_id: string;
+  title: string;
+  description: string;
+  category: FavorCategory;
+  status: FavorStatus;
+  due_at: string | null;
+  idempotency_key: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Favor {
+  id: string;
+  createdById: string;
+  requesterId: string;
+  recipientId: string;
+  title: string;
+  description: string;
+  category: FavorCategory;
+  status: FavorStatus;
+  dueAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AddFavorCommand {
+  partnerId: string;
+  role: FavorRole;
+  title: string;
+  description: string;
+  category: FavorCategory;
+  dueAt?: string;
+  idempotencyKey?: string;
+}
+
+export interface CreateFavorRecord {
+  id: string;
+  createdById: string;
+  requesterId: string;
+  recipientId: string;
+  title: string;
+  description: string;
+  category: FavorCategory;
+  dueAt: string | null;
+  idempotencyKey: string | null;
+}
+
+export interface AddFavorResult {
+  favor: Favor;
+  replayed: boolean;
+}
+
+export function mapFavorRow(row: FavorRow): Favor {
+  return {
+    id: row.id,
+    createdById: row.created_by_id,
+    requesterId: row.requester_id,
+    recipientId: row.recipient_id,
+    title: row.title,
+    description: row.description,
+    category: row.category,
+    status: row.status,
+    dueAt: row.due_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}

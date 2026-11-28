@@ -1,0 +1,25 @@
+{
+  "name": "favory",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w @favory/api\" \"npm run dev -w @favory/web\"",
+    "dev:api": "npm run dev -w @favory/api",
+    "dev:web": "npm run dev -w @favory/web",
+    "build": "npm run build -w @favory/api && npm run build -w @favory/web",
+    "typecheck": "npm run typecheck -w @favory/api && npm run typecheck -w @favory/web",
+    "db:migrate:local": "npm run db:migrate:local -w @favory/api",
+    "db:migrate:remote": "npm run db:migrate:remote -w @favory/api",
+    "deploy:api": "npm run deploy -w @favory/api",
+    "deploy:web": "npm run deploy -w @favory/web"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}

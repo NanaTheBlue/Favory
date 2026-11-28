@@ -1,0 +1,140 @@
+# Favory
+
+Full-stack TypeScript monorepo boilerplate:
+- **API (`apps/api`)**: [Hono](https://hono.dev/) on **Cloudflare Workers** + **Cloudflare D1 (SQLite)** using a **Repository → Service → API** layered architecture
+- **Frontend (`apps/web`)**: **React + Vite** on **Cloudflare Pages** organized into modular UI components, custom hooks, and typed Hono RPC (`hc<AppType>`) API services
+
+## Architecture
+
+```text
+├── apps/
+│   ├── api/                             # Cloudflare Worker (Repository -> Service -> API)
+│   │   ├── migrations/
+│   │   │   ├── 0001_init.sql
+│   │   │   └── 0002_favors.sql
+│   │   ├── src/
+│   │   │   ├── errors/app-error.ts      # Typed domain/HTTP errors
+│   │   │   ├── middleware/
+│   │   │   │   ├── auth.middleware.ts       # Bearer JWT auth (JWKS or HS256)
+│   │   │   │   └── rate-limit.middleware.ts # IP & per-user Cloudflare RateLimit guards
+│   │   │   ├── repositories/            # D1 SQLite persistence layer
+│   │   │   │   ├── favor.repository.ts
+│   │   │   │   ├── health.repository.ts
+│   │   │   │   └── item.repository.ts
+│   │   │   ├── services/                # Business logic & validation rules
+│   │   │   │   ├── favor.service.ts
+│   │   │   │   ├── health.service.ts
+│   │   │   │   └── item.service.ts
+│   │   │   ├── routes/                  # Hono HTTP handlers & Zod request validation
+│   │   │   │   ├── validate.ts
+│   │   │   │   ├── favor.routes.ts
+│   │   │   │   ├── health.routes.ts
+│   │   │   │   └── item.routes.ts
+│   │   │   ├── types/
+│   │   │   │   ├── env.ts
+│   │   │   │   ├── favor.ts
+│   │   │   │   └── item.ts
+│   │   │   └── index.ts                 # App composition, CORS, error handler, AppType
+│   │   └── wrangler.jsonc
+│   └── web/                             # Cloudflare Pages + React + Vite
+│       ├── public/_redirects
+│       ├── src/
+│       │   ├── components/
+│       │   │   ├── items/               # ItemForm, ItemList, ItemCard
+│       │   │   ├── layout/              # Header
+│       │   │   └── ui/                  # Card, Alert, HealthBadge
+│       │   ├── hooks/                   # useHealth, useItems
+│       │   ├── services/                # client.ts, health.api.ts, items.api.ts
+│       │   ├── styles/tokens.css
+│       │   ├── App.tsx
+│       │   └── main.tsx
+│       ├── vite.config.ts
+│       └── wrangler.jsonc
+└── package.json
+```
+
+## Protected Favors API (`POST /api/favors`)
+
+Protected by `authMiddleware` (`Authorization: Bearer <jwt>`), designed for mobile clients adding favors between two users (`authUser.id` and `partnerId`):
+
+- **Headers**:
+  - `Authorization: Bearer <jwt>` (required; verified via `AUTH_JWKS_URI` or `JWT_SECRET`)
+  - `Idempotency-Key: <uuid>` (optional; prevents duplicate favors on mobile network retries — identical retries return `200` with `Idempotency-Replayed: true`, conflicting payloads return `409`)
+- **Rate Limiting (`ratelimits` in `apps/api/wrangler.jsonc`)**:
+  - `API_RATE_LIMITER`: pre-auth IP guard on `/api/*` (`120 req / 60s` per IP)
+  - `FAVOR_WRITE_RATE_LIMITER`: post-auth user guard on `POST /api/favors` (`20 req / 60s` per `authUser.id`, avoiding mobile CGNAT false positives)
+  - Exceeded limits return `429 Too Many Requests` with `Retry-After` and `code: "RATE_LIMIT_EXCEEDED"`
+- **JSON Body**:
+  ```json
+  {
+    "partnerId": "user_2",
+    "role": "request",
+    "title": "Pick up coffee",
+    "description": "Oat latte on the way back",
+    "category": "errand",
+    "dueAt": "2026-12-01T15:00:00Z"
+  }
+  ```
+  - `role`: `"request"` (caller asks `partnerId`, default) or `"offer"` (caller offers a favor to `partnerId`)
+  - `category`: `"general" | "errand" | "chore" | "ride" | "food" | "other"` (default `"general"`)
+  - `dueAt`: optional RFC 3339 / ISO-8601 timestamp with timezone offset
+
+## Local Development
+
+1. **Select your Node version (with `nvm`) and install dependencies:**
+   ```bash
+   nvm use # or select your installed Node >= 20 LTS
+   npm install
+   ```
+
+2. **Configure local Worker auth variables:**
+   Copy `apps/api/.dev.vars.example` to `apps/api/.dev.vars` and set `JWT_SECRET` (or `AUTH_JWKS_URI`).
+
+3. **Apply D1 SQLite migrations locally:**
+   ```bash
+   npm run db:migrate:local
+   ```
+
+4. **Start both the Worker API (`:8787`) and React frontend (`:5173`):**
+   ```bash
+   npm run dev
+   ```
+   - Frontend: `http://localhost:5173` (Vite proxies `/api/*` to `http://127.0.0.1:8787`)
+   - Worker API: `http://localhost:8787/api/health`
+
+## Production Deployment (Cloudflare)
+
+### 1. Create the D1 Database, Set Secrets & Deploy the Worker (`apps/api`)
+
+```bash
+cd apps/api
+npx wrangler login
+npx wrangler d1 create favory-db
+```
+
+Copy the `database_id` returned by Wrangler into `apps/api/wrangler.jsonc`, set your auth secret (if using HS256 `JWT_SECRET`) or `AUTH_JWKS_URI` in `vars`, then apply migrations remotely and deploy:
+
+```bash
+npx wrangler secret put JWT_SECRET
+npm run db:migrate:remote
+npm run deploy:api
+```
+
+Note the deployed Worker URL (for example `https://favory-api.<your-subdomain>.workers.dev`).
+
+### 2. Deploy the React Frontend to Cloudflare Pages (`apps/web`)
+
+Set `VITE_API_URL` to your deployed Worker URL when building the Pages frontend (either via `.env.production` or Cloudflare Pages dashboard Environment Variables):
+
+```powershell
+$env:VITE_API_URL="https://favory-api.<your-subdomain>.workers.dev"
+npm run deploy -w @favory/web
+```
+
+### 3. Configure CORS on the Worker
+
+Update `CORS_ORIGIN` in `apps/api/wrangler.jsonc` to include your deployed Cloudflare Pages URL (comma-separated if supporting multiple domains or preview URLs, e.g. `https://favory-web.pages.dev,https://*.favory-web.pages.dev`), then redeploy the Worker:
+
+```bash
+npm run deploy:api
+```

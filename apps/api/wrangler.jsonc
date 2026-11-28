@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "favory-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-27",
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    // Comma-separated frontend origins allowed by CORS in production (e.g. your Cloudflare Pages URL)
+    "CORS_ORIGIN": "http://localhost:5173"
+    // Optional public JWT validation settings (never put JWT_SECRET in wrangler.jsonc; use `wrangler secret put JWT_SECRET`):
+    // "AUTH_JWKS_URI": "https://your-auth-domain/.well-known/jwks.json",
+    // "JWT_ISSUER": "https://your-auth-domain/",
+    // "JWT_AUDIENCE": "favory-api"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "favory-db",
+      // Replace with the UUID returned by `npx wrangler d1 create favory-db` before remote deploy
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "API_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
+    },
+    {
+      "name": "FAVOR_WRITE_RATE_LIMITER",
+      "namespace_id": "1002",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
+    }
+  ]
+}

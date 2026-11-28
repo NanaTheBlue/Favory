@@ -1,0 +1,11 @@
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+
+.heading {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+}
