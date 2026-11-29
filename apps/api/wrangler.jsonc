@@ -7,8 +7,10 @@
     "enabled": true
   },
   "vars": {
-    // Comma-separated frontend origins allowed by CORS in production (e.g. your Cloudflare Pages URL)
+    // Comma-separated frontend origins allowed by CORS in production (e.g. https://yourdomain.com or https://app.yourdomain.com)
     "CORS_ORIGIN": "http://localhost:5173"
+    // Optional: set when Pages and Worker live on sibling subdomains (e.g. ".yourdomain.com"):
+    // "COOKIE_DOMAIN": ".yourdomain.com",
     // Optional public JWT validation settings (never put JWT_SECRET in wrangler.jsonc; use `wrangler secret put JWT_SECRET`):
     // "AUTH_JWKS_URI": "https://your-auth-domain/.well-known/jwks.json",
     // "JWT_ISSUER": "https://your-auth-domain/",

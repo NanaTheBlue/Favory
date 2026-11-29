@@ -15,6 +15,7 @@ import { healthRoutes } from './routes/health.routes';
 import { itemRoutes } from './routes/item.routes';
 import { inviteRoutes, partnerRoutes } from './routes/partner.routes';
 import type { AppEnv } from './types/env';
+import { isOriginAllowed } from './utils/origin';
 
 const app = new Hono<AppEnv>();
 
@@ -27,32 +28,6 @@ const PROTECTED_PATHS = [
   '/api/favors/*',
 ] as const;
 
-function isOriginAllowed(origin: string, configuredOrigins: string | undefined): boolean {
-  let parsedOrigin: URL;
-  try {
-    parsedOrigin = new URL(origin);
-  } catch {
-    return false;
-  }
-
-  const allowed = (configuredOrigins ?? 'http://localhost:5173')
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-
-  return allowed.some((pattern) => {
-    if (pattern === '*') return true;
-    if (pattern.startsWith('https://*.')) {
-      const hostSuffix = pattern.slice('https://*'.length);
-      return (
-        parsedOrigin.protocol === 'https:' &&
-        parsedOrigin.hostname.endsWith(hostSuffix)
-      );
-    }
-    return origin === pattern;
-  });
-}
-
 function applyErrorCorsHeaders(c: Context<AppEnv>): void {
   if (!c.req.path.startsWith('/api')) return;
 
@@ -60,6 +35,7 @@ function applyErrorCorsHeaders(c: Context<AppEnv>): void {
   if (!origin || !isOriginAllowed(origin, c.env.CORS_ORIGIN)) return;
 
   c.header('Access-Control-Allow-Origin', origin);
+  c.header('Access-Control-Allow-Credentials', 'true');
   c.header('Access-Control-Expose-Headers', EXPOSED_CORS_HEADERS.join(', '));
   c.header('Vary', 'Origin');
 }
@@ -73,6 +49,7 @@ app.use(
       if (!origin) return '';
       return isOriginAllowed(origin, c.env.CORS_ORIGIN) ? origin : '';
     },
+    credentials: true,
     allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
     exposeHeaders: EXPOSED_CORS_HEADERS,

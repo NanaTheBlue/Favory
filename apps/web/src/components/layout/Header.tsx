@@ -1,27 +1,40 @@
+import type { User } from '@favory/api';
 import type { HealthState } from '../../hooks/useHealth';
-import { API_TARGET_LABEL } from '../../services/client';
 import { HealthBadge } from '../ui/HealthBadge';
+import { PixelIcon } from '../ui/PixelIcon';
 import styles from './Header.module.css';
 
 interface HeaderProps {
+  user: User | null;
   health: HealthState;
   onRefreshHealth: () => void;
+  onLogout: () => void;
 }
 
-export function Header({ health, onRefreshHealth }: HeaderProps) {
+export function Header({
+  user,
+  health,
+  onRefreshHealth,
+  onLogout,
+}: HeaderProps) {
   return (
     <header className={styles.header}>
-      <div>
-        <h1 className={styles.title}>Favory</h1>
-        <p className={styles.subtitle}>
-          React on Cloudflare Pages → Hono API on Workers + D1 SQLite
-        </p>
-        <p className={styles.meta}>
-          API target: <code>{API_TARGET_LABEL}</code>
-        </p>
+      <div className={styles.brandGroup}>
+        <PixelIcon name="heart" size={24} />
+        <h1 className={styles.title}>FAVORY</h1>
       </div>
 
-      <HealthBadge status={health} onRetry={onRefreshHealth} />
+      <div className={styles.rightGroup}>
+        <HealthBadge status={health} onRetry={onRefreshHealth} />
+        {user && (
+          <>
+            <span className={styles.userChip}>{user.displayName}</span>
+            <button type="button" className={styles.signOut} onClick={onLogout}>
+              EXIT
+            </button>
+          </>
+        )}
+      </div>
     </header>
   );
 }

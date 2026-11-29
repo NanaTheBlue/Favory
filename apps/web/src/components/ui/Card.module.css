@@ -1,11 +1,41 @@
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1.25rem;
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--pixel-shadow);
+}
+
+.headerBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  background: var(--surface-muted);
+  border-bottom: 2px solid var(--border);
 }
 
 .heading {
-  margin: 0 0 1rem;
-  font-size: 1.1rem;
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.cornerDots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.cornerDots span {
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border: 1px solid var(--border);
+}
+
+.body {
+  padding: 1rem;
 }

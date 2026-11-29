@@ -11,7 +11,7 @@ export function Alert({ message, onDismiss }: AlertProps) {
       <span>{message}</span>
       {onDismiss && (
         <button type="button" className={styles.dismiss} onClick={onDismiss}>
-          Dismiss
+          OK
         </button>
       )}
     </div>

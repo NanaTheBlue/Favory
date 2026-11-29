@@ -8,6 +8,7 @@ export interface AuthUser {
 export type Bindings = {
   DB: D1DatabaseBinding;
   CORS_ORIGIN?: string;
+  COOKIE_DOMAIN?: string;
   JWT_SECRET?: string;
   AUTH_JWKS_URI?: string;
   JWT_ISSUER?: string;

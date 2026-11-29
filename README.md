@@ -56,9 +56,10 @@ Full-stack TypeScript monorepo boilerplate:
 
 ## Auth & Partner Invites API
 
-- `POST /api/auth/register` — Register with `{ email, displayName, password }` (PBKDF2-SHA256 `100,000` iterations + HS256 JWT)
-- `POST /api/auth/login` — Sign in with `{ email, password }`
-- `GET /api/auth/me` — Current authenticated user (`Authorization: Bearer <jwt>`)
+- `POST /api/auth/register` — Register with `{ email, displayName, password }` (PBKDF2-SHA256 `100,000` iterations + `HttpOnly; SameSite=Lax` session cookie)
+- `POST /api/auth/login` — Sign in with `{ email, password }` and set `HttpOnly` session cookie
+- `POST /api/auth/logout` — Clear `HttpOnly` session cookie
+- `GET /api/auth/me` — Current authenticated user (via `favory_session` `HttpOnly` cookie or `Authorization: Bearer <jwt>`)
 - `POST /api/invites` — Create a 7-day single-use partner invite code (`?invite=<code>`)
 - `GET /api/invites/:code` — Public invite preview (inviter display name & status)
 - `POST /api/invites/:code/accept` — Accept invite and pair accounts (supports multiple paired partners)
@@ -91,26 +92,17 @@ Protected by `authMiddleware` (`Authorization: Bearer <jwt>`), designed for mobi
 
 ## Local Development
 
-1. **Select your Node version (with `nvm`) and install dependencies:**
-   ```bash
-   nvm use # or select your installed Node >= 20 LTS
-   npm install
-   ```
+Start the entire stack locally with **one command**:
 
-2. **Configure local Worker auth variables:**
-   Copy `apps/api/.dev.vars.example` to `apps/api/.dev.vars` and set `JWT_SECRET` (or `AUTH_JWKS_URI`).
+```powershell
+npm run dev
+```
 
-3. **Apply D1 SQLite migrations locally:**
-   ```bash
-   npm run db:migrate:local
-   ```
-
-4. **Start both the Worker API (`:8787`) and React frontend (`:5173`):**
-   ```bash
-   npm run dev
-   ```
-   - Frontend: `http://localhost:5173` (Vite proxies `/api/*` to `http://127.0.0.1:8787`)
-   - Worker API: `http://localhost:8787/api/health`
+*(Or `npm start`.)* On startup, `scripts/dev.mjs` automatically:
+1. Runs `npm install` if `node_modules` is missing
+2. Creates `apps/api/.dev.vars` with a generated 256-bit `JWT_SECRET` if missing
+3. Applies any pending local D1 SQLite migrations (`npm run db:migrate:local`)
+4. Launches both the Worker API (`http://localhost:8787`) and React frontend (`http://localhost:5173`, proxying `/api/*` to `http://127.0.0.1:8787`)
 
 ## Production Deployment (Cloudflare)
 

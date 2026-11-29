@@ -7,9 +7,9 @@ interface HealthBadgeProps {
 }
 
 const STATUS_LABELS: Record<HealthState, string> = {
-  checking: 'Checking Worker & D1...',
-  ok: 'Worker + D1 connected',
-  error: 'Worker unreachable',
+  checking: 'SYNC...',
+  ok: 'ONLINE',
+  error: 'OFFLINE',
 };
 
 export function HealthBadge({ status, onRetry }: HealthBadgeProps) {
@@ -26,7 +26,7 @@ export function HealthBadge({ status, onRetry }: HealthBadgeProps) {
       className={styles.badge}
       aria-live="polite"
       onClick={onRetry}
-      title="Click to re-check Worker and D1 health"
+      title="Tap to re-check Cloudflare Worker and D1 status"
     >
       <span className={dotClass} aria-hidden="true" />
       <span>{STATUS_LABELS[status]}</span>

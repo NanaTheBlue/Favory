@@ -1,10 +1,17 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { ForbiddenError } from '../errors/app-error';
 import { authMiddleware } from '../middleware/auth.middleware';
 import { D1UserRepository } from '../repositories/user.repository';
 import { AuthService } from '../services/auth.service';
 import type { D1DatabaseBinding } from '../types/cloudflare';
 import type { AppEnv } from '../types/env';
+import { isValidCookieMutationOrigin } from '../utils/origin';
+import {
+  clearSessionCookie,
+  readSessionCookie,
+  setSessionCookie,
+} from '../utils/session-cookie';
 import { validate } from './validate';
 
 const emailSchema = z
@@ -35,14 +42,31 @@ export const authRoutes = new Hono<AppEnv>()
   .post('/register', validate('json', registerSchema), async (c) => {
     const payload = c.req.valid('json');
     const session = await createAuthService(c.env.DB).register(payload, c.env);
+    setSessionCookie(c, session.token);
     c.header('Cache-Control', 'no-store');
-    return c.json(session, 201);
+    return c.json({ user: session.user }, 201);
   })
   .post('/login', validate('json', loginSchema), async (c) => {
     const payload = c.req.valid('json');
     const session = await createAuthService(c.env.DB).login(payload, c.env);
+    setSessionCookie(c, session.token);
     c.header('Cache-Control', 'no-store');
-    return c.json(session);
+    return c.json({ user: session.user });
+  })
+  .post('/logout', (c) => {
+    if (
+      readSessionCookie(c) &&
+      !isValidCookieMutationOrigin(
+        c.req.url,
+        c.req.header('Origin'),
+        c.env.CORS_ORIGIN
+      )
+    ) {
+      throw new ForbiddenError('Untrusted request origin', 'CSRF_REJECTED');
+    }
+    clearSessionCookie(c);
+    c.header('Cache-Control', 'no-store');
+    return c.json({ ok: true });
   })
   .get('/me', authMiddleware, async (c) => {
     const authUser = c.get('authUser');

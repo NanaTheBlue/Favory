@@ -1,7 +1,13 @@
 import { createMiddleware } from 'hono/factory';
 import { verify, verifyWithJwks } from 'hono/jwt';
-import { ServiceUnavailableError, UnauthorizedError } from '../errors/app-error';
+import {
+  ForbiddenError,
+  ServiceUnavailableError,
+  UnauthorizedError,
+} from '../errors/app-error';
 import type { AppEnv, AuthUser, Bindings } from '../types/env';
+import { isMutationMethod, isValidCookieMutationOrigin } from '../utils/origin';
+import { readSessionCookie } from '../utils/session-cookie';
 
 const ASYMMETRIC_ALGORITHMS = ['RS256', 'ES256', 'EdDSA'] as const;
 
@@ -46,7 +52,7 @@ function assertClaimsAndBuildUser(
   };
 }
 
-async function verifyBearerToken(
+async function verifyAccessToken(
   token: string,
   env: Bindings
 ): Promise<Record<string, unknown>> {
@@ -80,11 +86,11 @@ async function verifyBearerToken(
     if (err instanceof ServiceUnavailableError) {
       throw err;
     }
-    throw new UnauthorizedError('Invalid or expired access token', 'INVALID_TOKEN');
+    throw new UnauthorizedError('Invalid or expired session', 'INVALID_TOKEN');
   }
 }
 
-/** Protects routes with Bearer JWT authentication (JWKS or HS256 secret). */
+/** Authenticates requests via HttpOnly session cookie (with CSRF Origin check) or Bearer JWT. */
 export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
   if (c.req.method === 'OPTIONS') {
     return next();
@@ -95,15 +101,27 @@ export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
     return next();
   }
 
-  const token = extractBearerToken(c.req.header('Authorization'));
+  const bearerToken = extractBearerToken(c.req.header('Authorization'));
+  const cookieToken = bearerToken ? null : readSessionCookie(c);
+  const token = bearerToken ?? cookieToken;
+
   if (!token) {
-    throw new UnauthorizedError(
-      'Missing or invalid Authorization header',
-      'MISSING_TOKEN'
-    );
+    throw new UnauthorizedError('Authentication required', 'MISSING_TOKEN');
   }
 
-  const payload = await verifyBearerToken(token, c.env);
+  if (
+    cookieToken &&
+    isMutationMethod(c.req.method) &&
+    !isValidCookieMutationOrigin(
+      c.req.url,
+      c.req.header('Origin'),
+      c.env.CORS_ORIGIN
+    )
+  ) {
+    throw new ForbiddenError('Untrusted request origin', 'CSRF_REJECTED');
+  }
+
+  const payload = await verifyAccessToken(token, c.env);
   const authUser = assertClaimsAndBuildUser(payload, c.env);
 
   c.set('authUser', authUser);

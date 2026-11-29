@@ -3,9 +3,10 @@ import { hc } from 'hono/client';
 
 const configuredApiUrl = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
 
-export const API_TARGET_LABEL = configuredApiUrl || 'Vite proxy (/api -> 127.0.0.1:8787)';
-
-export const api = hc<AppType>(configuredApiUrl || window.location.origin);
+export const api = hc<AppType>(configuredApiUrl || window.location.origin, {
+  fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+    fetch(input, { ...init, credentials: 'include' }),
+});
 
 export class ApiClientError extends Error {
   readonly status: number;

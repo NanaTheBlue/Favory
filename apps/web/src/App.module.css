@@ -1,12 +1,76 @@
-.page {
-  max-width: 780px;
+.shell {
+  width: 100%;
+  max-width: 540px;
   margin: 0 auto;
-  padding: 2rem 1.25rem 4rem;
+  padding: 1rem 0.9rem 3.5rem;
   display: grid;
-  gap: 1.5rem;
+  gap: 1rem;
 }
 
 .stack {
   display: grid;
-  gap: 1.5rem;
+  gap: 1rem;
+}
+
+.dashboardGrid {
+  display: grid;
+  gap: 1rem;
+}
+
+.leftPane,
+.rightPane {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* Mobile (< 900px): TabNav switches between Favors cards and Partners cards */
+@media (max-width: 899px) {
+  .dashboardGrid[data-active-tab='favors'] .partnersItem {
+    display: none;
+  }
+
+  .dashboardGrid[data-active-tab='partners'] .favorsItem {
+    display: none;
+  }
+}
+
+/* Desktop (>= 900px): Full horizontal split-screen layout with both panes visible */
+@media (min-width: 900px) {
+  .shell {
+    max-width: 1220px;
+    padding: 1.5rem 2rem 3.5rem;
+    gap: 1.35rem;
+  }
+
+  .mobileTabs {
+    display: none;
+  }
+
+  .dashboardGrid {
+    grid-template-columns: minmax(370px, 430px) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .leftPane {
+    position: sticky;
+    top: 1.25rem;
+    gap: 1.25rem;
+  }
+
+  .rightPane {
+    gap: 1.25rem;
+  }
+}
+
+.loadingBox {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 var(--pixel-shadow);
+  padding: 2rem 1rem;
+  text-align: center;
+  font-family: var(--font-pixel);
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }

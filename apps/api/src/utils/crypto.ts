@@ -6,7 +6,7 @@ import type { Bindings } from '../types/env';
 const PBKDF2_ITERATIONS = 100_000;
 const SALT_BYTES = 16;
 const KEY_BITS = 256;
-const ACCESS_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+export const ACCESS_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 function toBase64Url(bytes: Uint8Array): string {
   let binary = '';

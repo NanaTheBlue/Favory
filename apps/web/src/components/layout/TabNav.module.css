@@ -1,0 +1,36 @@
+.nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.tab {
+  min-height: 2.85rem;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--border);
+  color: var(--text-muted);
+  font-family: var(--font-pixel);
+  font-size: 0.76rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.5rem;
+}
+
+.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow:
+    0 3px 0 var(--border),
+    inset 0 2px 0 var(--accent-highlight);
+}
+
+.count {
+  padding: 0.05rem 0.4rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--border);
+  font-size: 0.68rem;
+}
