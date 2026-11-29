@@ -18,7 +18,7 @@
     "cf-typegen": "wrangler types",
     "db:migrate:local": "wrangler d1 migrations apply favory-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply favory-db --remote",
-    "db:query:local": "wrangler d1 execute favory-db --local --command \"SELECT * FROM items;\""
+    "db:query:local": "wrangler d1 execute favory-db --local --command \"SELECT id, title, status FROM favors;\""
   },
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",

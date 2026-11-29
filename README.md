@@ -12,45 +12,56 @@ Full-stack TypeScript monorepo boilerplate:
 │   │   ├── migrations/
 │   │   │   ├── 0001_init.sql
 │   │   │   ├── 0002_favors.sql
-│   │   │   └── 0003_users_and_partners.sql
+│   │   │   ├── 0003_users_and_partners.sql
+│   │   │   └── 0004_drop_items.sql
 │   │   ├── src/
 │   │   │   ├── errors/app-error.ts      # Typed domain/HTTP errors
 │   │   │   ├── middleware/
-│   │   │   │   ├── auth.middleware.ts       # Bearer JWT auth (JWKS or HS256)
+│   │   │   │   ├── auth.middleware.ts       # HttpOnly cookie + Bearer JWT auth & CSRF guard
 │   │   │   │   └── rate-limit.middleware.ts # Global Cloudflare RateLimit guard
 │   │   │   ├── repositories/            # D1 SQLite persistence layer
 │   │   │   │   ├── favor.repository.ts
 │   │   │   │   ├── health.repository.ts
-│   │   │   │   └── item.repository.ts
+│   │   │   │   ├── partner.repository.ts
+│   │   │   │   └── user.repository.ts
 │   │   │   ├── services/                # Business logic & validation rules
+│   │   │   │   ├── auth.service.ts
 │   │   │   │   ├── favor.service.ts
 │   │   │   │   ├── health.service.ts
-│   │   │   │   └── item.service.ts
+│   │   │   │   └── partner.service.ts
 │   │   │   ├── routes/                  # Hono HTTP handlers & Zod request validation
-│   │   │   │   ├── validate.ts
+│   │   │   │   ├── auth.routes.ts
 │   │   │   │   ├── favor.routes.ts
 │   │   │   │   ├── health.routes.ts
-│   │   │   │   └── item.routes.ts
+│   │   │   │   ├── partner.routes.ts
+│   │   │   │   └── validate.ts
 │   │   │   ├── types/
+│   │   │   │   ├── auth.ts
+│   │   │   │   ├── cloudflare.ts
 │   │   │   │   ├── env.ts
 │   │   │   │   ├── favor.ts
-│   │   │   │   └── item.ts
+│   │   │   │   ├── health.ts
+│   │   │   │   └── partner.ts
+│   │   │   ├── utils/                   # crypto.ts, origin.ts, session-cookie.ts
 │   │   │   └── index.ts                 # App composition, CORS, error handler, AppType
 │   │   └── wrangler.jsonc
 │   └── web/                             # Cloudflare Pages + React + Vite
 │       ├── public/_redirects
 │       ├── src/
 │       │   ├── components/
-│       │   │   ├── items/               # ItemForm, ItemList, ItemCard
-│       │   │   ├── layout/              # Header
-│       │   │   └── ui/                  # Card, Alert, HealthBadge
-│       │   ├── hooks/                   # useHealth, useItems
-│       │   ├── services/                # client.ts, health.api.ts, items.api.ts
+│       │   │   ├── auth/                # AuthScreen
+│       │   │   ├── favors/              # FavorForm, FavorList, FavorCard
+│       │   │   ├── layout/              # Header, TabNav
+│       │   │   ├── partners/            # InviteBanner, InviteGenerator, PartnerList
+│       │   │   └── ui/                  # Card, Alert, HealthBadge, PixelIcon
+│       │   ├── hooks/                   # useAuth, useInviteLink, usePartners, useFavors, useHealth
+│       │   ├── services/                # client.ts, auth.api.ts, partners.api.ts, favors.api.ts, health.api.ts
 │       │   ├── styles/tokens.css
 │       │   ├── App.tsx
 │       │   └── main.tsx
 │       ├── vite.config.ts
 │       └── wrangler.jsonc
+├── scripts/dev.mjs                      # One-command local dev bootstrapper
 └── package.json
 ```
 

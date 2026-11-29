@@ -1,5 +1,5 @@
 import type { HealthRepository } from '../repositories/health.repository';
-import type { HealthReport } from '../types/item';
+import type { HealthReport } from '../types/health';
 
 export class HealthService {
   constructor(private readonly healthRepo: HealthRepository) {}

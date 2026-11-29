@@ -12,7 +12,6 @@ import { rateLimitMiddleware } from './middleware/rate-limit.middleware';
 import { authRoutes } from './routes/auth.routes';
 import { favorRoutes } from './routes/favor.routes';
 import { healthRoutes } from './routes/health.routes';
-import { itemRoutes } from './routes/item.routes';
 import { inviteRoutes, partnerRoutes } from './routes/partner.routes';
 import type { AppEnv } from './types/env';
 import { isOriginAllowed } from './utils/origin';
@@ -82,7 +81,6 @@ const routes = app
         invites: '/api/invites',
         partners: '/api/partners',
         favors: '/api/favors',
-        items: '/api/items',
       },
     })
   )
@@ -90,8 +88,7 @@ const routes = app
   .route('/api/auth', authRoutes)
   .route('/api/invites', inviteRoutes)
   .route('/api/partners', partnerRoutes)
-  .route('/api/favors', favorRoutes)
-  .route('/api/items', itemRoutes);
+  .route('/api/favors', favorRoutes);
 
 app.notFound((c) => {
   applyErrorCorsHeaders(c);
@@ -138,7 +135,7 @@ export type {
   FavorStatus,
   UpdatableFavorStatus,
 } from './types/favor';
-export type { CreateItemInput, HealthReport, Item, UpdateItemInput } from './types/item';
+export type { HealthReport } from './types/health';
 export type {
   InvitePreview,
   Partner,
