@@ -115,39 +115,39 @@ npm run dev
 3. Applies any pending local D1 SQLite migrations (`npm run db:migrate:local`)
 4. Launches both the Worker API (`http://localhost:8787`) and React frontend (`http://localhost:5173`, proxying `/api/*` to `http://127.0.0.1:8787`)
 
-## Production Deployment (Cloudflare)
+## Automatic Deployment (GitHub Actions + Cloudflare)
 
-### 1. Create the D1 Database, Set Secrets & Deploy the Worker (`apps/api`)
+Two GitHub Actions workflows automate verification and production deploys:
+- **[`.github/workflows/ci.yml`](.github/workflows/ci.yml)**: Runs `npm ci`, `npm run typecheck`, and `npm run build` on every Pull Request to `main`.
+- **[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)**: On every push to `main` (or manual **Run workflow**), typechecks the monorepo, builds `apps/web`, applies remote D1 migrations, deploys `favory-api` to Cloudflare Workers, and deploys `favory-web` to Cloudflare Pages.
 
-```bash
-cd apps/api
-npx wrangler login
-npx wrangler d1 create favory-db
-```
+### One-Time Cloudflare & GitHub Setup
 
-Copy the `database_id` returned by Wrangler into `apps/api/wrangler.jsonc`, set your auth secret (if using HS256 `JWT_SECRET`) or `AUTH_JWKS_URI` in `vars`, then apply migrations remotely and deploy:
+1. **Create your Cloudflare D1 database, Pages project, and Worker JWT secret:**
+   ```powershell
+   cd apps/api
+   npx wrangler login
+   npx wrangler d1 create favory-db
+   npx wrangler secret put JWT_SECRET
+   npx wrangler pages project create favory-web --production-branch=main
+   ```
 
-```bash
-npx wrangler secret put JWT_SECRET
-npm run db:migrate:remote
-npm run deploy:api
-```
+2. **Update [`apps/api/wrangler.jsonc`](apps/api/wrangler.jsonc):**
+   - Replace `database_id` (`00000000-0000-0000-0000-000000000000`) with the UUID returned by `wrangler d1 create favory-db`.
+   - Set `CORS_ORIGIN` to your production frontend origin (e.g. `https://yourdomain.com` or `https://app.yourdomain.com`).
+   - If Pages and Workers run on sibling subdomains (e.g. `app.yourdomain.com` and `api.yourdomain.com`), also set `"COOKIE_DOMAIN": ".yourdomain.com"`.
 
-Note the deployed Worker URL (for example `https://favory-api.<your-subdomain>.workers.dev`).
+3. **Create a Cloudflare API Token** (*My Profile → API Tokens → Create Custom Token*) with permissions:
+   - `Account` → `Workers Scripts` → `Edit`
+   - `Account` → `D1` → `Edit`
+   - `Account` → `Cloudflare Pages` → `Edit`
+   - `Account` → `Account Settings` → `Read`
 
-### 2. Deploy the React Frontend to Cloudflare Pages (`apps/web`)
+4. **Add GitHub Repository Secrets & Variables** (*Repo Settings → Secrets and variables → Actions*):
+   - **Secrets**:
+     - `CLOUDFLARE_API_TOKEN` — token created above
+     - `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare Account ID
+   - **Variables (optional)**:
+     - `VITE_API_URL` — set to your Worker origin if on a separate subdomain (e.g. `https://api.yourdomain.com`); leave blank if using a same-host Worker Route (`https://yourdomain.com/api/*`).
 
-Set `VITE_API_URL` to your deployed Worker URL when building the Pages frontend (either via `.env.production` or Cloudflare Pages dashboard Environment Variables):
-
-```powershell
-$env:VITE_API_URL="https://favory-api.<your-subdomain>.workers.dev"
-npm run deploy -w @favory/web
-```
-
-### 3. Configure CORS on the Worker
-
-Update `CORS_ORIGIN` in `apps/api/wrangler.jsonc` to include your deployed Cloudflare Pages URL (comma-separated if supporting multiple domains or preview URLs, e.g. `https://favory-web.pages.dev,https://*.favory-web.pages.dev`), then redeploy the Worker:
-
-```bash
-npm run deploy:api
-```
+5. **Push to `main`**: GitHub Actions will automatically migrate D1 and deploy both `favory-api` and `favory-web`.
