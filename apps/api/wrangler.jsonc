@@ -20,7 +20,7 @@
     {
       "binding": "DB",
       "database_name": "favory-db",
-      // Replace with the UUID returned by `npx wrangler d1 create favory-db` before remote deploy
+      // Local placeholder UUID; production deploys inject the real UUID from GitHub Secret `D1_DATABASE_ID`
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }

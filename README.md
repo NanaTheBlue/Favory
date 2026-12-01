@@ -133,7 +133,7 @@ Two GitHub Actions workflows automate verification and production deploys:
    ```
 
 2. **Update [`apps/api/wrangler.jsonc`](apps/api/wrangler.jsonc):**
-   - Replace `database_id` (`00000000-0000-0000-0000-000000000000`) with the UUID returned by `wrangler d1 create favory-db`.
+   - Keep the placeholder `database_id` in the public repo (GitHub Actions injects the real UUID from `D1_DATABASE_ID` during deploy).
    - Set `CORS_ORIGIN` to your production frontend origin (e.g. `https://yourdomain.com` or `https://app.yourdomain.com`).
    - If Pages and Workers run on sibling subdomains (e.g. `app.yourdomain.com` and `api.yourdomain.com`), also set `"COOKIE_DOMAIN": ".yourdomain.com"`.
 
@@ -147,6 +147,7 @@ Two GitHub Actions workflows automate verification and production deploys:
    - **Secrets**:
      - `CLOUDFLARE_API_TOKEN` — token created above
      - `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare Account ID
+     - `D1_DATABASE_ID` — UUID returned by `npx wrangler d1 create favory-db`
    - **Variables (optional)**:
      - `VITE_API_URL` — set to your Worker origin if on a separate subdomain (e.g. `https://api.yourdomain.com`); leave blank if using a same-host Worker Route (`https://yourdomain.com/api/*`).
 
