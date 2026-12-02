@@ -66,8 +66,33 @@ jobs:
 
       - name: Build React frontend for Cloudflare Pages
         env:
-          VITE_API_URL: ${{ vars.VITE_API_URL }}
-        run: npm run build -w @favory/web
+          VITE_API_URL: ${{ vars.VITE_API_URL || secrets.VITE_API_URL }}
+        run: |
+          API_URL="$(printf '%s' "$VITE_API_URL" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          if [ -z "$API_URL" ]; then
+            echo "::error::Missing VITE_API_URL. Add it under GitHub Settings -> Secrets and variables -> Actions -> Variables (e.g. https://favory-api.<your-subdomain>.workers.dev)."
+            exit 1
+          fi
+          case "$API_URL" in
+            https://*) ;;
+            *)
+              echo "::error::VITE_API_URL must start with https://"
+              exit 1
+              ;;
+          esac
+          case "$API_URL" in
+            *.pages.dev|*.pages.dev/*)
+              echo "::error::VITE_API_URL points to a Cloudflare Pages domain instead of your Worker API URL."
+              exit 1
+              ;;
+          esac
+          export VITE_API_URL="${API_URL%/}"
+          npm run build -w @favory/web
+          if ! grep -Fq "$VITE_API_URL" apps/web/dist/assets/*.js; then
+            echo "::error::VITE_API_URL was not found in the built Vite bundle."
+            exit 1
+          fi
+          echo "Verified API URL is baked into built frontend bundle."
 
       - name: Apply remote Cloudflare D1 migrations
         uses: cloudflare/wrangler-action@v4
@@ -91,5 +116,5 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/web
-          command: pages deploy dist --project-name=favory-web --branch=main
+          command: pages deploy dist --project-name=favory-web --branch=main --commit-dirty=true
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
