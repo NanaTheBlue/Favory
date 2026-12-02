@@ -7,8 +7,8 @@
     "enabled": true
   },
   "vars": {
-    // Comma-separated frontend origins allowed by CORS in production (e.g. https://yourdomain.com or https://app.yourdomain.com)
-    "CORS_ORIGIN": "http://localhost:5173"
+    // Comma-separated frontend origins allowed by CORS in production (add your custom domain here once ready)
+    "CORS_ORIGIN": "http://localhost:5173,https://favory-web.pages.dev,https://*.favory-web.pages.dev"
     // Optional: set when Pages and Worker live on sibling subdomains (e.g. ".yourdomain.com"):
     // "COOKIE_DOMAIN": ".yourdomain.com",
     // Optional public JWT validation settings (never put JWT_SECRET in wrangler.jsonc; use `wrangler secret put JWT_SECRET`):
