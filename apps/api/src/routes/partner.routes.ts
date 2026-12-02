@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { authMiddleware } from '../middleware/auth.middleware';
+import { D1FavorRepository } from '../repositories/favor.repository';
 import { D1PartnerRepository } from '../repositories/partner.repository';
 import { PartnerService } from '../services/partner.service';
 import type { D1DatabaseBinding } from '../types/cloudflare';
@@ -16,8 +17,19 @@ const inviteCodeParamSchema = z.object({
     .regex(/^[A-Za-z0-9_-]+$/, 'Invalid invite code format'),
 });
 
+const partnerIdParamSchema = z.object({
+  partnerId: z
+    .string()
+    .trim()
+    .min(1, 'Invalid partner ID')
+    .max(128, 'Invalid partner ID'),
+});
+
 function createPartnerService(db: D1DatabaseBinding): PartnerService {
-  return new PartnerService(new D1PartnerRepository(db));
+  return new PartnerService(
+    new D1PartnerRepository(db),
+    new D1FavorRepository(db)
+  );
 }
 
 export const inviteRoutes = new Hono<AppEnv>()
@@ -56,4 +68,18 @@ export const partnerRoutes = new Hono<AppEnv>()
     const overview = await createPartnerService(c.env.DB).getOverview(authUser.id);
     c.header('Cache-Control', 'no-store');
     return c.json(overview);
-  });
+  })
+  .delete(
+    '/:partnerId',
+    validate('param', partnerIdParamSchema),
+    async (c) => {
+      const authUser = c.get('authUser');
+      const { partnerId } = c.req.valid('param');
+      const result = await createPartnerService(c.env.DB).removePartner(
+        authUser.id,
+        partnerId
+      );
+      c.header('Cache-Control', 'no-store');
+      return c.json(result);
+    }
+  );

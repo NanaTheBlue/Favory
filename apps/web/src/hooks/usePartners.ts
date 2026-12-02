@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   createPartnerInvite,
   fetchPartnersOverview,
+  removePartner,
 } from '../services/partners.api';
 
 export function buildInviteUrl(code: string): string {
@@ -16,6 +17,7 @@ export function usePartners(enabled: boolean) {
   const [activeInvites, setActiveInvites] = useState<PartnerInvite[]>([]);
   const [loading, setLoading] = useState(false);
   const [creatingInvite, setCreatingInvite] = useState(false);
+  const [removingPartnerId, setRemovingPartnerId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const reloadPartners = useCallback(async () => {
@@ -92,6 +94,21 @@ export function usePartners(enabled: boolean) {
     );
   }, []);
 
+  const unpairPartner = useCallback(async (partnerId: string): Promise<boolean> => {
+    setRemovingPartnerId(partnerId);
+    setError(null);
+    try {
+      await removePartner(partnerId);
+      setPartners((prev) => prev.filter((existing) => existing.id !== partnerId));
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not remove partner');
+      return false;
+    } finally {
+      setRemovingPartnerId(null);
+    }
+  }, []);
+
   const clearError = useCallback(() => setError(null), []);
 
   return {
@@ -99,10 +116,12 @@ export function usePartners(enabled: boolean) {
     activeInvites,
     loading,
     creatingInvite,
+    removingPartnerId,
     error,
     reloadPartners,
     generateInvite,
     mergeAcceptedPartner,
+    unpairPartner,
     clearError,
   };
 }

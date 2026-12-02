@@ -33,3 +33,13 @@ export async function acceptPartnerInvite(
   if (!res.ok) return throwApiError(res, 'Could not accept invite link');
   return res.json();
 }
+
+export async function removePartner(
+  partnerId: string
+): Promise<{ removedPartnerId: string }> {
+  const res = await api.api.partners[':partnerId'].$delete({
+    param: { partnerId },
+  });
+  if (!res.ok) return throwApiError(res, 'Failed to remove partner');
+  return res.json();
+}

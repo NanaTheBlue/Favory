@@ -22,6 +22,7 @@ export interface PartnerRepository {
   listActiveInvitesForUser(userId: string, nowIso: string): Promise<PartnerInvite[]>;
   claimInvite(code: string, acceptedById: string, nowIso: string): Promise<boolean>;
   ensurePartnership(actorUserId: string, partnerUserId: string): Promise<Partner | null>;
+  removePartnership(user1Id: string, user2Id: string): Promise<boolean>;
   arePaired(user1Id: string, user2Id: string): Promise<boolean>;
   listPartnersForUser(userId: string): Promise<Partner[]>;
 }
@@ -130,6 +131,17 @@ export class D1PartnerRepository implements PartnerRepository {
       .first<PartnerRow>();
 
     return row ? mapPartnerRow(row) : null;
+  }
+
+  async removePartnership(user1Id: string, user2Id: string): Promise<boolean> {
+    if (user1Id === user2Id) return false;
+    const [userAId, userBId] = canonicalPair(user1Id, user2Id);
+    const result = await this.db
+      .prepare(`DELETE FROM partnerships WHERE user_a_id = ? AND user_b_id = ?`)
+      .bind(userAId, userBId)
+      .run();
+
+    return (result.meta.changes ?? 0) > 0;
   }
 
   async arePaired(user1Id: string, user2Id: string): Promise<boolean> {

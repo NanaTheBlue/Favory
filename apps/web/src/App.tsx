@@ -41,6 +41,21 @@ export function App() {
     setActiveTab('favors');
   }
 
+  async function handleRemovePartner(partnerId: string): Promise<boolean> {
+    const removed = await partnersState.unpairPartner(partnerId);
+    if (removed) {
+      if (preferredPartnerId === partnerId) {
+        setPreferredPartnerId('');
+      }
+      if (favorsState.filterPartnerId === partnerId) {
+        favorsState.setFilterPartnerId('');
+      } else {
+        void favorsState.reloadFavors();
+      }
+    }
+    return removed;
+  }
+
   function handleFocusInviteSection() {
     setActiveTab('partners');
     inviteSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -133,7 +148,9 @@ export function App() {
                   <PartnerList
                     partners={partnersState.partners}
                     loading={partnersState.loading}
+                    removingPartnerId={partnersState.removingPartnerId}
                     onSelectPartnerForFavor={handleSelectPartnerForFavor}
+                    onRemovePartner={handleRemovePartner}
                   />
                 </Card>
               </div>

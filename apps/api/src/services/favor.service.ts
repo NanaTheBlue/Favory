@@ -151,6 +151,17 @@ export class FavorService {
       throw new ForbiddenError('You do not have access to this favor', 'FORBIDDEN');
     }
 
+    const stillPaired = await this.partnerRepo.arePaired(
+      favor.requesterId,
+      favor.recipientId
+    );
+    if (!stillPaired) {
+      throw new ForbiddenError(
+        'You are no longer paired with this partner',
+        'NOT_PAIRED'
+      );
+    }
+
     if (
       favor.status === 'completed' ||
       favor.status === 'declined' ||

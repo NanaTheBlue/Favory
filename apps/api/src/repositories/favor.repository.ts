@@ -14,6 +14,7 @@ export interface FavorRepository {
   listForUser(userId: string, partnerId?: string): Promise<Favor[]>;
   create(record: CreateFavorRecord): Promise<{ favor: Favor; created: boolean }>;
   updateStatus(id: string, status: FavorStatus): Promise<Favor | null>;
+  cancelOpenFavorsBetween(user1Id: string, user2Id: string): Promise<number>;
 }
 
 const SELECT_FAVOR_QUERY = `
@@ -155,5 +156,22 @@ export class D1FavorRepository implements FavorRepository {
     }
 
     return this.findById(id);
+  }
+
+  async cancelOpenFavorsBetween(user1Id: string, user2Id: string): Promise<number> {
+    const result = await this.db
+      .prepare(
+        `UPDATE favors
+         SET status = 'cancelled', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         WHERE status IN ('pending', 'accepted')
+           AND (
+             (requester_id = ? AND recipient_id = ?)
+             OR (requester_id = ? AND recipient_id = ?)
+           )`
+      )
+      .bind(user1Id, user2Id, user2Id, user1Id)
+      .run();
+
+    return result.meta.changes ?? 0;
   }
 }

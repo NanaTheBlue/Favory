@@ -4,6 +4,7 @@ import {
   InternalError,
   NotFoundError,
 } from '../errors/app-error';
+import type { FavorRepository } from '../repositories/favor.repository';
 import type { PartnerRepository } from '../repositories/partner.repository';
 import type {
   InvitePreview,
@@ -17,7 +18,10 @@ const INVITE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 const MAX_ACTIVE_INVITES = 10;
 
 export class PartnerService {
-  constructor(private readonly partnerRepo: PartnerRepository) {}
+  constructor(
+    private readonly partnerRepo: PartnerRepository,
+    private readonly favorRepo?: Pick<FavorRepository, 'cancelOpenFavorsBetween'>
+  ) {}
 
   async createInvite(inviterId: string): Promise<PartnerInvite> {
     const nowMs = Date.now();
@@ -137,5 +141,32 @@ export class PartnerService {
     ]);
 
     return { partners, activeInvites };
+  }
+
+  async removePartner(
+    actorUserId: string,
+    partnerId: string
+  ): Promise<{ removedPartnerId: string }> {
+    const trimmedPartnerId = partnerId.trim();
+    if (!trimmedPartnerId || trimmedPartnerId === actorUserId) {
+      throw new BadRequestError(
+        'Cannot remove yourself as a partner',
+        'INVALID_PARTNER_ID'
+      );
+    }
+
+    const removed = await this.partnerRepo.removePartnership(
+      actorUserId,
+      trimmedPartnerId
+    );
+    if (!removed) {
+      throw new NotFoundError('Partner not found', 'PARTNERSHIP_NOT_FOUND');
+    }
+
+    if (this.favorRepo) {
+      await this.favorRepo.cancelOpenFavorsBetween(actorUserId, trimmedPartnerId);
+    }
+
+    return { removedPartnerId: trimmedPartnerId };
   }
 }
