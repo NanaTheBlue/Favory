@@ -14,6 +14,7 @@ export type Bindings = {
   JWT_ISSUER?: string;
   JWT_AUDIENCE?: string;
   API_RATE_LIMITER?: RateLimitBinding;
+  AUTH_RATE_LIMITER?: RateLimitBinding;
 };
 
 export type Variables = {

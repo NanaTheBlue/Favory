@@ -82,15 +82,17 @@ export function FavorCard({
             </button>
           )}
 
-          <button
-            type="button"
-            className={styles.btn}
-            disabled={busy}
-            onClick={() => void onUpdateStatus(favor.id, 'completed')}
-          >
-            <PixelIcon name="check" size={14} />
-            <span>DONE</span>
-          </button>
+          {favor.status === 'accepted' && (
+            <button
+              type="button"
+              className={styles.btn}
+              disabled={busy}
+              onClick={() => void onUpdateStatus(favor.id, 'completed')}
+            >
+              <PixelIcon name="check" size={14} />
+              <span>DONE</span>
+            </button>
+          )}
 
           {isRecipient && favor.status === 'pending' && (
             <button

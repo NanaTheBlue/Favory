@@ -14,12 +14,25 @@ import type {
 import { generateInviteCode } from '../utils/crypto';
 
 const INVITE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+const MAX_ACTIVE_INVITES = 10;
 
 export class PartnerService {
   constructor(private readonly partnerRepo: PartnerRepository) {}
 
   async createInvite(inviterId: string): Promise<PartnerInvite> {
-    const expiresAt = new Date(Date.now() + INVITE_TTL_MS).toISOString();
+    const nowMs = Date.now();
+    const activeInvites = await this.partnerRepo.listActiveInvitesForUser(
+      inviterId,
+      new Date(nowMs).toISOString()
+    );
+    if (activeInvites.length >= MAX_ACTIVE_INVITES) {
+      throw new ConflictError(
+        `You already have ${MAX_ACTIVE_INVITES} active invite links`,
+        'MAX_ACTIVE_INVITES_REACHED'
+      );
+    }
+
+    const expiresAt = new Date(nowMs + INVITE_TTL_MS).toISOString();
     const invite = await this.partnerRepo.createInvite({
       id: crypto.randomUUID(),
       code: generateInviteCode(),

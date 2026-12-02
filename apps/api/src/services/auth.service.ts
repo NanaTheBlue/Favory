@@ -12,7 +12,12 @@ import {
   type User,
 } from '../types/auth';
 import type { Bindings } from '../types/env';
-import { hashPassword, signAccessToken, verifyPassword } from '../utils/crypto';
+import {
+  hashPassword,
+  signAccessToken,
+  verifyDummyPassword,
+  verifyPassword,
+} from '../utils/crypto';
 
 export class AuthService {
   constructor(private readonly userRepo: UserRepository) {}
@@ -50,7 +55,10 @@ export class AuthService {
     }
 
     const user = mapUserRow(created);
-    const token = await signAccessToken(user, env);
+    const token = await signAccessToken(
+      { id: user.id, email: user.email, tokenVersion: created.token_version },
+      env
+    );
     return { token, user };
   }
 
@@ -59,6 +67,7 @@ export class AuthService {
     const row = await this.userRepo.findByEmail(email);
 
     if (!row) {
+      await verifyDummyPassword(input.password);
       throw new UnauthorizedError('Invalid email or password', 'INVALID_CREDENTIALS');
     }
 
@@ -68,8 +77,15 @@ export class AuthService {
     }
 
     const user = mapUserRow(row);
-    const token = await signAccessToken(user, env);
+    const token = await signAccessToken(
+      { id: user.id, email: user.email, tokenVersion: row.token_version },
+      env
+    );
     return { token, user };
+  }
+
+  async logout(userId: string): Promise<void> {
+    await this.userRepo.incrementTokenVersion(userId);
   }
 
   async getCurrentUser(userId: string): Promise<User> {

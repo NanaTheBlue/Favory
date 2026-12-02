@@ -183,6 +183,13 @@ export class FavorService {
       );
     }
 
+    if (nextStatus === 'completed' && favor.status !== 'accepted') {
+      throw new ConflictError(
+        'Favor must be accepted before it can be completed',
+        'INVALID_STATUS_TRANSITION'
+      );
+    }
+
     const updated = await this.favorRepo.updateStatus(favorId, nextStatus);
     if (!updated) {
       throw new InternalError('Failed to update favor status', 'FAVOR_UPDATE_FAILED');

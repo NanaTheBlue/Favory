@@ -3,6 +3,7 @@ export interface UserRow {
   email: string;
   display_name: string;
   password_hash: string;
+  token_version: number;
   created_at: string;
   updated_at: string;
 }

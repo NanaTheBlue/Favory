@@ -97,12 +97,20 @@ export async function verifyPassword(
   return timingSafeEqualBytes(actual, expected);
 }
 
+const DUMMY_SALT = new Uint8Array(SALT_BYTES);
+const DUMMY_EXPECTED = new Uint8Array(KEY_BITS / 8);
+
+export async function verifyDummyPassword(password: string): Promise<void> {
+  const actual = await derivePbkdf2(password, DUMMY_SALT, PBKDF2_ITERATIONS);
+  timingSafeEqualBytes(actual, DUMMY_EXPECTED);
+}
+
 export function generateInviteCode(): string {
   return toBase64Url(crypto.getRandomValues(new Uint8Array(16)));
 }
 
 export async function signAccessToken(
-  user: { id: string; email: string },
+  user: { id: string; email: string; tokenVersion: number },
   env: Bindings
 ): Promise<string> {
   const secret = env.JWT_SECRET?.trim();
@@ -117,15 +125,12 @@ export async function signAccessToken(
   const payload: Record<string, unknown> = {
     sub: user.id,
     email: user.email,
+    tv: user.tokenVersion,
+    iss: env.JWT_ISSUER?.trim() || 'favory-api',
+    aud: env.JWT_AUDIENCE?.trim() || 'favory-web',
     iat: nowSeconds,
     exp: nowSeconds + ACCESS_TOKEN_TTL_SECONDS,
   };
-
-  const issuer = env.JWT_ISSUER?.trim();
-  if (issuer) payload.iss = issuer;
-
-  const audience = env.JWT_AUDIENCE?.trim();
-  if (audience) payload.aud = audience;
 
   return sign(payload, secret, 'HS256');
 }

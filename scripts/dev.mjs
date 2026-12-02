@@ -46,7 +46,7 @@ if (!existsSync(devVarsPath)) {
     '',
   ].join('\n');
 
-  writeFileSync(devVarsPath, contents, 'utf8');
+  writeFileSync(devVarsPath, contents, { encoding: 'utf8', mode: 0o600 });
   logStep('Created apps/api/.dev.vars with a generated local JWT_SECRET.');
 }
 

@@ -12,9 +12,11 @@ export interface UserRepository {
   findByEmail(email: string): Promise<UserRow | null>;
   findById(id: string): Promise<UserRow | null>;
   create(record: CreateUserRecord): Promise<UserRow | null>;
+  incrementTokenVersion(id: string): Promise<void>;
 }
 
-const USER_COLUMNS = 'id, email, display_name, password_hash, created_at, updated_at';
+const USER_COLUMNS =
+  'id, email, display_name, password_hash, token_version, created_at, updated_at';
 
 function isUniqueConstraintError(err: unknown): boolean {
   return err instanceof Error && /UNIQUE constraint failed/i.test(err.message);
@@ -53,5 +55,17 @@ export class D1UserRepository implements UserRepository {
       }
       throw err;
     }
+  }
+
+  async incrementTokenVersion(id: string): Promise<void> {
+    await this.db
+      .prepare(
+        `UPDATE users
+         SET token_version = token_version + 1,
+             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         WHERE id = ?`
+      )
+      .bind(id)
+      .run();
   }
 }

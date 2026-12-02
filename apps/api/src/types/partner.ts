@@ -49,12 +49,21 @@ export interface PartnersOverview {
   activeInvites: PartnerInvite[];
 }
 
+function maskEmail(email: string): string {
+  const atIndex = email.indexOf('@');
+  if (atIndex <= 0) return '***';
+  const local = email.slice(0, atIndex);
+  const domain = email.slice(atIndex + 1);
+  const visiblePrefix = local.length <= 2 ? local.slice(0, 1) : local.slice(0, 2);
+  return `${visiblePrefix}***@${domain}`;
+}
+
 export function mapPartnerRow(row: PartnerRow): Partner {
   return {
     partnershipId: row.partnership_id,
     id: row.partner_id,
     displayName: row.partner_display_name,
-    email: row.partner_email,
+    email: maskEmail(row.partner_email),
     pairedAt: row.paired_at,
   };
 }

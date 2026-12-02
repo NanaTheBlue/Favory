@@ -1,6 +1,7 @@
 import { type Context, Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
+import { secureHeaders } from 'hono/secure-headers';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import {
   AppError,
@@ -40,6 +41,17 @@ function applyErrorCorsHeaders(c: Context<AppEnv>): void {
 }
 
 app.use('*', logger());
+app.use(
+  '*',
+  secureHeaders({
+    xFrameOptions: 'DENY',
+    crossOriginResourcePolicy: false,
+    contentSecurityPolicy: {
+      defaultSrc: ["'none'"],
+      frameAncestors: ["'none'"],
+    },
+  })
+);
 
 app.use(
   '/api/*',

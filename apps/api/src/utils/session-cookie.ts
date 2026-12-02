@@ -16,9 +16,12 @@ function isSecureRequest(c: Context<AppEnv>): boolean {
   }
 }
 
-function getSiteRoot(hostname: string): string {
-  const parts = hostname.toLowerCase().split('.');
-  return parts.length >= 2 ? parts.slice(-2).join('.') : hostname.toLowerCase();
+function matchesCookieDomain(hostname: string, cookieDomain: string): boolean {
+  const normalizedDomain = cookieDomain.toLowerCase().replace(/^\.+/, '');
+  if (!normalizedDomain) return false;
+  return (
+    hostname === normalizedDomain || hostname.endsWith(`.${normalizedDomain}`)
+  );
 }
 
 function resolveSameSite(c: Context<AppEnv>, secure: boolean): 'Lax' | 'None' {
@@ -28,9 +31,22 @@ function resolveSameSite(c: Context<AppEnv>, secure: boolean): 'Lax' | 'None' {
   if (!origin) return 'Lax';
 
   try {
-    const originHost = new URL(origin).hostname;
-    const requestHost = new URL(c.req.url).hostname;
-    return getSiteRoot(originHost) !== getSiteRoot(requestHost) ? 'None' : 'Lax';
+    const originHost = new URL(origin).hostname.toLowerCase();
+    const requestHost = new URL(c.req.url).hostname.toLowerCase();
+    if (originHost === requestHost) {
+      return 'Lax';
+    }
+
+    const cookieDomain = c.env.COOKIE_DOMAIN?.trim();
+    if (
+      cookieDomain &&
+      matchesCookieDomain(originHost, cookieDomain) &&
+      matchesCookieDomain(requestHost, cookieDomain)
+    ) {
+      return 'Lax';
+    }
+
+    return 'None';
   } catch {
     return 'Lax';
   }

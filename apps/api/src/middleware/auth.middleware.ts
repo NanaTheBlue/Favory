@@ -1,3 +1,4 @@
+import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { verify, verifyWithJwks } from 'hono/jwt';
 import {
@@ -5,6 +6,7 @@ import {
   ServiceUnavailableError,
   UnauthorizedError,
 } from '../errors/app-error';
+import { D1UserRepository } from '../repositories/user.repository';
 import type { AppEnv, AuthUser, Bindings } from '../types/env';
 import { isMutationMethod, isValidCookieMutationOrigin } from '../utils/origin';
 import { readSessionCookie } from '../utils/session-cookie';
@@ -32,12 +34,15 @@ function assertClaimsAndBuildUser(
   payload: Record<string, unknown>,
   env: Bindings
 ): AuthUser {
-  const expectedIssuer = env.JWT_ISSUER?.trim();
+  const usesExternalJwks = Boolean(env.AUTH_JWKS_URI?.trim());
+  const expectedIssuer =
+    env.JWT_ISSUER?.trim() || (usesExternalJwks ? undefined : 'favory-api');
   if (expectedIssuer && payload.iss !== expectedIssuer) {
     throw new UnauthorizedError('Invalid token issuer', 'INVALID_TOKEN_CLAIMS');
   }
 
-  const expectedAudience = env.JWT_AUDIENCE?.trim();
+  const expectedAudience =
+    env.JWT_AUDIENCE?.trim() || (usesExternalJwks ? undefined : 'favory-web');
   if (expectedAudience && !isAudienceValid(payload.aud, expectedAudience)) {
     throw new UnauthorizedError('Invalid token audience', 'INVALID_TOKEN_CLAIMS');
   }
@@ -124,6 +129,34 @@ export const authMiddleware = createMiddleware<AppEnv>(async (c, next) => {
   const payload = await verifyAccessToken(token, c.env);
   const authUser = assertClaimsAndBuildUser(payload, c.env);
 
+  if (!c.env.AUTH_JWKS_URI?.trim()) {
+    const userRow = await new D1UserRepository(c.env.DB).findById(authUser.id);
+    if (
+      !userRow ||
+      typeof payload.tv !== 'number' ||
+      payload.tv !== userRow.token_version
+    ) {
+      throw new UnauthorizedError('Invalid or expired session', 'INVALID_TOKEN');
+    }
+  }
+
   c.set('authUser', authUser);
   await next();
 });
+
+/** Best-effort helper for logout to identify an active session and revoke its token_version. */
+export async function tryResolveSessionUserId(
+  c: Context<AppEnv>
+): Promise<string | null> {
+  const bearerToken = extractBearerToken(c.req.header('Authorization'));
+  const token = bearerToken ?? readSessionCookie(c);
+  if (!token) return null;
+
+  try {
+    const payload = await verifyAccessToken(token, c.env);
+    const authUser = assertClaimsAndBuildUser(payload, c.env);
+    return authUser.id;
+  } catch {
+    return null;
+  }
+}

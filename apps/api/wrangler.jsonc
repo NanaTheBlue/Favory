@@ -7,14 +7,14 @@
     "enabled": true
   },
   "vars": {
-    // Comma-separated frontend origins allowed by CORS in production (add your custom domain here once ready)
-    "CORS_ORIGIN": "http://localhost:5173,https://favory-web.pages.dev,https://*.favory-web.pages.dev"
+    // Production frontend origin(s) allowed by CORS/CSRF (local dev overrides this via apps/api/.dev.vars)
+    "CORS_ORIGIN": "https://favory-web.pages.dev",
+    "JWT_ISSUER": "favory-api",
+    "JWT_AUDIENCE": "favory-web"
     // Optional: set when Pages and Worker live on sibling subdomains (e.g. ".yourdomain.com"):
     // "COOKIE_DOMAIN": ".yourdomain.com",
-    // Optional public JWT validation settings (never put JWT_SECRET in wrangler.jsonc; use `wrangler secret put JWT_SECRET`):
-    // "AUTH_JWKS_URI": "https://your-auth-domain/.well-known/jwks.json",
-    // "JWT_ISSUER": "https://your-auth-domain/",
-    // "JWT_AUDIENCE": "favory-api"
+    // Optional: external IdP JWKS URI (never put JWT_SECRET in wrangler.jsonc; use `wrangler secret put JWT_SECRET`):
+    // "AUTH_JWKS_URI": "https://your-auth-domain/.well-known/jwks.json"
   },
   "d1_databases": [
     {
@@ -31,6 +31,14 @@
       "namespace_id": "1001",
       "simple": {
         "limit": 120,
+        "period": 60
+      }
+    },
+    {
+      "name": "AUTH_RATE_LIMITER",
+      "namespace_id": "1002",
+      "simple": {
+        "limit": 10,
         "period": 60
       }
     }

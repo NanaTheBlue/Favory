@@ -7,10 +7,7 @@ const RETRY_AFTER_SECONDS = 60;
 
 function getClientIp(c: Context<AppEnv>): string {
   const cfIp = c.req.header('cf-connecting-ip')?.trim();
-  if (cfIp) return cfIp;
-
-  const forwarded = c.req.header('x-forwarded-for')?.split(',')[0]?.trim();
-  return forwarded || 'local-dev';
+  return cfIp || 'local-dev';
 }
 
 function getRateLimitKey(c: Context<AppEnv>): string {
@@ -42,3 +39,45 @@ export const rateLimitMiddleware = createMiddleware<AppEnv>(async (c, next) => {
 
   await next();
 });
+
+/** Stricter per-IP rate limit for /api/auth/login and /api/auth/register. */
+export const authRateLimitMiddleware = createMiddleware<AppEnv>(async (c, next) => {
+  if (c.req.method === 'OPTIONS') {
+    return next();
+  }
+
+  const limiter = c.env.AUTH_RATE_LIMITER;
+  if (!limiter) {
+    return next();
+  }
+
+  const { success } = await limiter.limit({ key: `auth-ip:${getClientIp(c)}` });
+  if (!success) {
+    throw new TooManyRequestsError(
+      'Too many authentication attempts. Please wait a minute before trying again.',
+      RETRY_AFTER_SECONDS
+    );
+  }
+
+  await next();
+});
+
+/** Per-account rate limit to prevent multi-IP credential stuffing on a single email. */
+export async function enforceAuthEmailRateLimit(
+  c: Context<AppEnv>,
+  email: string
+): Promise<void> {
+  const limiter = c.env.AUTH_RATE_LIMITER;
+  if (!limiter) return;
+
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail) return;
+
+  const { success } = await limiter.limit({ key: `auth-email:${normalizedEmail}` });
+  if (!success) {
+    throw new TooManyRequestsError(
+      'Too many authentication attempts for this account. Please wait a minute before trying again.',
+      RETRY_AFTER_SECONDS
+    );
+  }
+}

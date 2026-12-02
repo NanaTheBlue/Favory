@@ -74,14 +74,16 @@ export class D1FavorRepository implements FavorRepository {
             `${SELECT_FAVOR_QUERY}
              WHERE (f.requester_id = ? AND f.recipient_id = ?)
                 OR (f.requester_id = ? AND f.recipient_id = ?)
-             ORDER BY f.created_at DESC`
+             ORDER BY f.created_at DESC
+             LIMIT 200`
           )
           .bind(userId, partnerId, partnerId, userId)
       : this.db
           .prepare(
             `${SELECT_FAVOR_QUERY}
              WHERE f.requester_id = ? OR f.recipient_id = ?
-             ORDER BY f.created_at DESC`
+             ORDER BY f.created_at DESC
+             LIMIT 200`
           )
           .bind(userId, userId);
 

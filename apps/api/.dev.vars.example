@@ -7,6 +7,6 @@ JWT_SECRET=replace-with-local-dev-secret-at-least-32-chars
 # Option B: External IdP JWKS endpoint (RS256/ES256/EdDSA; overrides JWT_SECRET when set)
 # AUTH_JWKS_URI=https://your-auth-domain/.well-known/jwks.json
 
-# Optional strict JWT claim checks
-# JWT_ISSUER=https://your-auth-domain/
-# JWT_AUDIENCE=favory-api
+# Optional strict JWT claim overrides (defaults to favory-api / favory-web in wrangler.jsonc)
+# JWT_ISSUER=favory-api
+# JWT_AUDIENCE=favory-web
