@@ -55,42 +55,67 @@ export function AuthScreen({
   return (
     <div className={styles.wrapper}>
       <section className={styles.hero} aria-label="About Favory">
-        <PixelIcon name="double-heart" size={44} />
-        <h2 className={styles.heroTitle}>PLAYER 1 + PLAYER 2</h2>
-        <p className={styles.tagline}>
-          A cozy pixel quest log for couples — send a invite link and
-          track everyday favors!
-        </p>
+        <div className={styles.screenBezel}>
+          <div className={styles.screenHeader}>
+            <span className={styles.screenTag}>2-PLAYER CO-OP</span>
+            <span className={styles.screenDots} aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          </div>
+          <div className={styles.screenBody}>
+            <span className={styles.heroEmblem}>
+              <PixelIcon name="double-heart" size={40} />
+            </span>
+            <h2 className={styles.heroTitle}>PLAYER 1 + PLAYER 2</h2>
+            <p className={styles.tagline}>
+              A cozy quest log for couples — send a love-letter link and trade
+              everyday favors like collectible tickets.
+            </p>
+          </div>
+        </div>
 
         {invitePreview && invitePreview.status === 'active' && (
           <div className={styles.inviteCallout}>
-            <PixelIcon name="letter" size={28} />
-            <span>
-              <strong>{invitePreview.inviterDisplayName}</strong> sent you a partner
-              invite! Create an account or sign in to accept.
-            </span>
+            <div className={styles.calloutStripe} aria-hidden="true" />
+            <div className={styles.calloutInner}>
+              <span className={styles.calloutStamp}>
+                <PixelIcon name="letter" size={24} />
+              </span>
+              <span>
+                <strong>{invitePreview.inviterDisplayName}</strong> sent you a
+                partner invite! Create an account or sign in to accept.
+              </span>
+            </div>
           </div>
         )}
 
         <ul className={styles.stepsList}>
-          <li className={styles.stepItem}>
-            <PixelIcon name="heart" size={22} />
+          <li className={styles.stepItem} data-step="rose">
+            <span className={styles.stepIcon}>
+              <PixelIcon name="heart" size={20} />
+            </span>
             <div>
-              <span className={styles.stepLabel}>1. CREATE ACCOUNT</span>
+              <span className={styles.stepLabel}>01 · CREATE SAVE FILE</span>
               <span className={styles.stepDesc}>Sign up in seconds</span>
             </div>
           </li>
-          <li className={styles.stepItem}>
-            <PixelIcon name="letter" size={22} />
+          <li className={styles.stepItem} data-step="sky">
+            <span className={styles.stepIcon}>
+              <PixelIcon name="letter" size={20} />
+            </span>
             <div>
-              <span className={styles.stepLabel}>2. SEND LOVE LINK</span>
+              <span className={styles.stepLabel}>02 · SEND LOVE LETTER</span>
               <span className={styles.stepDesc}>Share a one-tap invite URL</span>
             </div>
           </li>
-          <li className={styles.stepItem}>
-            <PixelIcon name="cake" size={22} />
+          <li className={styles.stepItem} data-step="mint">
+            <span className={styles.stepIcon}>
+              <PixelIcon name="cake" size={20} />
+            </span>
             <div>
-              <span className={styles.stepLabel}>3. TRADE FAVORS</span>
+              <span className={styles.stepLabel}>03 · TRADE FAVOR TICKETS</span>
               <span className={styles.stepDesc}>Coffee runs, rides &amp; cozy treats</span>
             </div>
           </li>
@@ -100,13 +125,22 @@ export function AuthScreen({
       <div className={styles.formColumn}>
         {error && <Alert message={error} onDismiss={onClearError} />}
 
-        <Card title={mode === 'register' ? 'NEW ACCOUNT' : 'SIGN IN'} icon="heart">
+        <Card
+          title={mode === 'register' ? 'NEW SAVE SLOT' : 'CONTINUE GAME'}
+          subtitle={
+            mode === 'register'
+              ? 'Start your shared favor board'
+              : 'Pick up right where you left off'
+          }
+          icon={mode === 'register' ? 'heart' : 'sparkle'}
+          variant="cartridge"
+        >
           <div className={styles.modeSwitch} role="tablist" aria-label="Account mode">
             <button
               type="button"
               role="tab"
               aria-selected={mode === 'register'}
-              className={`${styles.modeBtn} ${mode === 'register' ? styles.modeActive : ''}`}
+              className={`${styles.modeBtn} ${styles.modeRegister} ${mode === 'register' ? styles.modeActive : ''}`}
               onClick={() => switchMode('register')}
             >
               REGISTER
@@ -115,7 +149,7 @@ export function AuthScreen({
               type="button"
               role="tab"
               aria-selected={mode === 'login'}
-              className={`${styles.modeBtn} ${mode === 'login' ? styles.modeActive : ''}`}
+              className={`${styles.modeBtn} ${styles.modeLogin} ${mode === 'login' ? styles.modeActive : ''}`}
               onClick={() => switchMode('login')}
             >
               SIGN IN
@@ -125,7 +159,7 @@ export function AuthScreen({
           <form className={styles.form} onSubmit={handleSubmit}>
             {mode === 'register' && (
               <div className={styles.field}>
-                <label htmlFor={nameId}>DISPLAY NAME</label>
+                <label htmlFor={nameId}>Display name</label>
                 <input
                   id={nameId}
                   name="displayName"
@@ -142,7 +176,7 @@ export function AuthScreen({
             )}
 
             <div className={styles.field}>
-              <label htmlFor={emailId}>EMAIL</label>
+              <label htmlFor={emailId}>Email</label>
               <input
                 id={emailId}
                 name="email"
@@ -158,7 +192,7 @@ export function AuthScreen({
             </div>
 
             <div className={styles.field}>
-              <label htmlFor={passwordId}>PASSWORD</label>
+              <label htmlFor={passwordId}>Password</label>
               <input
                 id={passwordId}
                 name="password"
@@ -174,7 +208,11 @@ export function AuthScreen({
               />
             </div>
 
-            <button type="submit" className={styles.submit} disabled={submitting}>
+            <button
+              type="submit"
+              className={`${styles.submit} ${mode === 'login' ? styles.submitLogin : ''}`}
+              disabled={submitting}
+            >
               {submitting
                 ? 'LOADING...'
                 : mode === 'register'

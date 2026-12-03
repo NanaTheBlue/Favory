@@ -14,16 +14,21 @@ export function TabNav({ activeTab, partnerCount, onSelectTab }: TabNavProps) {
     <nav className={styles.nav} aria-label="Main navigation">
       <button
         type="button"
+        data-tab="favors"
         className={`${styles.tab} ${activeTab === 'favors' ? styles.active : ''}`}
         aria-current={activeTab === 'favors' ? 'page' : undefined}
         onClick={() => onSelectTab('favors')}
       >
-        <PixelIcon name="heart" size={16} />
-        <span>FAVORS</span>
+        <span className={styles.shoulderKey} aria-hidden="true">
+          L
+        </span>
+        <PixelIcon name="sparkle" size={16} />
+        <span>QUESTS</span>
       </button>
 
       <button
         type="button"
+        data-tab="partners"
         className={`${styles.tab} ${activeTab === 'partners' ? styles.active : ''}`}
         aria-current={activeTab === 'partners' ? 'page' : undefined}
         onClick={() => onSelectTab('partners')}
@@ -31,6 +36,9 @@ export function TabNav({ activeTab, partnerCount, onSelectTab }: TabNavProps) {
         <PixelIcon name="letter" size={16} />
         <span>PARTNERS</span>
         <span className={styles.count}>{partnerCount}</span>
+        <span className={styles.shoulderKey} aria-hidden="true">
+          R
+        </span>
       </button>
     </nav>
   );

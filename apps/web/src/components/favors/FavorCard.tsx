@@ -15,8 +15,8 @@ function formatDirection(favor: Favor, currentUserId: string): string {
 
   if (createdAsOffer) {
     return isRequester
-      ? `${favor.recipientName} offered you a favor`
-      : `You offered a favor to ${favor.requesterName}`;
+      ? `${favor.recipientName} offered you`
+      : `You offered ${favor.requesterName}`;
   }
 
   return isRequester
@@ -32,49 +32,58 @@ export function FavorCard({
 }: FavorCardProps) {
   const isRequester = favor.requesterId === currentUserId;
   const isRecipient = favor.recipientId === currentUserId;
+  const createdAsOffer = favor.createdById === favor.recipientId;
   const isFinal =
     favor.status === 'completed' ||
     favor.status === 'declined' ||
     favor.status === 'cancelled';
 
-  const statusClass =
-    favor.status === 'completed'
-      ? `${styles.statusBadge} ${styles.statusCompleted}`
-      : favor.status === 'declined' || favor.status === 'cancelled'
-        ? `${styles.statusBadge} ${styles.statusNegative}`
-        : styles.statusBadge;
-
   return (
-    <li className={styles.card}>
+    <li
+      className={styles.card}
+      data-kind={createdAsOffer ? 'offer' : 'request'}
+      data-category={favor.category}
+      data-status={favor.status}
+    >
       <div className={styles.topRow}>
         <div className={styles.whoGroup}>
           <span className={styles.iconBox}>
-            <PixelIcon name={categoryToPixelIcon(favor.category)} size={18} />
+            <PixelIcon name={categoryToPixelIcon(favor.category)} size={17} />
           </span>
-          <span className={styles.direction}>
-            {formatDirection(favor, currentUserId)}
-          </span>
+          <div className={styles.whoText}>
+            <span className={styles.kindTag}>
+              {createdAsOffer ? 'OFFER' : 'REQUEST'}
+            </span>
+            <span className={styles.direction}>
+              {formatDirection(favor, currentUserId)}
+            </span>
+          </div>
         </div>
 
-        <span className={statusClass}>{favor.status}</span>
+        <span className={styles.statusBadge}>{favor.status}</span>
       </div>
 
-      <h3 className={styles.title}>{favor.title}</h3>
-      {favor.description && (
-        <p className={styles.description}>{favor.description}</p>
-      )}
+      <div className={styles.content}>
+        <h3 className={styles.title}>{favor.title}</h3>
+        {favor.description && (
+          <p className={styles.description}>{favor.description}</p>
+        )}
+      </div>
 
-      <p className={styles.meta}>
-        {favor.dueAt ? `Due ${new Date(favor.dueAt).toLocaleString()} · ` : ''}
-        {favor.category.toUpperCase()} · {new Date(favor.createdAt).toLocaleDateString()}
-      </p>
+      <div className={styles.metaRow}>
+        <span className={styles.categoryTag}>{favor.category}</span>
+        <span className={styles.metaText}>
+          {favor.dueAt ? `Due ${new Date(favor.dueAt).toLocaleString()} · ` : ''}
+          {new Date(favor.createdAt).toLocaleDateString()}
+        </span>
+      </div>
 
       {!isFinal && (
         <div className={styles.actions}>
           {isRecipient && favor.status === 'pending' && (
             <button
               type="button"
-              className={`${styles.btn} ${styles.primaryBtn}`}
+              className={`${styles.btn} ${styles.acceptBtn}`}
               disabled={busy}
               onClick={() => void onUpdateStatus(favor.id, 'accepted')}
             >
@@ -85,12 +94,12 @@ export function FavorCard({
           {favor.status === 'accepted' && (
             <button
               type="button"
-              className={styles.btn}
+              className={`${styles.btn} ${styles.doneBtn}`}
               disabled={busy}
               onClick={() => void onUpdateStatus(favor.id, 'completed')}
             >
               <PixelIcon name="check" size={14} />
-              <span>DONE</span>
+              <span>MARK DONE</span>
             </button>
           )}
 

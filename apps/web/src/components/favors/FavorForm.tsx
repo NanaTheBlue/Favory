@@ -17,6 +17,7 @@ interface FavorFormProps {
   partners: Partner[];
   preferredPartnerId: string;
   submitting: boolean;
+  onRoleChange?: (role: FavorRole) => void;
   onCreateFavor: (payload: CreateFavorPayload) => Promise<boolean>;
   onOpenInviteTab: () => void;
 }
@@ -25,6 +26,7 @@ export function FavorForm({
   partners,
   preferredPartnerId,
   submitting,
+  onRoleChange,
   onCreateFavor,
   onOpenInviteTab,
 }: FavorFormProps) {
@@ -40,12 +42,19 @@ export function FavorForm({
   const [description, setDescription] = useState('');
   const [dueAtLocal, setDueAtLocal] = useState('');
 
+  function selectRole(nextRole: FavorRole) {
+    setRole(nextRole);
+    onRoleChange?.(nextRole);
+  }
+
   if (partners.length === 0) {
     return (
       <div className={styles.emptyBox}>
-        <PixelIcon name="letter" size={34} />
+        <span className={styles.emptyBadge}>
+          <PixelIcon name="letter" size={30} />
+        </span>
         <p className={styles.emptyText}>
-          Pair up with your partner first so you can trade cute favors!
+          Link up with your partner first to start trading favor tickets!
         </p>
         <button
           type="button"
@@ -53,7 +62,7 @@ export function FavorForm({
           onClick={onOpenInviteTab}
         >
           <PixelIcon name="heart" size={16} />
-          <span>INVITE YOUR PARTNER</span>
+          <span>SEND INVITE LETTER</span>
         </button>
       </div>
     );
@@ -96,21 +105,21 @@ export function FavorForm({
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit}>
+    <form className={styles.form} data-role={role} onSubmit={handleSubmit}>
       <div className={styles.roleToggle} role="group" aria-label="Favor direction">
         <button
           type="button"
-          className={`${styles.roleBtn} ${role === 'request' ? styles.roleActive : ''}`}
+          className={`${styles.roleBtn} ${styles.roleRequest} ${role === 'request' ? styles.roleActive : ''}`}
           aria-pressed={role === 'request'}
-          onClick={() => setRole('request')}
+          onClick={() => selectRole('request')}
         >
           ASK PARTNER
         </button>
         <button
           type="button"
-          className={`${styles.roleBtn} ${role === 'offer' ? styles.roleActive : ''}`}
+          className={`${styles.roleBtn} ${styles.roleOffer} ${role === 'offer' ? styles.roleActive : ''}`}
           aria-pressed={role === 'offer'}
-          onClick={() => setRole('offer')}
+          onClick={() => selectRole('offer')}
         >
           OFFER FAVOR
         </button>
@@ -118,7 +127,7 @@ export function FavorForm({
 
       <div className={styles.field}>
         <label htmlFor={partnerSelectId} className={styles.fieldLabel}>
-          PARTNER
+          Partner
         </label>
         <select
           id={partnerSelectId}
@@ -136,7 +145,7 @@ export function FavorForm({
 
       <div className={styles.field}>
         <label htmlFor={titleId} className={styles.fieldLabel}>
-          FAVOR QUEST
+          {role === 'request' ? 'What do you need?' : 'What are you offering?'}
         </label>
         <input
           id={titleId}
@@ -155,12 +164,13 @@ export function FavorForm({
       </div>
 
       <div className={styles.field}>
-        <span className={styles.fieldLabel}>CATEGORY</span>
+        <span className={styles.fieldLabel}>Category</span>
         <div className={styles.chips} role="group" aria-label="Favor category">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               type="button"
+              data-category={cat}
               className={`${styles.chip} ${category === cat ? styles.chipSelected : ''}`}
               aria-pressed={category === cat}
               onClick={() => setCategory(cat)}
@@ -175,13 +185,13 @@ export function FavorForm({
 
       <div className={styles.field}>
         <label htmlFor={descriptionId} className={styles.fieldLabel}>
-          SWEET NOTE (OPTIONAL)
+          Note <span className={styles.optionalTag}>(optional)</span>
         </label>
         <textarea
           id={descriptionId}
           rows={2}
           maxLength={1000}
-          placeholder="Extra details or love notes..."
+          placeholder="Extra details or sweet notes..."
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           disabled={submitting}
@@ -190,7 +200,7 @@ export function FavorForm({
 
       <div className={styles.field}>
         <label htmlFor={dueAtId} className={styles.fieldLabel}>
-          WHEN (OPTIONAL)
+          Due time <span className={styles.optionalTag}>(optional)</span>
         </label>
         <input
           id={dueAtId}
@@ -203,14 +213,14 @@ export function FavorForm({
 
       <button
         type="submit"
-        className={styles.submit}
+        className={`${styles.submit} ${role === 'offer' ? styles.submitOffer : ''}`}
         disabled={submitting || !title.trim()}
       >
         {submitting
-          ? 'SENDING...'
+          ? 'PRINTING TICKET...'
           : role === 'request'
-            ? 'SEND FAVOR REQUEST ♥'
-            : 'SEND FAVOR OFFER ♥'}
+            ? 'SEND REQUEST TICKET ♥'
+            : 'SEND OFFER TICKET ♥'}
       </button>
     </form>
   );

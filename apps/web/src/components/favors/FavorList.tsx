@@ -31,15 +31,15 @@ export function FavorList({
   return (
     <div className={styles.stack}>
       <div className={styles.scoreboard} aria-label="Favor summary">
-        <div className={styles.scoreTile}>
+        <div className={styles.scoreTile} data-metric="waiting">
           <span className={styles.scoreValue}>{pendingCount}</span>
           <span className={styles.scoreLabel}>WAITING</span>
         </div>
-        <div className={styles.scoreTile}>
+        <div className={styles.scoreTile} data-metric="active">
           <span className={styles.scoreValue}>{acceptedCount}</span>
           <span className={styles.scoreLabel}>ACTIVE</span>
         </div>
-        <div className={styles.scoreTile}>
+        <div className={styles.scoreTile} data-metric="done">
           <span className={styles.scoreValue}>{completedCount}</span>
           <span className={styles.scoreLabel}>DONE ♥</span>
         </div>
@@ -52,7 +52,7 @@ export function FavorList({
             className={`${styles.filterPill} ${!filterPartnerId ? styles.filterActive : ''}`}
             onClick={() => onSelectFilterPartner('')}
           >
-            ALL
+            All partners
           </button>
           {partners.map((partner) => (
             <button
@@ -75,10 +75,13 @@ export function FavorList({
         </div>
       ) : favors.length === 0 ? (
         <div className={styles.emptyWrap}>
-          <PixelIcon name="sparkle" size={32} />
-          <p className={styles.emptyTitle}>QUEST BOARD EMPTY</p>
+          <span className={styles.emptyIcon}>
+            <PixelIcon name="sparkle" size={30} />
+          </span>
+          <p className={styles.emptyTitle}>NO ACTIVE TICKETS YET</p>
           <p className={styles.empty}>
-            Send your first favor request or sweet surprise from the composer!
+            Print your first favor request or sweet offer from the composer — it
+            will pin right here!
           </p>
         </div>
       ) : (

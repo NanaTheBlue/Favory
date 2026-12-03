@@ -20,15 +20,23 @@ export function Header({
   return (
     <header className={styles.header}>
       <div className={styles.brandGroup}>
-        <PixelIcon name="heart" size={24} />
-        <h1 className={styles.title}>FAVORY</h1>
+        <span className={styles.logoTile} aria-hidden="true">
+          <PixelIcon name="heart" size={20} />
+        </span>
+        <div className={styles.brandText}>
+          <h1 className={styles.title}>FAVORY</h1>
+          <span className={styles.editionTag}>CO-OP POCKET</span>
+        </div>
       </div>
 
       <div className={styles.rightGroup}>
         <HealthBadge status={health} onRetry={onRefreshHealth} />
         {user && (
           <>
-            <span className={styles.userChip}>{user.displayName}</span>
+            <span className={styles.userChip}>
+              <span className={styles.playerTag}>P1</span>
+              <span>{user.displayName}</span>
+            </span>
             <button type="button" className={styles.signOut} onClick={onLogout}>
               EXIT
             </button>

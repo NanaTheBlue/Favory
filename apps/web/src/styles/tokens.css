@@ -3,28 +3,69 @@
   --font-pixel: 'Silkscreen', 'Courier New', monospace;
   --font-body: 'Nunito', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  /* Strawberry Milk Pixel Palette */
-  --bg: #ffeef5;
-  --bg-dot: #ffd8e8;
-  --surface: #fffafd;
-  --surface-muted: #ffe0ee;
-  --surface-inset: #fff3f8;
-  --text: #3b1324;
-  --text-muted: #7d435c;
-  --border: #4a192e;
-  --border-soft: #e69ebe;
-  --pixel-shadow: #d47ba0;
+  /* Cozy Handheld Cartridge & Stationery Palette */
+  --bg: #fff6e6;
+  --bg-grid: #f3dfbe;
+  --surface: #fffdf9;
+  --surface-muted: #f9eedc;
+  --surface-inset: #fdf5e7;
+  --text: #2c1a2b;
+  --text-muted: #6c5368;
+  --border: #2c1a2b;
+  --border-soft: #d9bfa7;
+  --pixel-shadow: #d2b494;
 
-  --accent: #ff85b3;
-  --accent-strong: #ff66a1;
-  --accent-highlight: #ffc2da;
-  --accent-soft: #ffd4e5;
-  --accent-contrast: #3b1324;
+  /* Handheld Bezel Chrome */
+  --bezel-bg: #362038;
+  --bezel-text: #fff8ed;
+  --bezel-muted: #d7bfd9;
+  --bezel-chip: #503152;
+  --bezel-shadow: #1b0e1d;
 
-  --ok: #1d784d;
-  --ok-bg: #d8f8e8;
-  --danger: #ad1f43;
+  /* Multi-Hue Cozy Game Accents */
+  --rose: #ff70a0;
+  --rose-strong: #f05288;
+  --rose-highlight: #ffb8d0;
+  --rose-soft: #ffe2ed;
+  --rose-deep: #9c1f4e;
+
+  --mint: #5bd39d;
+  --mint-highlight: #b6f2d5;
+  --mint-soft: #dbf9ea;
+  --mint-deep: #13613e;
+
+  --butter: #ffd166;
+  --butter-highlight: #ffebb3;
+  --butter-soft: #fff2cc;
+  --butter-deep: #7c4d00;
+
+  --sky: #7cc6fa;
+  --sky-highlight: #c8e9ff;
+  --sky-soft: #e0f2ff;
+  --sky-deep: #144e7d;
+
+  --lavender: #c2a6ff;
+  --lavender-highlight: #e3d6ff;
+  --lavender-soft: #f0e8ff;
+  --lavender-deep: #4c2794;
+
+  --peach: #ffa670;
+  --peach-highlight: #ffd4b8;
+  --peach-soft: #ffe9db;
+  --peach-deep: #8c390c;
+
+  /* Semantic Aliases */
+  --accent: var(--rose);
+  --accent-strong: var(--rose-strong);
+  --accent-highlight: var(--rose-highlight);
+  --accent-soft: var(--rose-soft);
+  --accent-contrast: #2c1a2b;
+
+  --ok: var(--mint-deep);
+  --ok-bg: var(--mint-soft);
+  --danger: #b42346;
   --danger-bg: #ffe0e8;
+  --danger-strong: #e33d62;
 
   font-family: var(--font-body);
   line-height: 1.45;
@@ -33,27 +74,60 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1d1018;
-    --bg-dot: #2b1724;
-    --surface: #2a1723;
-    --surface-muted: #3b2031;
-    --surface-inset: #22121c;
-    --text: #fff0f6;
-    --text-muted: #d69db5;
-    --border: #ff9ec4;
-    --border-soft: #6e3c54;
-    --pixel-shadow: #0f070c;
+    --bg: #171324;
+    --bg-grid: #25203a;
+    --surface: #231e36;
+    --surface-muted: #2e2747;
+    --surface-inset: #1b172b;
+    --text: #fbf4ff;
+    --text-muted: #bfb2d4;
+    --border: #ecd7f8;
+    --border-soft: #5c4f7d;
+    --pixel-shadow: #0b0814;
 
-    --accent: #ff7eb0;
-    --accent-strong: #ff99c2;
-    --accent-highlight: #ffb5d2;
-    --accent-soft: #4a2337;
-    --accent-contrast: #240b16;
+    --bezel-bg: #120e1f;
+    --bezel-text: #fbf4ff;
+    --bezel-muted: #b5a6cc;
+    --bezel-chip: #292140;
+    --bezel-shadow: #06040c;
 
-    --ok: #6ee7a8;
-    --ok-bg: #193829;
+    --rose: #ff77a8;
+    --rose-strong: #ff94bb;
+    --rose-highlight: #ffb5d1;
+    --rose-soft: #43223a;
+    --rose-deep: #ffacc9;
+
+    --mint: #53d19a;
+    --mint-highlight: #9cf0c8;
+    --mint-soft: #1a3b30;
+    --mint-deep: #8bf0be;
+
+    --butter: #f6c95e;
+    --butter-highlight: #ffe49c;
+    --butter-soft: #3d311a;
+    --butter-deep: #ffe08a;
+
+    --sky: #74bff5;
+    --sky-highlight: #b8e0ff;
+    --sky-soft: #1b324a;
+    --sky-deep: #a3d7ff;
+
+    --lavender: #b89aff;
+    --lavender-highlight: #ddd0ff;
+    --lavender-soft: #322652;
+    --lavender-deep: #d6c4ff;
+
+    --peach: #ff9f68;
+    --peach-highlight: #ffcca8;
+    --peach-soft: #42281c;
+    --peach-deep: #ffc49e;
+
+    --accent-contrast: #1b0f21;
+    --ok: var(--mint-deep);
+    --ok-bg: var(--mint-soft);
     --danger: #ff8fa6;
-    --danger-bg: #451926;
+    --danger-bg: #471c2b;
+    --danger-strong: #ff6b8b;
   }
 }
 
@@ -68,10 +142,9 @@ body {
   min-height: 100dvh;
   background-color: var(--bg);
   background-image:
-    radial-gradient(var(--bg-dot) 2px, transparent 2px),
-    radial-gradient(var(--bg-dot) 2px, var(--bg) 2px);
-  background-size: 24px 24px;
-  background-position: 0 0, 12px 12px;
+    linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
   color: var(--text);
 }
 
@@ -97,7 +170,8 @@ button {
   border-radius: 0;
   transition:
     transform 60ms steps(2),
-    box-shadow 60ms steps(2);
+    box-shadow 60ms steps(2),
+    background-color 100ms linear;
 }
 
 button:active:not(:disabled) {
@@ -113,7 +187,7 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 button:focus-visible {
-  outline: 2px dashed var(--accent-strong);
+  outline: 2px dashed var(--sky-deep);
   outline-offset: 2px;
 }
 

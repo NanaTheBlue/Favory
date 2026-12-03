@@ -1,15 +1,37 @@
 .card {
   border: 2px solid var(--border);
-  background: var(--surface-inset);
-  padding: 0.85rem;
+  border-left-width: 6px;
+  background: var(--surface);
+  box-shadow: 3px 3px 0 var(--pixel-shadow);
+  padding: 0.9rem;
   display: grid;
-  gap: 0.6rem;
+  gap: 0.65rem;
+}
+
+/* Ticket Spine: Strawberry Rose for Requests, Matcha Mint for Offers */
+.card[data-kind='request'] {
+  border-left-color: var(--rose);
+}
+
+.card[data-kind='offer'] {
+  border-left-color: var(--mint);
+}
+
+/* Visually recede closed tickets so active ones stand out */
+.card[data-status='completed'] {
+  background: var(--surface-inset);
+}
+
+.card[data-status='declined'],
+.card[data-status='cancelled'] {
+  background: var(--surface-inset);
+  opacity: 0.78;
 }
 
 .topRow {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
   flex-wrap: wrap;
 }
@@ -17,17 +39,44 @@
 .whoGroup {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
+  min-width: 0;
 }
 
 .iconBox {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border: 2px solid var(--border);
-  background: var(--surface);
+  background: var(--surface-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+}
+
+.whoText {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.kindTag {
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  letter-spacing: 0.04em;
+  width: fit-content;
+  padding: 0.06rem 0.32rem;
+  border: 1px solid var(--border);
+}
+
+.card[data-kind='request'] .kindTag {
+  background: var(--rose-soft);
+  color: var(--rose-deep);
+}
+
+.card[data-kind='offer'] .kindTag {
+  background: var(--mint-soft);
+  color: var(--mint-deep);
 }
 
 .direction {
@@ -36,31 +85,52 @@
   font-weight: 800;
 }
 
+/* Semantic Status Stamps */
 .statusBadge {
   font-family: var(--font-pixel);
-  font-size: 0.64rem;
-  padding: 0.15rem 0.45rem;
+  font-size: 0.6rem;
+  padding: 0.18rem 0.48rem;
   text-transform: uppercase;
-  background: var(--surface);
   border: 2px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text);
 }
 
-.statusCompleted {
-  background: var(--ok-bg);
-  color: var(--ok);
-  border-color: var(--ok);
+.card[data-status='pending'] .statusBadge {
+  background: var(--butter-soft);
+  color: var(--butter-deep);
+  border-color: var(--butter-deep);
 }
 
-.statusNegative {
+.card[data-status='accepted'] .statusBadge {
+  background: var(--sky-soft);
+  color: var(--sky-deep);
+  border-color: var(--sky-deep);
+}
+
+.card[data-status='completed'] .statusBadge {
+  background: var(--mint-soft);
+  color: var(--mint-deep);
+  border-color: var(--mint-deep);
+}
+
+.card[data-status='declined'] .statusBadge,
+.card[data-status='cancelled'] .statusBadge {
   background: var(--danger-bg);
   color: var(--danger);
   border-color: var(--danger);
 }
 
+.content {
+  display: grid;
+  gap: 0.35rem;
+}
+
 .title {
   margin: 0;
-  font-size: 1.04rem;
+  font-size: 1.08rem;
   font-weight: 800;
+  line-height: 1.3;
   word-break: break-word;
 }
 
@@ -73,41 +143,104 @@
   word-break: break-word;
 }
 
-.meta {
-  margin: 0;
+.metaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.categoryTag {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: capitalize;
+  padding: 0.1rem 0.48rem;
+  border: 1px solid var(--border);
+}
+
+/* Per-Category Tints on Icon Box & Category Pill */
+.card[data-category='general'] .iconBox,
+.card[data-category='general'] .categoryTag {
+  background: var(--rose-soft);
+  color: var(--rose-deep);
+}
+
+.card[data-category='errand'] .iconBox,
+.card[data-category='errand'] .categoryTag {
+  background: var(--butter-soft);
+  color: var(--butter-deep);
+}
+
+.card[data-category='chore'] .iconBox,
+.card[data-category='chore'] .categoryTag {
+  background: var(--sky-soft);
+  color: var(--sky-deep);
+}
+
+.card[data-category='ride'] .iconBox,
+.card[data-category='ride'] .categoryTag {
+  background: var(--lavender-soft);
+  color: var(--lavender-deep);
+}
+
+.card[data-category='food'] .iconBox,
+.card[data-category='food'] .categoryTag {
+  background: var(--peach-soft);
+  color: var(--peach-deep);
+}
+
+.card[data-category='other'] .iconBox,
+.card[data-category='other'] .categoryTag {
+  background: var(--mint-soft);
+  color: var(--mint-deep);
+}
+
+.metaText {
   font-size: 0.78rem;
   color: var(--text-muted);
   font-weight: 700;
 }
 
+/* Perforated Ticket Tear Line Before Action Strip */
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
-  padding-top: 0.15rem;
+  padding-top: 0.65rem;
+  border-top: 2px dashed var(--border-soft);
 }
 
 .btn {
   min-height: 2.25rem;
-  padding: 0.3rem 0.7rem;
+  padding: 0.3rem 0.75rem;
   border: 2px solid var(--border);
   box-shadow: 0 2px 0 var(--border);
-  background: var(--surface);
+  background: var(--surface-inset);
+  color: var(--text);
   font-family: var(--font-pixel);
-  font-size: 0.66rem;
+  font-size: 0.64rem;
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.32rem;
 }
 
-.primaryBtn {
-  background: var(--accent);
+.acceptBtn {
+  background: var(--mint);
   color: var(--accent-contrast);
   box-shadow:
     0 2px 0 var(--border),
-    inset 0 2px 0 var(--accent-highlight);
+    inset 0 2px 0 var(--mint-highlight);
+}
+
+.doneBtn {
+  background: var(--sky);
+  color: var(--accent-contrast);
+  box-shadow:
+    0 2px 0 var(--border),
+    inset 0 2px 0 var(--sky-highlight);
 }
 
 .dangerBtn {
+  background: var(--surface);
   color: var(--danger);
 }

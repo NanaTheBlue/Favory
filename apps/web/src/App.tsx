@@ -1,3 +1,4 @@
+import type { FavorRole } from '@favory/api';
 import { useRef, useState } from 'react';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { FavorForm } from './components/favors/FavorForm';
@@ -19,6 +20,7 @@ import styles from './App.module.css';
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('favors');
   const [preferredPartnerId, setPreferredPartnerId] = useState('');
+  const [composerRole, setComposerRole] = useState<FavorRole>('request');
   const inviteSectionRef = useRef<HTMLDivElement>(null);
 
   const { status: health, checkHealth } = useHealth();
@@ -119,31 +121,35 @@ export function App() {
           <main className={styles.dashboardGrid} data-active-tab={activeTab}>
             <div className={styles.leftPane}>
               <div className={styles.favorsItem}>
-                <Card title="NEW FAVOR" icon="heart">
+                <Card
+                  title="NEW TICKET"
+                  subtitle={
+                    composerRole === 'offer'
+                      ? 'Offer a favor'
+                      : 'Ask your partner for a favor'
+                  }
+                  icon={composerRole === 'offer' ? 'gift' : 'heart'}
+                  variant="composer"
+                  tone={composerRole === 'offer' ? 'mint' : 'rose'}
+                >
                   <FavorForm
                     partners={partnersState.partners}
                     preferredPartnerId={preferredPartnerId}
                     submitting={favorsState.submitting}
+                    onRoleChange={setComposerRole}
                     onCreateFavor={favorsState.addFavor}
                     onOpenInviteTab={handleFocusInviteSection}
                   />
                 </Card>
               </div>
 
-              <div ref={inviteSectionRef} className={styles.partnersItem}>
-                <Card title="LOVE-LETTER INVITE" icon="letter">
-                  <InviteGenerator
-                    invites={partnersState.activeInvites}
-                    creating={partnersState.creatingInvite}
-                    onCreateInvite={partnersState.generateInvite}
-                  />
-                </Card>
-              </div>
-
               <div className={styles.partnersItem}>
                 <Card
-                  title={`PARTNERS (${partnersState.partners.length})`}
+                  title="PARTNERS"
+                  subtitle="Linked co-op roster"
+                  badge={String(partnersState.partners.length)}
                   icon="double-heart"
+                  variant="roster"
                 >
                   <PartnerList
                     partners={partnersState.partners}
@@ -154,12 +160,30 @@ export function App() {
                   />
                 </Card>
               </div>
+
+              <div ref={inviteSectionRef} className={styles.partnersItem}>
+                <Card
+                  title="AIRMAIL INVITE"
+                  subtitle="Single-use 7-day link"
+                  icon="letter"
+                  variant="postcard"
+                >
+                  <InviteGenerator
+                    invites={partnersState.activeInvites}
+                    creating={partnersState.creatingInvite}
+                    onCreateInvite={partnersState.generateInvite}
+                  />
+                </Card>
+              </div>
             </div>
 
             <div className={`${styles.rightPane} ${styles.favorsItem}`}>
               <Card
-                title={`FAVOR LOG (${favorsState.favors.length})`}
+                title="QUEST BOARD"
+                subtitle="Shared couple favors & requests"
+                badge={`${favorsState.favors.length} ${favorsState.favors.length === 1 ? 'TICKET' : 'TICKETS'}`}
                 icon="sparkle"
+                variant="board"
               >
                 <FavorList
                   favors={favorsState.favors}

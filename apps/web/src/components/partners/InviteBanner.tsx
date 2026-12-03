@@ -24,7 +24,10 @@ export function InviteBanner({
   if (loading) {
     return (
       <div className={styles.banner}>
-        <p className={styles.text}>Reading invite letter...</p>
+        <div className={styles.airmailStripe} aria-hidden="true" />
+        <div className={styles.inner}>
+          <p className={styles.text}>Opening airmail invite...</p>
+        </div>
       </div>
     );
   }
@@ -32,11 +35,14 @@ export function InviteBanner({
   if (error) {
     return (
       <div className={styles.banner} role="alert">
-        <p className={styles.text}>{error}</p>
-        <div className={styles.actions}>
-          <button type="button" className={styles.dismiss} onClick={onDismiss}>
-            CLOSE
-          </button>
+        <div className={styles.airmailStripe} aria-hidden="true" />
+        <div className={styles.inner}>
+          <p className={styles.text}>{error}</p>
+          <div className={styles.actions}>
+            <button type="button" className={styles.dismiss} onClick={onDismiss}>
+              CLOSE
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -48,43 +54,52 @@ export function InviteBanner({
 
   return (
     <div className={styles.banner}>
-      <div className={styles.row}>
-        <PixelIcon name="letter" size={28} />
-        {isOwnInvite ? (
-          <p className={styles.text}>
-            This is your own invite link — send it to your partner so they can pair up!
-          </p>
-        ) : preview.status !== 'active' ? (
-          <p className={styles.text}>
-            This invite from <strong>{preview.inviterDisplayName}</strong> is already{' '}
-            {preview.status}.
-          </p>
-        ) : (
-          <p className={styles.text}>
-            <strong>{preview.inviterDisplayName}</strong> sent you a love-letter invite!
-          </p>
-        )}
-      </div>
+      <div className={styles.airmailStripe} aria-hidden="true" />
+      <div className={styles.inner}>
+        <div className={styles.row}>
+          <span className={styles.stampBox} aria-hidden="true">
+            <PixelIcon name="letter" size={24} />
+          </span>
+          {isOwnInvite ? (
+            <p className={styles.text}>
+              This is your own invite link — send it to your partner so they can
+              pair up!
+            </p>
+          ) : preview.status !== 'active' ? (
+            <p className={styles.text}>
+              This invite from <strong>{preview.inviterDisplayName}</strong> is
+              already {preview.status}.
+            </p>
+          ) : (
+            <p className={styles.text}>
+              <strong>{preview.inviterDisplayName}</strong> sent you a
+              love-letter invite!
+            </p>
+          )}
+        </div>
 
-      <div className={styles.actions}>
-        {!isOwnInvite && preview.status === 'active' && (
+        <div className={styles.actions}>
+          {!isOwnInvite && preview.status === 'active' && (
+            <button
+              type="button"
+              className={styles.accept}
+              disabled={accepting}
+              onClick={onAccept}
+            >
+              {accepting
+                ? 'LINKING...'
+                : `PAIR WITH ${preview.inviterDisplayName} ♥`}
+            </button>
+          )}
           <button
             type="button"
-            className={styles.accept}
+            className={styles.dismiss}
             disabled={accepting}
-            onClick={onAccept}
+            onClick={onDismiss}
           >
-            {accepting ? 'PAIRING...' : `PAIR WITH ${preview.inviterDisplayName} ♥`}
+            DISMISS
           </button>
-        )}
-        <button
-          type="button"
-          className={styles.dismiss}
-          disabled={accepting}
-          onClick={onDismiss}
-        >
-          DISMISS
-        </button>
+        </div>
       </div>
     </div>
   );

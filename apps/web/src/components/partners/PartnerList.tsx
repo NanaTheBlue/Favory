@@ -1,6 +1,5 @@
 import type { Partner } from '@favory/api';
 import { useState } from 'react';
-import { PixelIcon } from '../ui/PixelIcon';
 import styles from './PartnerList.module.css';
 
 interface PartnerListProps {
@@ -9,6 +8,13 @@ interface PartnerListProps {
   removingPartnerId: string | null;
   onSelectPartnerForFavor: (partnerId: string) => void;
   onRemovePartner: (partnerId: string) => Promise<boolean>;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'P2';
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
 }
 
 export function PartnerList({
@@ -28,14 +34,13 @@ export function PartnerList({
   }
 
   if (loading) {
-    return <p className={styles.empty}>Loading partners...</p>;
+    return <p className={styles.empty}>Loading linked partners...</p>;
   }
 
   if (partners.length === 0) {
     return (
       <p className={styles.empty}>
-        No paired partners yet — make an invite link above and send it to your
-        partner!
+        No linked partners yet — craft an airmail invite above and share it!
       </p>
     );
   }
@@ -50,11 +55,13 @@ export function PartnerList({
         return (
           <li key={partner.partnershipId} className={styles.item}>
             <div className={styles.person}>
-              <PixelIcon name="double-heart" size={24} />
-              <div>
+              <span className={styles.avatarBadge} aria-hidden="true">
+                {getInitials(partner.displayName)}
+              </span>
+              <div className={styles.identity}>
                 <p className={styles.name}>{partner.displayName}</p>
                 <p className={styles.meta}>
-                  {partner.email} · Since{' '}
+                  {partner.email} · Paired{' '}
                   {new Date(partner.pairedAt).toLocaleDateString()}
                 </p>
               </div>
