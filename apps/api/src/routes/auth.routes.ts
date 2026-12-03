@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { ForbiddenError } from '../errors/app-error';
 import {
@@ -9,10 +9,10 @@ import {
   authRateLimitMiddleware,
   enforceAuthEmailRateLimit,
 } from '../middleware/rate-limit.middleware';
-import { D1UserRepository } from '../repositories/user.repository';
+import { UserRepository } from '../repositories/user.repository';
 import { AuthService } from '../services/auth.service';
-import type { D1DatabaseBinding } from '../types/cloudflare';
-import type { AppEnv } from '../types/env';
+import type { AuthSession } from '../types/auth';
+import type { AppEnv, D1DatabaseBinding } from '../types/env';
 import { isValidCookieMutationOrigin } from '../utils/origin';
 import {
   clearSessionCookie,
@@ -42,7 +42,27 @@ const loginSchema = z.object({
 });
 
 function createAuthService(db: D1DatabaseBinding): AuthService {
-  return new AuthService(new D1UserRepository(db));
+  return new AuthService(new UserRepository(db));
+}
+
+function issueSessionResponse<Status extends 200 | 201>(
+  c: Context<AppEnv>,
+  session: AuthSession,
+  status: Status
+) {
+  const includeToken =
+    !c.req.header('Origin') &&
+    c.req.header('X-Auth-Transport')?.trim().toLowerCase() === 'bearer';
+  if (!includeToken) {
+    setSessionCookie(c, session.token);
+  }
+  return c.json(
+    {
+      user: session.user,
+      token: includeToken ? session.token : undefined,
+    },
+    status
+  );
 }
 
 export const authRoutes = new Hono<AppEnv>()
@@ -54,9 +74,7 @@ export const authRoutes = new Hono<AppEnv>()
       const payload = c.req.valid('json');
       await enforceAuthEmailRateLimit(c, payload.email);
       const session = await createAuthService(c.env.DB).register(payload, c.env);
-      setSessionCookie(c, session.token);
-      c.header('Cache-Control', 'no-store');
-      return c.json({ user: session.user }, 201);
+      return issueSessionResponse(c, session, 201);
     }
   )
   .post(
@@ -67,9 +85,7 @@ export const authRoutes = new Hono<AppEnv>()
       const payload = c.req.valid('json');
       await enforceAuthEmailRateLimit(c, payload.email);
       const session = await createAuthService(c.env.DB).login(payload, c.env);
-      setSessionCookie(c, session.token);
-      c.header('Cache-Control', 'no-store');
-      return c.json({ user: session.user });
+      return issueSessionResponse(c, session, 200);
     }
   )
   .post('/logout', async (c) => {
@@ -84,16 +100,15 @@ export const authRoutes = new Hono<AppEnv>()
       throw new ForbiddenError('Untrusted request origin', 'CSRF_REJECTED');
     }
     const userId = await tryResolveSessionUserId(c);
-    if (userId && !c.env.AUTH_JWKS_URI?.trim()) {
+    if (userId) {
       await createAuthService(c.env.DB).logout(userId);
     }
     clearSessionCookie(c);
-    c.header('Cache-Control', 'no-store');
     return c.json({ ok: true });
   })
   .get('/me', authMiddleware, async (c) => {
-    const authUser = c.get('authUser');
-    const user = await createAuthService(c.env.DB).getCurrentUser(authUser.id);
-    c.header('Cache-Control', 'no-store');
+    const user = await createAuthService(c.env.DB).getCurrentUser(
+      c.get('authUser').id
+    );
     return c.json({ user });
   });

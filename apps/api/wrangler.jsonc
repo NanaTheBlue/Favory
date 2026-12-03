@@ -12,9 +12,7 @@
     "JWT_ISSUER": "favory-api",
     "JWT_AUDIENCE": "favory-web"
     // Optional: set when Pages and Worker live on sibling subdomains (e.g. ".yourdomain.com"):
-    // "COOKIE_DOMAIN": ".yourdomain.com",
-    // Optional: external IdP JWKS URI (never put JWT_SECRET in wrangler.jsonc; use `wrangler secret put JWT_SECRET`):
-    // "AUTH_JWKS_URI": "https://your-auth-domain/.well-known/jwks.json"
+    // "COOKIE_DOMAIN": ".yourdomain.com"
   },
   "d1_databases": [
     {

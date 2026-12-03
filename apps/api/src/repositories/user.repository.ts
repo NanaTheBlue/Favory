@@ -1,18 +1,11 @@
 import type { UserRow } from '../types/auth';
-import type { D1DatabaseBinding } from '../types/cloudflare';
+import type { D1DatabaseBinding } from '../types/env';
 
 export interface CreateUserRecord {
   id: string;
   email: string;
   displayName: string;
   passwordHash: string;
-}
-
-export interface UserRepository {
-  findByEmail(email: string): Promise<UserRow | null>;
-  findById(id: string): Promise<UserRow | null>;
-  create(record: CreateUserRecord): Promise<UserRow | null>;
-  incrementTokenVersion(id: string): Promise<void>;
 }
 
 const USER_COLUMNS =
@@ -22,7 +15,7 @@ function isUniqueConstraintError(err: unknown): boolean {
   return err instanceof Error && /UNIQUE constraint failed/i.test(err.message);
 }
 
-export class D1UserRepository implements UserRepository {
+export class UserRepository {
   constructor(private readonly db: D1DatabaseBinding) {}
 
   findByEmail(email: string): Promise<UserRow | null> {

@@ -28,7 +28,7 @@ function runNpmSync(args, extraEnv = {}) {
 const requiredBins = [
   resolve(rootDir, 'node_modules/concurrently'),
   resolve(rootDir, 'node_modules/wrangler'),
-  resolve(rootDir, 'node_modules/vite'),
+  resolve(rootDir, 'node_modules/expo'),
 ];
 
 if (requiredBins.some((pkgPath) => !existsSync(pkgPath))) {
@@ -41,7 +41,7 @@ if (!existsSync(devVarsPath)) {
   const secret = randomBytes(32).toString('hex');
   const contents = [
     '# Auto-generated local development secrets for Wrangler',
-    'CORS_ORIGIN=http://localhost:5173,http://127.0.0.1:5173',
+    'CORS_ORIGIN=http://localhost:8081,http://127.0.0.1:8081',
     `JWT_SECRET=${secret}`,
     '',
   ].join('\n');
@@ -54,8 +54,8 @@ if (!existsSync(devVarsPath)) {
 logStep('Applying local D1 SQLite migrations...');
 runNpmSync(['run', 'db:migrate:local'], { CI: 'true' });
 
-// 4. Boot Hono Worker (:8787) and React Vite frontend (:5173) together
-logStep('Starting Worker API (:8787) and React app (:5173)...');
+// 4. Boot Hono Worker (:8787) and Universal Expo app (:8081 / Expo Go) together
+logStep('Starting Worker API (:8787) and Universal Expo app (:8081 + Expo Go)...');
 const devProcess = spawn('npm', ['run', 'dev:servers'], {
   cwd: rootDir,
   stdio: 'inherit',

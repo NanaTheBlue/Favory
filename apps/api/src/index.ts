@@ -12,7 +12,6 @@ import { authMiddleware } from './middleware/auth.middleware';
 import { rateLimitMiddleware } from './middleware/rate-limit.middleware';
 import { authRoutes } from './routes/auth.routes';
 import { favorRoutes } from './routes/favor.routes';
-import { healthRoutes } from './routes/health.routes';
 import { inviteRoutes, partnerRoutes } from './routes/partner.routes';
 import type { AppEnv } from './types/env';
 import { isOriginAllowed } from './utils/origin';
@@ -30,7 +29,6 @@ const PROTECTED_PATHS = [
 
 function applyErrorCorsHeaders(c: Context<AppEnv>): void {
   if (!c.req.path.startsWith('/api')) return;
-
   const origin = c.req.header('Origin');
   if (!origin || !isOriginAllowed(origin, c.env.CORS_ORIGIN)) return;
 
@@ -56,10 +54,8 @@ app.use(
 app.use(
   '/api/*',
   cors({
-    origin: (origin, c) => {
-      if (!origin) return '';
-      return isOriginAllowed(origin, c.env.CORS_ORIGIN) ? origin : '';
-    },
+    origin: (origin, c) =>
+      origin && isOriginAllowed(origin, c.env.CORS_ORIGIN) ? origin : '',
     credentials: true,
     allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
@@ -67,36 +63,35 @@ app.use(
   })
 );
 
-// Authenticate protected endpoints before rate limiting so `user:<id>` keying activates
+app.use('/api/*', async (c, next) => {
+  c.header('Cache-Control', 'no-store');
+  await next();
+});
+
 for (const path of PROTECTED_PATHS) {
   app.use(path, authMiddleware);
 }
 
 app.use('/api/invites', authMiddleware);
-app.use('/api/invites/*', async (c, next) => {
-  if (c.req.method === 'GET' || c.req.method === 'OPTIONS') {
-    return next();
-  }
-  return authMiddleware(c, next);
-});
+app.use('/api/invites/*', async (c, next) =>
+  c.req.method === 'GET' || c.req.method === 'OPTIONS'
+    ? next()
+    : authMiddleware(c, next)
+);
 
 app.use('*', rateLimitMiddleware);
 
 const routes = app
-  .get('/', (c) =>
-    c.json({
-      service: 'favory-api',
-      status: 'ok',
-      endpoints: {
-        health: '/api/health',
-        auth: '/api/auth',
-        invites: '/api/invites',
-        partners: '/api/partners',
-        favors: '/api/favors',
-      },
-    })
-  )
-  .route('/api/health', healthRoutes)
+  .get('/', (c) => c.json({ service: 'favory-api', status: 'ok' }))
+  .get('/api/health', async (c) => {
+    try {
+      const row = await c.env.DB.prepare('SELECT 1 AS ok').first<{ ok: number }>();
+      const ok = row?.ok === 1;
+      return c.json({ status: ok ? 'ok' : 'error' }, ok ? 200 : 503);
+    } catch {
+      return c.json({ status: 'error' }, 503);
+    }
+  })
   .route('/api/auth', authRoutes)
   .route('/api/invites', inviteRoutes)
   .route('/api/partners', partnerRoutes)
@@ -109,34 +104,23 @@ app.notFound((c) => {
 
 app.onError((err, c) => {
   applyErrorCorsHeaders(c);
-
   if (err instanceof UnauthorizedError) {
     c.header('WWW-Authenticate', 'Bearer');
   }
-
   if (err instanceof TooManyRequestsError) {
     c.header('Retry-After', String(err.retryAfterSeconds));
   }
-
   if (err instanceof AppError) {
     return c.json(
       { error: err.message, code: err.code },
       err.status as ContentfulStatusCode
     );
   }
-
   console.error('Unhandled worker error:', err);
   return c.json({ error: 'Internal server error', code: 'INTERNAL_ERROR' }, 500);
 });
 
 export type { AuthSession, LoginInput, RegisterInput, User } from './types/auth';
-export type {
-  D1DatabaseBinding,
-  D1MetaBinding,
-  D1PreparedStatementBinding,
-  D1ResultBinding,
-  RateLimitBinding,
-} from './types/cloudflare';
 export type { AppEnv, AuthUser, Bindings, Variables } from './types/env';
 export type {
   AddFavorCommand,
@@ -147,7 +131,6 @@ export type {
   FavorStatus,
   UpdatableFavorStatus,
 } from './types/favor';
-export type { HealthReport } from './types/health';
 export type {
   InvitePreview,
   Partner,
