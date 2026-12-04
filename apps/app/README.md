@@ -17,7 +17,7 @@ Single React Native + Expo (SDK 58) client for **Android, iOS, and Web**, sharin
    EXPO_PUBLIC_API_URL=https://favory-api.<your-subdomain>.workers.dev
    EXPO_PUBLIC_WEB_URL=https://favory-web.pages.dev
    ```
-   *(For local Wrangler dev, use `http://127.0.0.1:8787` for Web or your PC's Wi-Fi LAN IP such as `http://192.168.1.50:8787` for a physical Android phone.)*
+   *(For local Wrangler dev, use `http://localhost:8787` for Web or your PC's Wi-Fi LAN IP such as `http://192.168.1.50:8787` for a physical Android phone.)*
 3. Launch the API + Universal Expo app from the repo root:
    ```powershell
    npm run dev
@@ -33,3 +33,18 @@ Single React Native + Expo (SDK 58) client for **Android, iOS, and Web**, sharin
    npm run build -w @favory/app
    ```
    Outputs the static bundle + `public/_headers` + `public/_redirects` into `apps/app/dist/`.
+
+## Android APK Builds (GitHub Actions)
+
+`.github/workflows/android-apk.yml` builds an installable Android APK on:
+- Pushes to `main` touching `apps/app/**` (or root lockfile/workflow)
+- Version tags (`v*`) — also attaches the APK to the GitHub Release
+- Manual runs via **Actions → Build Android APK → Run workflow**
+
+The workflow reads `EXPO_PUBLIC_API_URL` (falling back to `VITE_API_URL`) from GitHub Actions Variables and uploads a direct `.apk` artifact (no zip extraction needed).
+
+By default, builds use Expo's debug signing key (ready for personal sideloading). To sign with your own private release keystore, generate one locally and add all four **GitHub Repository Secrets**:
+- `ANDROID_KEYSTORE_BASE64` — base64-encoded `.jks`/`.keystore` file (`[Convert]::ToBase64String([IO.File]::ReadAllBytes("favory-release.jks"))`)
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`

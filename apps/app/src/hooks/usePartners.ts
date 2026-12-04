@@ -1,5 +1,5 @@
 import type { Partner, PartnerInvite } from '@favory/api';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   createPartnerInvite,
   fetchPartnersOverview,
@@ -23,36 +23,60 @@ export function usePartners(enabled: boolean) {
   const [revokingInviteId, setRevokingInviteId] = useState<string | null>(null);
   const [removingPartnerId, setRemovingPartnerId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const requestSeqRef = useRef(0);
+  const activeLoadsRef = useRef(0);
 
-  const reloadPartners = useCallback(async () => {
-    if (!enabled) return;
-    setLoading(true);
-    try {
-      const overview = await fetchPartnersOverview();
-      setPartners(overview.partners);
-      setActiveInvites(overview.activeInvites);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load partners');
-    } finally {
-      setLoading(false);
-    }
-  }, [enabled]);
+  const reloadPartners = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!enabled) return;
+      const silent = Boolean(options?.silent);
+      const seq = ++requestSeqRef.current;
+      if (!silent) {
+        activeLoadsRef.current += 1;
+        setLoading(true);
+      }
+      try {
+        const overview = await fetchPartnersOverview();
+        if (seq !== requestSeqRef.current) return;
+        setPartners(overview.partners);
+        setActiveInvites(overview.activeInvites);
+        setError(null);
+      } catch (err) {
+        if (!silent && seq === requestSeqRef.current) {
+          setError(err instanceof Error ? err.message : 'Failed to load partners');
+        }
+      } finally {
+        if (!silent) {
+          activeLoadsRef.current = Math.max(0, activeLoadsRef.current - 1);
+          if (activeLoadsRef.current === 0) setLoading(false);
+        }
+      }
+    },
+    [enabled]
+  );
 
   useEffect(() => {
     if (!enabled) {
+      requestSeqRef.current += 1;
+      activeLoadsRef.current = 0;
+      setLoading(false);
       setPartners([]);
       setActiveInvites([]);
       return;
     }
     void reloadPartners();
+    return () => {
+      requestSeqRef.current += 1;
+    };
   }, [enabled, reloadPartners]);
 
   const generateInvite = useCallback(async (): Promise<PartnerInvite | null> => {
+    requestSeqRef.current += 1;
     setCreatingInvite(true);
     setError(null);
     try {
       const invite = await createPartnerInvite();
+      requestSeqRef.current += 1;
       setActiveInvites((prev) => [invite, ...prev]);
       return invite;
     } catch (err) {
@@ -64,10 +88,12 @@ export function usePartners(enabled: boolean) {
   }, []);
 
   const revokeInvite = useCallback(async (inviteId: string): Promise<boolean> => {
+    requestSeqRef.current += 1;
     setRevokingInviteId(inviteId);
     setError(null);
     try {
       await revokePartnerInvite(inviteId);
+      requestSeqRef.current += 1;
       setActiveInvites((prev) => prev.filter((item) => item.id !== inviteId));
       return true;
     } catch (err) {
@@ -79,16 +105,19 @@ export function usePartners(enabled: boolean) {
   }, []);
 
   const mergeAcceptedPartner = useCallback((partner: Partner) => {
+    requestSeqRef.current += 1;
     setPartners((prev) =>
       prev.some((existing) => existing.id === partner.id) ? prev : [partner, ...prev]
     );
   }, []);
 
   const unpairPartner = useCallback(async (partnerId: string): Promise<boolean> => {
+    requestSeqRef.current += 1;
     setRemovingPartnerId(partnerId);
     setError(null);
     try {
       await removePartner(partnerId);
+      requestSeqRef.current += 1;
       setPartners((prev) => prev.filter((existing) => existing.id !== partnerId));
       return true;
     } catch (err) {
