@@ -37,8 +37,8 @@ Single React Native + Expo (SDK 58) client for **Android, iOS, and Web**, sharin
 ## Android APK Builds (GitHub Actions)
 
 `.github/workflows/android-apk.yml` builds an installable Android APK on:
-- Pushes to `main` touching `apps/app/**` (or root lockfile/workflow)
-- Version tags (`v*`) — also attaches the APK to the GitHub Release
+- Pushes to `main` touching `apps/app/**` (or root lockfile/workflow) — updates a rolling `android-latest` pre-release on the GitHub Releases page
+- Version tags (`v*`) — creates/updates a full GitHub Release with the APK attached
 - Manual runs via **Actions → Build Android APK → Run workflow**
 
 The workflow reads `EXPO_PUBLIC_API_URL` (falling back to `VITE_API_URL`) from GitHub Actions Variables and uploads a direct `.apk` artifact (no zip extraction needed).
