@@ -5,8 +5,14 @@ node_modules/
 dist/
 .expo/
 *.tsbuildinfo
+apps/app/android/
+apps/app/ios/
+*.apk
+*.aab
 
-# Cloudflare Wrangler & local secrets
+# Signing & Cloudflare local secrets
+*.jks
+*.keystore
 .wrangler/
 .dev.vars
 .env
