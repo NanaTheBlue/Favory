@@ -21,6 +21,7 @@ import { PartnersView } from './components/PartnersView';
 import { QuestBoard } from './components/QuestBoard';
 import { useAuth } from './hooks/useAuth';
 import { useFavors } from './hooks/useFavors';
+import { useForegroundSync } from './hooks/useForegroundSync';
 import { useInviteLink } from './hooks/useInviteLink';
 import { usePartners } from './hooks/usePartners';
 import { API_BASE_URL, IS_WEB, isApiUrlConfigured } from './services/api';
@@ -42,6 +43,27 @@ function FavoryUniversalApp() {
   const invite = useInviteLink();
   const partnersState = usePartners(Boolean(auth.user));
   const favorsState = useFavors(Boolean(auth.user));
+
+  useForegroundSync(
+    Boolean(auth.user),
+    async () => {
+      if (
+        refreshing ||
+        favorsState.submitting ||
+        Boolean(favorsState.pendingFavorId) ||
+        partnersState.creatingInvite ||
+        Boolean(partnersState.revokingInviteId) ||
+        Boolean(partnersState.removingPartnerId)
+      ) {
+        return;
+      }
+      await Promise.all([
+        partnersState.reloadPartners({ silent: true }),
+        favorsState.reloadFavors({ silent: true }),
+      ]);
+    },
+    { intervalMs: 25_000 }
+  );
 
   async function handleRefresh() {
     if (!auth.user) return;
