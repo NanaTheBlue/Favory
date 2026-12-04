@@ -14,7 +14,8 @@ Full-stack TypeScript monorepo for a cozy couple favors app:
 │   │   │   ├── 0002_favors.sql
 │   │   │   ├── 0003_users_and_partners.sql
 │   │   │   ├── 0004_drop_items.sql
-│   │   │   └── 0005_security_hardening.sql
+│   │   │   ├── 0005_security_hardening.sql
+│   │   │   └── 0006_push_tokens.sql
 │   │   ├── src/
 │   │   │   ├── errors/app-error.ts      # Typed domain/HTTP errors
 │   │   │   ├── middleware/
@@ -33,10 +34,11 @@ Full-stack TypeScript monorepo for a cozy couple favors app:
 │       │   └── _redirects               # SPA fallback for Cloudflare Pages
 │       ├── src/
 │       │   ├── components/              # HeaderBar, AuthView, Panel, QuestBoard, FavorTicket, FavorComposer, PartnersView, InviteAlert
-│       │   ├── hooks/                   # useAuth, useInviteLink, usePartners, useFavors
+│       │   ├── hooks/                   # useAuth, useInviteLink, usePartners, useFavors, useForegroundSync, usePushNotifications
 │       │   ├── services/                # api.ts, token-storage.ts
 │       │   ├── theme/palette.ts         # Cozy handheld light & dark color palette
 │       │   └── App.tsx
+│       ├── app.config.js                # Attaches optional google-services.json if present (kept out of git)
 │       ├── app.json
 │       ├── index.ts
 │       ├── metro.config.js
@@ -57,6 +59,7 @@ Full-stack TypeScript monorepo for a cozy couple favors app:
 - `POST /api/invites/:code/accept` — Accept invite and pair accounts (supports multiple paired partners)
 - `GET /api/partners` — List paired partners (with masked emails) and active pending invite links
 - `DELETE /api/partners/:partnerId` — Mutually unpair a partner and cancel any open favors between you
+- `POST /api/push-tokens` / `DELETE /api/push-tokens` — Register or remove a native Android FCM device token for push notifications
 
 ## Protected Favors API (`/api/favors`)
 
@@ -87,9 +90,10 @@ See [`apps/app/README.md`](apps/app/README.md) for configuring `apps/app/.env` o
 
 ## Automatic Deployment (GitHub Actions + Cloudflare)
 
-Two GitHub Actions workflows automate verification and production deploys:
+Three GitHub Actions workflows automate verification, deploys, and Android APK builds (running on Node 26 LTS):
 - **[`.github/workflows/ci.yml`](.github/workflows/ci.yml)**: Runs `npm ci`, `npm audit --omit=dev --audit-level=high`, `npm run typecheck`, and `npm run build` on every Pull Request to `main`.
 - **[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)**: On every push to `main` (or manual **Run workflow**), typechecks `@favory/api` and `@favory/app`, exports the Expo web bundle (`apps/app/dist`), applies remote D1 migrations, deploys `favory-api` to Cloudflare Workers, and deploys `favory-web` to Cloudflare Pages.
+- **[`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml)**: Builds an installable Android APK (`expo prebuild` + Gradle `assembleRelease`) on `main` pushes touching `apps/app/**` (updating a rolling `android-latest` pre-release), `v*` tags (attached to GitHub Releases), and manual runs — with optional release keystore and Firebase FCM secrets (see [`apps/app/README.md`](apps/app/README.md)).
 
 ### One-Time Cloudflare & GitHub Setup
 

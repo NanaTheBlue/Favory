@@ -2,6 +2,7 @@ import type { Context } from 'hono';
 import type { PushTokenRepository } from '../repositories/push-token.repository';
 import type { AppEnv, Bindings } from '../types/env';
 import type { Favor } from '../types/favor';
+import { toBase64Url } from '../utils/crypto';
 
 interface FirebaseServiceAccount {
   project_id: string;
@@ -26,14 +27,6 @@ let cachedAccessToken: {
   accessToken: string;
   expiresAtMs: number;
 } | null = null;
-
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
 
 function encodeJsonBase64Url(value: Record<string, unknown>): string {
   return toBase64Url(new TextEncoder().encode(JSON.stringify(value)));
