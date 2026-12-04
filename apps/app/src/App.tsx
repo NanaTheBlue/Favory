@@ -215,10 +215,14 @@ function FavoryUniversalApp() {
           contentContainerStyle={[
             styles.scrollContent,
             isDesktop && styles.scrollContentDesktop,
+            !auth.user && !auth.initializing && !isDesktop && styles.scrollContentAuthMobile,
           ]}
           keyboardShouldPersistTaps="handled"
+          bounces={Boolean(auth.user)}
+          overScrollMode={auth.user ? 'auto' : 'never'}
+          showsVerticalScrollIndicator={Boolean(auth.user)}
           refreshControl={
-            IS_WEB ? undefined : (
+            IS_WEB || !auth.user ? undefined : (
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={() => void handleRefresh()}
@@ -349,6 +353,12 @@ export function App() {
 const styles = StyleSheet.create({
   flexOne: { flex: 1 },
   scrollContent: { padding: 14, paddingBottom: 32 },
+  scrollContentAuthMobile: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingTop: 12,
+    paddingBottom: 24,
+  },
   scrollContentDesktop: { paddingHorizontal: 24, paddingVertical: 20, paddingBottom: 48 },
   innerContainer: { width: '100%', maxWidth: 1240, alignSelf: 'center', gap: 14 },
   desktopSplit: { flexDirection: 'row', alignItems: 'flex-start', gap: 22 },

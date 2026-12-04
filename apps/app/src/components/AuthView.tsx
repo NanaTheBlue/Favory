@@ -71,89 +71,126 @@ export function AuthView({
     }
   }
 
+  const inviteBanner =
+    invitePreview && invitePreview.status === 'active' ? (
+      <View
+        style={[
+          styles.inviteNote,
+          { backgroundColor: palette.butterSoft, borderColor: palette.border },
+        ]}
+      >
+        <Text style={[styles.inviteNoteText, { color: palette.text }]}>
+          💌 {invitePreview.inviterDisplayName} sent you a partner invite! Sign in or
+          create an account to pair up.
+        </Text>
+      </View>
+    ) : null;
+
   return (
-    <View style={[styles.container, isDesktop && styles.containerDesktop]}>
-      <View style={[styles.column, isDesktop && styles.heroDesktop]}>
-        <View
-          style={[
-            styles.heroScreen,
-            { backgroundColor: palette.bezelBg, borderColor: palette.border },
-          ]}
-        >
+    <View
+      style={[
+        styles.container,
+        isDesktop ? styles.containerDesktop : styles.containerMobile,
+      ]}
+    >
+      {isDesktop ? (
+        <View style={[styles.column, styles.heroDesktop]}>
           <View
             style={[
-              styles.heroHeader,
-              { backgroundColor: palette.bezelChip, borderBottomColor: palette.border },
+              styles.heroScreen,
+              { backgroundColor: palette.bezelBg, borderColor: palette.border },
             ]}
           >
-            <Text style={[styles.heroTag, { color: palette.butter }]}>
-              2-PLAYER CO-OP
-            </Text>
+            <View
+              style={[
+                styles.heroHeader,
+                { backgroundColor: palette.bezelChip, borderBottomColor: palette.border },
+              ]}
+            >
+              <Text style={[styles.heroTag, { color: palette.butter }]}>
+                2-PLAYER CO-OP
+              </Text>
+              <View style={styles.dots}>
+                {[palette.rose, palette.butter, palette.mint].map((color, i) => (
+                  <View key={i} style={[styles.dot, { backgroundColor: color }]} />
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.heroBody}>
+              <Text style={[styles.heroTitle, { color: palette.bezelText }]}>
+                PLAYER 1 + PLAYER 2
+              </Text>
+              <Text style={[styles.heroCopy, { color: palette.bezelMuted }]}>
+                A cozy quest log for couples — send a love-letter link and trade
+                coffee runs, rides, and sweet favors like collectible tickets.
+              </Text>
+            </View>
+          </View>
+
+          {inviteBanner}
+
+          <View style={styles.stepsList}>
+            {steps.map((step) => (
+              <View
+                key={step.title}
+                style={[
+                  styles.stepRow,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.border,
+                    borderLeftColor: step.stripe,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.stepIcon,
+                    { backgroundColor: step.bg, borderColor: palette.border },
+                  ]}
+                >
+                  <Text style={styles.stepEmoji}>{step.emoji}</Text>
+                </View>
+                <View style={styles.stepText}>
+                  <Text style={[styles.stepLabel, { color: palette.text }]}>
+                    {step.title}
+                  </Text>
+                  <Text style={[styles.stepDesc, { color: palette.textMuted }]}>
+                    {step.desc}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : (
+        <View style={styles.mobileIntro}>
+          <View
+            style={[
+              styles.mobileBanner,
+              { backgroundColor: palette.bezelBg, borderColor: palette.border },
+            ]}
+          >
+            <View style={styles.mobileBannerText}>
+              <Text style={[styles.heroTag, { color: palette.butter }]}>
+                2-PLAYER CO-OP
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={[styles.mobileTagline, { color: palette.bezelMuted }]}
+              >
+                💖 Save · 💌 Invite · 🍰 Favors
+              </Text>
+            </View>
             <View style={styles.dots}>
               {[palette.rose, palette.butter, palette.mint].map((color, i) => (
                 <View key={i} style={[styles.dot, { backgroundColor: color }]} />
               ))}
             </View>
           </View>
-
-          <View style={styles.heroBody}>
-            <Text style={[styles.heroTitle, { color: palette.bezelText }]}>
-              PLAYER 1 + PLAYER 2
-            </Text>
-            <Text style={[styles.heroCopy, { color: palette.bezelMuted }]}>
-              A cozy quest log for couples — send a love-letter link and trade
-              coffee runs, rides, and sweet favors like collectible tickets.
-            </Text>
-          </View>
+          {inviteBanner}
         </View>
-
-        {invitePreview && invitePreview.status === 'active' && (
-          <View
-            style={[
-              styles.inviteNote,
-              { backgroundColor: palette.butterSoft, borderColor: palette.border },
-            ]}
-          >
-            <Text style={[styles.inviteNoteText, { color: palette.text }]}>
-              💌 {invitePreview.inviterDisplayName} sent you a partner invite! Sign
-              in or create an account to pair up.
-            </Text>
-          </View>
-        )}
-
-        <View style={styles.stepsList}>
-          {steps.map((step) => (
-            <View
-              key={step.title}
-              style={[
-                styles.stepRow,
-                {
-                  backgroundColor: palette.surface,
-                  borderColor: palette.border,
-                  borderLeftColor: step.stripe,
-                },
-              ]}
-            >
-              <View
-                style={[
-                  styles.stepIcon,
-                  { backgroundColor: step.bg, borderColor: palette.border },
-                ]}
-              >
-                <Text style={styles.stepEmoji}>{step.emoji}</Text>
-              </View>
-              <View style={styles.stepText}>
-                <Text style={[styles.stepLabel, { color: palette.text }]}>
-                  {step.title}
-                </Text>
-                <Text style={[styles.stepDesc, { color: palette.textMuted }]}>
-                  {step.desc}
-                </Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
+      )}
 
       <View style={[styles.column, isDesktop && styles.formDesktop]}>
         {error && (
@@ -170,7 +207,11 @@ export function AuthView({
           variant="cartridge"
           palette={palette}
         >
-          <View style={styles.modeRow} role="tablist" aria-label="Account mode">
+          <View
+            style={[styles.modeRow, !isDesktop && styles.modeRowCompact]}
+            role="tablist"
+            aria-label="Account mode"
+          >
             <PixelButton
               role="tab"
               selected={mode === 'register'}
@@ -193,7 +234,11 @@ export function AuthView({
             />
           </View>
 
-          <FormContainer key={mode} onSubmit={() => void handleSubmit()}>
+          <FormContainer
+            key={mode}
+            gap={isDesktop ? 12 : 10}
+            onSubmit={() => void handleSubmit()}
+          >
             {mode === 'register' && (
               <FieldInput
                 label="Display name"
@@ -275,8 +320,21 @@ export function AuthView({
 
 const styles = StyleSheet.create({
   container: { gap: 16 },
+  containerMobile: { gap: 10, width: '100%', maxWidth: 460, alignSelf: 'center' },
   containerDesktop: { flexDirection: 'row', alignItems: 'flex-start', gap: 24, marginTop: 8 },
   column: { gap: 12 },
+  mobileIntro: { gap: 8 },
+  mobileBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderWidth: 2,
+  },
+  mobileBannerText: { flex: 1, gap: 2 },
+  mobileTagline: { fontSize: 12, fontWeight: '700' },
   heroDesktop: { flex: 1.08 },
   formDesktop: { flex: 1 },
   flexOne: { flex: 1 },
@@ -302,7 +360,8 @@ const styles = StyleSheet.create({
   stepText: { flex: 1, gap: 1 },
   stepLabel: { fontFamily: PIXEL_FONT, fontSize: 11, fontWeight: '800' },
   stepDesc: { fontSize: 13, fontWeight: '600' },
-  inviteNote: { borderWidth: 2, padding: 12 },
-  inviteNoteText: { fontSize: 13, fontWeight: '700', lineHeight: 19 },
+  inviteNote: { borderWidth: 2, padding: 10 },
+  inviteNoteText: { fontSize: 13, fontWeight: '700', lineHeight: 18 },
   modeRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  modeRowCompact: { marginBottom: 10 },
 });
