@@ -13,6 +13,7 @@ import { rateLimitMiddleware } from './middleware/rate-limit.middleware';
 import { authRoutes } from './routes/auth.routes';
 import { favorRoutes } from './routes/favor.routes';
 import { inviteRoutes, partnerRoutes } from './routes/partner.routes';
+import { pushRoutes } from './routes/push.routes';
 import type { AppEnv } from './types/env';
 import { isOriginAllowed } from './utils/origin';
 
@@ -25,6 +26,7 @@ const PROTECTED_PATHS = [
   '/api/partners/*',
   '/api/favors',
   '/api/favors/*',
+  '/api/push-tokens',
 ] as const;
 
 function applyErrorCorsHeaders(c: Context<AppEnv>): void {
@@ -95,7 +97,8 @@ const routes = app
   .route('/api/auth', authRoutes)
   .route('/api/invites', inviteRoutes)
   .route('/api/partners', partnerRoutes)
-  .route('/api/favors', favorRoutes);
+  .route('/api/favors', favorRoutes)
+  .route('/api/push-tokens', pushRoutes);
 
 app.notFound((c) => {
   applyErrorCorsHeaders(c);
@@ -137,5 +140,6 @@ export type {
   PartnerInvite,
   PartnersOverview,
 } from './types/partner';
+export type { PushPlatform } from './repositories/push-token.repository';
 export type AppType = typeof routes;
 export default app;

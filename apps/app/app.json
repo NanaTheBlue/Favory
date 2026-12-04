@@ -23,7 +23,13 @@
       "backgroundColor": "#fff6e6"
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#ff8fab"
+        }
+      ]
     ]
   }
 }

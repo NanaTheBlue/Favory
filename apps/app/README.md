@@ -48,3 +48,18 @@ By default, builds use Expo's debug signing key (ready for personal sideloading)
 - `ANDROID_KEYSTORE_PASSWORD`
 - `ANDROID_KEY_ALIAS`
 - `ANDROID_KEY_PASSWORD`
+
+## Android Push Notifications (Free Firebase FCM, Zero Files in Git)
+
+Push notifications work with **Firebase Cloud Messaging** on the $0 Spark plan without committing any Firebase keys or JSON files to the repo:
+
+1. Create a free Firebase project at [console.firebase.google.com](https://console.firebase.google.com), add an **Android app** with package name `com.favory.app`, and download `google-services.json`.
+2. Add it as a **GitHub Repository Secret** named `ANDROID_GOOGLE_SERVICES_JSON_BASE64`:
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("path\to\google-services.json"))
+   ```
+3. In Firebase Console → **Project settings → Service accounts → Generate new private key**, download the service account JSON and set it as a **Cloudflare Worker Secret** (never committed):
+   ```powershell
+   Get-Content -Raw "path\to\firebase-adminsdk.json" | npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON --cwd apps/api
+   ```
+4. Push or run the **Build Android APK** workflow — `apps/app/app.config.js` automatically picks up the decoded `google-services.json` during CI prebuild, and the Cloudflare Worker sends pushes for new favors, status updates, and accepted invites.

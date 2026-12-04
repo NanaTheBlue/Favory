@@ -4,7 +4,9 @@ import { BadRequestError } from '../errors/app-error';
 import { authMiddleware } from '../middleware/auth.middleware';
 import { FavorRepository } from '../repositories/favor.repository';
 import { PartnerRepository } from '../repositories/partner.repository';
+import { PushTokenRepository } from '../repositories/push-token.repository';
 import { FavorService } from '../services/favor.service';
+import { PushService, scheduleBackgroundTask } from '../services/push.service';
 import type { AppEnv, D1DatabaseBinding } from '../types/env';
 import {
   FAVOR_CATEGORIES,
@@ -66,18 +68,19 @@ export const favorRoutes = new Hono<AppEnv>()
     return c.json({ favors });
   })
   .post('/', validate('json', addFavorSchema), async (c) => {
-    const result = await createFavorService(c.env.DB).addFavor(
-      c.get('authUser').id,
-      {
-        ...c.req.valid('json'),
-        idempotencyKey: parseOptionalIdempotencyKey(c.req.header('Idempotency-Key')),
-      }
-    );
+    const actorUserId = c.get('authUser').id;
+    const result = await createFavorService(c.env.DB).addFavor(actorUserId, {
+      ...c.req.valid('json'),
+      idempotencyKey: parseOptionalIdempotencyKey(c.req.header('Idempotency-Key')),
+    });
 
     if (result.replayed) {
       c.header('Idempotency-Replayed', 'true');
       return c.json({ favor: result.favor }, 200);
     }
+
+    const pushService = new PushService(new PushTokenRepository(c.env.DB), c.env);
+    scheduleBackgroundTask(c, pushService.notifyFavorCreated(result.favor, actorUserId));
     return c.json({ favor: result.favor }, 201);
   })
   .patch(
@@ -85,10 +88,17 @@ export const favorRoutes = new Hono<AppEnv>()
     validate('param', favorIdParamSchema),
     validate('json', updateFavorStatusSchema),
     async (c) => {
+      const actorUserId = c.get('authUser').id;
       const favor = await createFavorService(c.env.DB).updateFavorStatus(
-        c.get('authUser').id,
+        actorUserId,
         c.req.valid('param').id,
         c.req.valid('json').status
+      );
+
+      const pushService = new PushService(new PushTokenRepository(c.env.DB), c.env);
+      scheduleBackgroundTask(
+        c,
+        pushService.notifyFavorStatusChanged(favor, actorUserId)
       );
       return c.json({ favor });
     }

@@ -24,6 +24,7 @@ import { useFavors } from './hooks/useFavors';
 import { useForegroundSync } from './hooks/useForegroundSync';
 import { useInviteLink } from './hooks/useInviteLink';
 import { usePartners } from './hooks/usePartners';
+import { usePushNotifications } from './hooks/usePushNotifications';
 import { API_BASE_URL, IS_WEB, isApiUrlConfigured } from './services/api';
 import { PIXEL_FONT, usePalette } from './theme/palette';
 
@@ -64,6 +65,24 @@ function FavoryUniversalApp() {
     },
     { intervalMs: 25_000 }
   );
+
+  const push = usePushNotifications({
+    enabled: Boolean(auth.user),
+    onSyncNeeded: () => {
+      void Promise.all([
+        partnersState.reloadPartners({ silent: true }),
+        favorsState.reloadFavors({ silent: true }),
+      ]);
+    },
+    onOpenSection: (section) => {
+      if (!isDesktop) setActiveTab(section);
+    },
+  });
+
+  async function handleLogout() {
+    await push.unregisterCurrentToken();
+    await auth.logout();
+  }
 
   async function handleRefresh() {
     if (!auth.user) return;
@@ -185,7 +204,7 @@ function FavoryUniversalApp() {
       <HeaderBar
         user={auth.user}
         palette={palette}
-        onLogout={() => void auth.logout()}
+        onLogout={() => void handleLogout()}
       />
 
       <KeyboardAvoidingView

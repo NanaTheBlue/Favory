@@ -7,6 +7,7 @@ import type {
   Partner,
   PartnerInvite,
   PartnersOverview,
+  PushPlatform,
   RegisterInput,
   UpdatableFavorStatus,
   User,
@@ -195,4 +196,21 @@ export async function updateFavorStatus(
   });
   if (!res.ok) return throwApiError(res, 'Failed to update favor');
   return (await res.json()).favor;
+}
+
+export async function registerPushToken(
+  token: string,
+  platform: PushPlatform
+): Promise<void> {
+  const res = await rpc.api['push-tokens'].$post({
+    json: { token, platform },
+  });
+  if (!res.ok) return throwApiError(res, 'Failed to register push token');
+}
+
+export async function unregisterPushToken(token: string): Promise<void> {
+  const res = await rpc.api['push-tokens'].$delete({
+    json: { token },
+  });
+  if (!res.ok) return throwApiError(res, 'Failed to unregister push token');
 }

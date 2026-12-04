@@ -3,3 +3,7 @@ CORS_ORIGIN=http://localhost:8081,http://127.0.0.1:8081
 
 # Symmetric HS256 secret (use `wrangler secret put JWT_SECRET` in production)
 JWT_SECRET=replace-with-local-dev-secret-at-least-32-chars
+
+# Optional: Firebase service account JSON for Android FCM push notifications
+# (in production, set via `wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON`)
+# FIREBASE_SERVICE_ACCOUNT_JSON={"type":"service_account","project_id":"...","client_email":"...","private_key":"-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"}

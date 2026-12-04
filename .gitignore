@@ -10,9 +10,11 @@ apps/app/ios/
 *.apk
 *.aab
 
-# Signing & Cloudflare local secrets
+# Signing, Firebase & Cloudflare local secrets
 *.jks
 *.keystore
+google-services.json
+*firebase-adminsdk*.json
 .wrangler/
 .dev.vars
 .env

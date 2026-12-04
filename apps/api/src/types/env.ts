@@ -35,6 +35,7 @@ export type Bindings = {
   JWT_SECRET?: string;
   JWT_ISSUER?: string;
   JWT_AUDIENCE?: string;
+  FIREBASE_SERVICE_ACCOUNT_JSON?: string;
   API_RATE_LIMITER?: RateLimitBinding;
   AUTH_RATE_LIMITER?: RateLimitBinding;
 };

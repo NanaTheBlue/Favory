@@ -89,6 +89,26 @@ jobs:
       - name: Install workspace dependencies
         run: npm ci
 
+      - name: Configure optional Firebase Android config (FCM)
+        env:
+          ANDROID_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf '%s' "$ANDROID_GOOGLE_SERVICES_JSON_BASE64" | tr -d '[:space:]' | base64 -d > apps/app/google-services.json
+            node -e '
+              const fs = require("node:fs");
+              const data = JSON.parse(fs.readFileSync("apps/app/google-services.json", "utf8"));
+              const pkgs = (data.client || []).map((c) => c.client_info?.android_client_info?.package_name);
+              if (!data.project_info?.project_id || !pkgs.includes("com.favory.app")) {
+                console.error("::error::ANDROID_GOOGLE_SERVICES_JSON_BASE64 is not a valid google-services.json for package com.favory.app.");
+                process.exit(1);
+              }
+            '
+            echo "Decoded google-services.json for Android FCM push notifications."
+          else
+            echo "::notice::ANDROID_GOOGLE_SERVICES_JSON_BASE64 not set; building APK without Firebase FCM config."
+          fi
+
       - name: Generate Android project (Expo prebuild)
         working-directory: apps/app
         run: npx expo prebuild --platform android --no-install

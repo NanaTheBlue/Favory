@@ -3,7 +3,10 @@ import { z } from 'zod';
 import { authMiddleware } from '../middleware/auth.middleware';
 import { FavorRepository } from '../repositories/favor.repository';
 import { PartnerRepository } from '../repositories/partner.repository';
+import { PushTokenRepository } from '../repositories/push-token.repository';
+import { UserRepository } from '../repositories/user.repository';
 import { PartnerService } from '../services/partner.service';
+import { PushService, scheduleBackgroundTask } from '../services/push.service';
 import type { AppEnv, D1DatabaseBinding } from '../types/env';
 import { validate } from './validate';
 
@@ -45,10 +48,27 @@ export const inviteRoutes = new Hono<AppEnv>()
     authMiddleware,
     validate('param', inviteCodeParamSchema),
     async (c) => {
+      const actorUserId = c.get('authUser').id;
       const result = await createPartnerService(c.env.DB).acceptInvite(
-        c.get('authUser').id,
+        actorUserId,
         c.req.valid('param').code
       );
+
+      if (!result.alreadyPaired) {
+        const pushService = new PushService(new PushTokenRepository(c.env.DB), c.env);
+        const userRepo = new UserRepository(c.env.DB);
+        scheduleBackgroundTask(
+          c,
+          (async () => {
+            const actor = await userRepo.findById(actorUserId);
+            await pushService.notifyInviteAccepted(
+              result.partner.id,
+              actor?.display_name ?? 'Your partner'
+            );
+          })()
+        );
+      }
+
       return c.json(result, result.alreadyPaired ? 200 : 201);
     }
   )
