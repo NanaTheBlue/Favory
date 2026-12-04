@@ -150,6 +150,7 @@ export function PartnersView({
                         <PixelButton
                           size="sm"
                           disabled={anyRemoving}
+                          accessibilityLabel={`Confirm removing ${partner.displayName}`}
                           label={isRemoving ? 'REMOVING...' : 'CONFIRM'}
                           bg={palette.dangerBg}
                           fg={palette.danger}
@@ -171,6 +172,7 @@ export function PartnersView({
                         <PixelButton
                           size="sm"
                           disabled={anyRemoving}
+                          accessibilityLabel={`Send favor to ${partner.displayName}`}
                           label="+ FAVOR"
                           bg={palette.butter}
                           fg={palette.accentContrast}
@@ -180,6 +182,7 @@ export function PartnersView({
                         <PixelButton
                           size="sm"
                           disabled={anyRemoving}
+                          accessibilityLabel={`Remove ${partner.displayName}`}
                           label="REMOVE"
                           bg={palette.surface}
                           fg={palette.danger}
@@ -275,10 +278,17 @@ export function PartnersView({
               <TextInput
                 value={pasteInput}
                 onChangeText={setPasteInput}
+                aria-label="Invite link or code"
                 placeholder="Paste URL or code..."
                 placeholderTextColor={palette.textMuted}
                 autoCapitalize="none"
                 autoCorrect={false}
+                enterKeyHint="go"
+                onSubmitEditing={() => {
+                  if (pasteInput.trim() && onSubmitInviteCode(pasteInput)) {
+                    setPasteInput('');
+                  }
+                }}
                 style={[
                   styles.redeemInput,
                   {

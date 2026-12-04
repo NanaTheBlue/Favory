@@ -186,7 +186,7 @@ function FavoryUniversalApp() {
             )
           }
         >
-          <View style={styles.innerContainer}>
+          <View role="main" style={styles.innerContainer}>
             {!isApiUrlConfigured && !IS_WEB && (
               <View
                 style={[
@@ -271,12 +271,14 @@ function FavoryUniversalApp() {
             edges={['bottom']}
             style={{ backgroundColor: palette.bezelBg, borderTopWidth: 2, borderTopColor: palette.border }}
           >
-            <View style={styles.tabBar}>
+            <View role="tablist" aria-label="Main navigation" style={styles.tabBar}>
               {mobileTabs.map((tab) => {
                 const active = activeTab === tab.key;
                 return (
                   <PixelButton
                     key={tab.key}
+                    role="tab"
+                    selected={active}
                     size="sm"
                     label={tab.label}
                     bg={active ? tab.activeBg : palette.bezelChip}

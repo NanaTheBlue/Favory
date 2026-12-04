@@ -11,6 +11,7 @@ interface HeaderBarProps {
 export function HeaderBar({ user, palette, onLogout }: HeaderBarProps) {
   return (
     <View
+      role="banner"
       style={[
         styles.barOuter,
         { backgroundColor: palette.bezelBg, borderBottomColor: palette.border },
@@ -19,6 +20,7 @@ export function HeaderBar({ user, palette, onLogout }: HeaderBarProps) {
       <View style={styles.bar}>
         <View style={styles.brandGroup}>
           <View
+            aria-hidden
             style={[
               styles.logoTile,
               { backgroundColor: palette.butter, borderColor: palette.bezelText },
@@ -27,7 +29,13 @@ export function HeaderBar({ user, palette, onLogout }: HeaderBarProps) {
             <Text style={[styles.logoHeart, { color: palette.roseDeep }]}>♥</Text>
           </View>
           <View>
-            <Text style={[styles.title, { color: palette.bezelText }]}>FAVORY</Text>
+            <Text
+              role="heading"
+              aria-level={1}
+              style={[styles.title, { color: palette.bezelText }]}
+            >
+              FAVORY
+            </Text>
             <Text style={[styles.edition, { color: palette.butter }]}>
               CO-OP POCKET
             </Text>
@@ -59,7 +67,8 @@ export function HeaderBar({ user, palette, onLogout }: HeaderBarProps) {
             </View>
 
             <Pressable
-              accessibilityRole="button"
+              role="button"
+              aria-label="Sign out"
               onPress={onLogout}
               style={[styles.exitBtn, { borderColor: palette.rose }]}
             >

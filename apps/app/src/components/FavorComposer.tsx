@@ -7,7 +7,7 @@ import {
   PIXEL_FONT,
   type Palette,
 } from '../theme/palette';
-import { FieldInput, Panel, PixelButton } from './Panel';
+import { FieldInput, FormContainer, Panel, PixelButton } from './Panel';
 
 const CATEGORIES: readonly FavorCategory[] = [
   'general',
@@ -102,8 +102,10 @@ export function FavorComposer({
       tone={role === 'offer' ? 'mint' : 'rose'}
       palette={palette}
     >
-      <View style={styles.stack}>
+      <FormContainer onSubmit={() => void handleSubmit()} gap={13}>
         <View
+          role="group"
+          aria-label="Favor direction"
           style={[
             styles.roleSwitch,
             { backgroundColor: palette.surfaceInset, borderColor: palette.border },
@@ -114,6 +116,8 @@ export function FavorComposer({
             return (
               <Pressable
                 key={item}
+                role="button"
+                aria-pressed={active}
                 onPress={() => setRole(item)}
                 style={[
                   styles.roleBtn,
@@ -138,12 +142,14 @@ export function FavorComposer({
 
         <View style={styles.field}>
           <Text style={[styles.label, { color: palette.text }]}>Partner</Text>
-          <View style={styles.chips}>
+          <View role="group" aria-label="Choose partner" style={styles.chips}>
             {partners.map((partner) => {
               const selected = partner.id === effectivePartnerId;
               return (
                 <Pressable
                   key={partner.id}
+                  role="button"
+                  aria-pressed={selected}
                   onPress={() => setSelectedPartnerId(partner.id)}
                   style={[
                     styles.chip,
@@ -173,10 +179,13 @@ export function FavorComposer({
 
         <FieldInput
           label={role === 'request' ? 'What do you need?' : 'What are you offering?'}
+          name="title"
+          required
           palette={palette}
           value={title}
           onChangeText={setTitle}
           maxLength={120}
+          enterKeyHint="next"
           editable={!submitting}
           placeholder={
             role === 'request'
@@ -187,13 +196,15 @@ export function FavorComposer({
 
         <View style={styles.field}>
           <Text style={[styles.label, { color: palette.text }]}>Category</Text>
-          <View style={styles.chips}>
+          <View role="group" aria-label="Favor category" style={styles.chips}>
             {CATEGORIES.map((catKey) => {
               const selected = category === catKey;
               const cat = getCategoryColors(catKey, palette);
               return (
                 <Pressable
                   key={catKey}
+                  role="button"
+                  aria-pressed={selected}
                   disabled={submitting}
                   onPress={() => setCategory(catKey)}
                   style={[
@@ -220,6 +231,7 @@ export function FavorComposer({
 
         <FieldInput
           label="Note (optional)"
+          name="description"
           palette={palette}
           value={description}
           onChangeText={setDescription}
@@ -232,6 +244,7 @@ export function FavorComposer({
         />
 
         <PixelButton
+          submit
           disabled={submitting || !title.trim()}
           label={
             submitting
@@ -245,13 +258,12 @@ export function FavorComposer({
           border={palette.border}
           onPress={() => void handleSubmit()}
         />
-      </View>
+      </FormContainer>
     </Panel>
   );
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 13 },
   emptyBox: { gap: 12 },
   emptyCopy: { textAlign: 'center', fontSize: 14, fontWeight: '600', lineHeight: 20 },
   roleSwitch: { flexDirection: 'row', padding: 4, borderWidth: 2, gap: 6 },

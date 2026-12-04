@@ -97,13 +97,15 @@ export function QuestBoard({
 
         {(partners.length > 1 || IS_WEB) && (
           <View style={styles.toolbarRow}>
-            <View style={styles.filterRow}>
+            <View role="group" aria-label="Filter by partner" style={styles.filterRow}>
               {partners.length > 1 &&
                 filterItems.map((item) => {
                   const selected = filterPartnerId === item.id;
                   return (
                     <Pressable
                       key={item.id || 'all'}
+                      role="button"
+                      aria-pressed={selected}
                       onPress={() => onSelectFilterPartner(item.id)}
                       style={[
                         styles.filterPill,

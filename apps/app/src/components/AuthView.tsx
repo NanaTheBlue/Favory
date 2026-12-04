@@ -2,7 +2,7 @@ import type { InvitePreview, LoginInput, RegisterInput } from '@favory/api';
 import { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { PIXEL_FONT, type Palette } from '../theme/palette';
-import { ErrorBanner, FieldInput, Panel, PixelButton } from './Panel';
+import { ErrorBanner, FieldInput, FormContainer, Panel, PixelButton } from './Panel';
 
 interface AuthViewProps {
   submitting: boolean;
@@ -170,8 +170,10 @@ export function AuthView({
           variant="cartridge"
           palette={palette}
         >
-          <View style={styles.modeRow}>
+          <View style={styles.modeRow} role="tablist" aria-label="Account mode">
             <PixelButton
+              role="tab"
+              selected={mode === 'register'}
               label="REGISTER"
               bg={mode === 'register' ? palette.rose : palette.surfaceInset}
               fg={mode === 'register' ? palette.accentContrast : palette.textMuted}
@@ -180,6 +182,8 @@ export function AuthView({
               onPress={() => switchMode('register')}
             />
             <PixelButton
+              role="tab"
+              selected={mode === 'login'}
               label="SIGN IN"
               bg={mode === 'login' ? palette.sky : palette.surfaceInset}
               fg={mode === 'login' ? palette.accentContrast : palette.textMuted}
@@ -189,47 +193,66 @@ export function AuthView({
             />
           </View>
 
-          <View style={styles.formStack}>
+          <FormContainer key={mode} onSubmit={() => void handleSubmit()}>
             {mode === 'register' && (
               <FieldInput
                 label="Display name"
+                name="name"
+                required
                 palette={palette}
                 value={displayName}
                 onChangeText={setDisplayName}
                 placeholder="Alex"
                 maxLength={60}
                 autoCapitalize="words"
+                autoComplete="name"
+                textContentType="name"
+                enterKeyHint="next"
                 editable={!submitting}
               />
             )}
 
             <FieldInput
               label="Email"
+              name="email"
+              required
               palette={palette}
               value={email}
               onChangeText={setEmail}
               placeholder="alex@example.com"
+              inputMode="email"
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              autoComplete={mode === 'register' ? 'email' : 'username'}
+              textContentType={mode === 'register' ? 'emailAddress' : 'username'}
+              enterKeyHint="next"
               maxLength={254}
               editable={!submitting}
             />
 
             <FieldInput
               label="Password"
+              name="password"
+              required
+              showPasswordToggle
               palette={palette}
               value={password}
               onChangeText={setPassword}
               placeholder={mode === 'register' ? '8+ characters' : 'Your password'}
               secureTextEntry
               autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+              textContentType={mode === 'register' ? 'newPassword' : 'password'}
+              enterKeyHint="done"
               maxLength={128}
               editable={!submitting}
               onSubmitEditing={() => void handleSubmit()}
             />
 
             <PixelButton
+              submit
               disabled={submitting}
               label={
                 submitting
@@ -243,7 +266,7 @@ export function AuthView({
               border={palette.border}
               onPress={() => void handleSubmit()}
             />
-          </View>
+          </FormContainer>
         </Panel>
       </View>
     </View>
@@ -282,5 +305,4 @@ const styles = StyleSheet.create({
   inviteNote: { borderWidth: 2, padding: 12 },
   inviteNoteText: { fontSize: 13, fontWeight: '700', lineHeight: 19 },
   modeRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
-  formStack: { gap: 12 },
 });
