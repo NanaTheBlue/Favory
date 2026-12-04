@@ -56,7 +56,7 @@ export function FavorComposer({
             trading favor tickets!
           </Text>
           <PixelButton
-            label="✉ GO TO PARTNERS"
+            label="💌 GO TO PARTNERS"
             bg={palette.lavender}
             fg={palette.accentContrast}
             border={palette.border}

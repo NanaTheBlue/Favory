@@ -26,7 +26,7 @@ export function HeaderBar({ user, palette, onLogout }: HeaderBarProps) {
               { backgroundColor: palette.butter, borderColor: palette.bezelText },
             ]}
           >
-            <Text style={[styles.logoHeart, { color: palette.roseDeep }]}>♥</Text>
+            <Text style={styles.logoHeart}>💖</Text>
           </View>
           <View>
             <Text

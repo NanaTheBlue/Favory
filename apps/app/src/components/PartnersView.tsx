@@ -212,7 +212,7 @@ export function PartnersView({
 
           <PixelButton
             disabled={creatingInvite}
-            label={creatingInvite ? 'CRAFTING LINK...' : '✉ MAKE INVITE LINK'}
+            label={creatingInvite ? 'CRAFTING LINK...' : '💌 MAKE INVITE LINK'}
             bg={palette.rose}
             fg={palette.accentContrast}
             border={palette.border}

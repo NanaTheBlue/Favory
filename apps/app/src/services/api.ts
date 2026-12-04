@@ -27,7 +27,7 @@ const IS_DEV =
 
 const rawApiUrl = (process.env.EXPO_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, '');
 const fallbackApiUrl =
-  Platform.OS === 'android' ? 'http://10.0.2.2:8787' : 'http://127.0.0.1:8787';
+  Platform.OS === 'android' ? 'http://10.0.2.2:8787' : 'http://localhost:8787';
 
 export const isApiUrlConfigured = Boolean(rawApiUrl);
 export const API_BASE_URL = rawApiUrl || fallbackApiUrl;

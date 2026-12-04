@@ -63,7 +63,7 @@ export function InviteAlert({
           ? 'This is your own invite link — send it to your partner so they can pair up!'
           : preview.status !== 'active'
             ? `This invite from ${preview.inviterDisplayName} is already ${preview.status}.`
-            : `✉ ${preview.inviterDisplayName} sent you a love-letter invite!`}
+            : `💌 ${preview.inviterDisplayName} sent you a love-letter invite!`}
       </Text>
 
       <View style={styles.actions}>

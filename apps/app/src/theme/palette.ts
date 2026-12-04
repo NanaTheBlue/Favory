@@ -138,7 +138,7 @@ export function getCategoryColors(
 ): { bg: string; fg: string; label: string; emoji: string } {
   switch (category) {
     case 'errand':
-      return { bg: palette.butterSoft, fg: palette.butterDeep, label: 'Errand', emoji: '☕' };
+      return { bg: palette.butterSoft, fg: palette.butterDeep, label: 'Errand', emoji: '☕️' };
     case 'chore':
       return { bg: palette.skySoft, fg: palette.skyDeep, label: 'Chore', emoji: '✨' };
     case 'ride':
@@ -149,7 +149,7 @@ export function getCategoryColors(
       return { bg: palette.mintSoft, fg: palette.mintDeep, label: 'Other', emoji: '🎁' };
     case 'general':
     default:
-      return { bg: palette.roseSoft, fg: palette.roseDeep, label: 'General', emoji: '♥' };
+      return { bg: palette.roseSoft, fg: palette.roseDeep, label: 'General', emoji: '💖' };
   }
 }
 

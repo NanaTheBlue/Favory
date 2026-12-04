@@ -31,14 +31,14 @@ export function AuthView({
 
   const steps = [
     {
-      emoji: '♥',
+      emoji: '💖',
       title: '01 · CREATE SAVE FILE',
       desc: 'Sign up in seconds',
       stripe: palette.rose,
       bg: palette.roseSoft,
     },
     {
-      emoji: '✉',
+      emoji: '💌',
       title: '02 · SEND LOVE LETTER',
       desc: 'Share a one-tap invite URL across web & Android',
       stripe: palette.sky,
@@ -115,7 +115,7 @@ export function AuthView({
             ]}
           >
             <Text style={[styles.inviteNoteText, { color: palette.text }]}>
-              ✉ {invitePreview.inviterDisplayName} sent you a partner invite! Sign
+              💌 {invitePreview.inviterDisplayName} sent you a partner invite! Sign
               in or create an account to pair up.
             </Text>
           </View>
