@@ -1,4 +1,4 @@
-import type { D1DatabaseBinding } from '../types/cloudflare';
+import type { D1DatabaseBinding } from '../types/env';
 import {
   mapPartnerInviteRow,
   mapPartnerRow,
@@ -16,22 +16,11 @@ export interface CreateInviteRecord {
   expiresAt: string;
 }
 
-export interface PartnerRepository {
-  createInvite(record: CreateInviteRecord): Promise<PartnerInvite | null>;
-  findInviteByCode(code: string): Promise<InviteDetailsRow | null>;
-  listActiveInvitesForUser(userId: string, nowIso: string): Promise<PartnerInvite[]>;
-  claimInvite(code: string, acceptedById: string, nowIso: string): Promise<boolean>;
-  ensurePartnership(actorUserId: string, partnerUserId: string): Promise<Partner | null>;
-  removePartnership(user1Id: string, user2Id: string): Promise<boolean>;
-  arePaired(user1Id: string, user2Id: string): Promise<boolean>;
-  listPartnersForUser(userId: string): Promise<Partner[]>;
-}
-
 function canonicalPair(user1Id: string, user2Id: string): [string, string] {
   return user1Id < user2Id ? [user1Id, user2Id] : [user2Id, user1Id];
 }
 
-export class D1PartnerRepository implements PartnerRepository {
+export class PartnerRepository {
   constructor(private readonly db: D1DatabaseBinding) {}
 
   async createInvite(record: CreateInviteRecord): Promise<PartnerInvite | null> {
@@ -96,6 +85,18 @@ export class D1PartnerRepository implements PartnerRepository {
          WHERE code = ? AND accepted_by_id IS NULL AND expires_at > ?`
       )
       .bind(acceptedById, nowIso, code, nowIso)
+      .run();
+
+    return (result.meta.changes ?? 0) > 0;
+  }
+
+  async revokeInvite(inviteId: string, inviterId: string): Promise<boolean> {
+    const result = await this.db
+      .prepare(
+        `DELETE FROM partner_invites
+         WHERE id = ? AND inviter_id = ? AND accepted_by_id IS NULL`
+      )
+      .bind(inviteId, inviterId)
       .run();
 
     return (result.meta.changes ?? 0) > 0;

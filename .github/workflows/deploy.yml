@@ -61,38 +61,39 @@ jobs:
       - name: Install workspace dependencies
         run: npm ci
 
-      - name: Typecheck API and Web
+      - name: Typecheck API and Universal App
         run: npm run typecheck
 
-      - name: Build React frontend for Cloudflare Pages
+      - name: Build universal web frontend for Cloudflare Pages
         env:
-          VITE_API_URL: ${{ vars.VITE_API_URL || secrets.VITE_API_URL }}
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || vars.VITE_API_URL || secrets.EXPO_PUBLIC_API_URL || secrets.VITE_API_URL }}
+          EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL || 'https://favory-web.pages.dev' }}
         run: |
-          API_URL="$(printf '%s' "$VITE_API_URL" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          API_URL="$(printf '%s' "$EXPO_PUBLIC_API_URL" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
           if [ -z "$API_URL" ]; then
-            echo "::error::Missing VITE_API_URL. Add it under GitHub Settings -> Secrets and variables -> Actions -> Variables (e.g. https://favory-api.<your-subdomain>.workers.dev)."
+            echo "::error::Missing EXPO_PUBLIC_API_URL (or VITE_API_URL). Add it under GitHub Settings -> Secrets and variables -> Actions -> Variables (e.g. https://favory-api.<your-subdomain>.workers.dev)."
             exit 1
           fi
           case "$API_URL" in
             https://*) ;;
             *)
-              echo "::error::VITE_API_URL must start with https://"
+              echo "::error::EXPO_PUBLIC_API_URL must start with https://"
               exit 1
               ;;
           esac
           case "$API_URL" in
             *.pages.dev|*.pages.dev/*)
-              echo "::error::VITE_API_URL points to a Cloudflare Pages domain instead of your Worker API URL."
+              echo "::error::EXPO_PUBLIC_API_URL points to a Cloudflare Pages domain instead of your Worker API URL."
               exit 1
               ;;
           esac
-          export VITE_API_URL="${API_URL%/}"
-          npm run build -w @favory/web
-          if ! grep -Fq "$VITE_API_URL" apps/web/dist/assets/*.js; then
-            echo "::error::VITE_API_URL was not found in the built Vite bundle."
+          export EXPO_PUBLIC_API_URL="${API_URL%/}"
+          npm run build -w @favory/app
+          if ! grep -RFq -- "$EXPO_PUBLIC_API_URL" apps/app/dist/; then
+            echo "::error::EXPO_PUBLIC_API_URL was not found in the exported Expo web bundle."
             exit 1
           fi
-          echo "Verified API URL is baked into built frontend bundle."
+          echo "Verified API URL is baked into exported Expo web bundle."
 
       - name: Apply remote Cloudflare D1 migrations
         uses: cloudflare/wrangler-action@v4
@@ -110,11 +111,11 @@ jobs:
           workingDirectory: apps/api
           command: deploy
 
-      - name: Deploy React frontend to Cloudflare Pages
+      - name: Deploy universal web frontend to Cloudflare Pages
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: apps/web
+          workingDirectory: apps/app
           command: pages deploy dist --project-name=favory-web --branch=main --commit-dirty=true
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}

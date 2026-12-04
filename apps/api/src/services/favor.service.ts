@@ -15,15 +15,6 @@ import type {
   UpdatableFavorStatus,
 } from '../types/favor';
 
-function normalizeDueAt(dueAt: string | undefined): string | null {
-  if (dueAt === undefined) return null;
-  const timestamp = Date.parse(dueAt);
-  if (!Number.isFinite(timestamp)) {
-    throw new BadRequestError('Invalid dueAt timestamp', 'INVALID_DUE_AT');
-  }
-  return new Date(timestamp).toISOString();
-}
-
 function matchesReplayPayload(
   existing: Favor,
   expected: {
@@ -52,8 +43,7 @@ export class FavorService {
   ) {}
 
   listFavors(actorUserId: string, partnerId?: string): Promise<Favor[]> {
-    const normalizedPartnerId = partnerId?.trim() || undefined;
-    return this.favorRepo.listForUser(actorUserId, normalizedPartnerId);
+    return this.favorRepo.listForUser(actorUserId, partnerId?.trim() || undefined);
   }
 
   async addFavor(
@@ -61,44 +51,31 @@ export class FavorService {
     command: AddFavorCommand
   ): Promise<AddFavorResult> {
     const partnerId = command.partnerId.trim();
-    const title = command.title.trim();
-    const description = command.description.trim();
-    const idempotencyKey = command.idempotencyKey?.trim() || null;
-
-    if (!partnerId) {
-      throw new BadRequestError('partnerId is required', 'INVALID_PARTNER_ID');
-    }
     if (partnerId === actorUserId) {
       throw new BadRequestError(
         'Cannot create a favor with yourself',
         'SELF_FAVOR_NOT_ALLOWED'
       );
     }
-    if (!title) {
-      throw new BadRequestError('Title is required', 'INVALID_TITLE');
-    }
 
-    const isPaired = await this.partnerRepo.arePaired(actorUserId, partnerId);
-    if (!isPaired) {
+    if (!(await this.partnerRepo.arePaired(actorUserId, partnerId))) {
       throw new ForbiddenError(
         'You must pair with this partner via an invite link before adding favors',
         'NOT_PAIRED'
       );
     }
 
-    const dueAt = normalizeDueAt(command.dueAt);
-    const requesterId = command.role === 'request' ? actorUserId : partnerId;
-    const recipientId = command.role === 'request' ? partnerId : actorUserId;
-
+    const dueAt = command.dueAt ? new Date(Date.parse(command.dueAt)).toISOString() : null;
     const expectedPayload = {
-      requesterId,
-      recipientId,
-      title,
-      description,
+      requesterId: command.role === 'request' ? actorUserId : partnerId,
+      recipientId: command.role === 'request' ? partnerId : actorUserId,
+      title: command.title.trim(),
+      description: command.description.trim(),
       category: command.category,
       dueAt,
     };
 
+    const idempotencyKey = command.idempotencyKey?.trim() || null;
     if (idempotencyKey) {
       const existing = await this.favorRepo.findByIdempotencyKey(
         actorUserId,
@@ -122,17 +99,14 @@ export class FavorService {
       idempotencyKey,
     });
 
-    if (!result.created) {
-      if (!matchesReplayPayload(result.favor, expectedPayload)) {
-        throw new ConflictError(
-          'Idempotency-Key was already used with a different payload',
-          'IDEMPOTENCY_CONFLICT'
-        );
-      }
-      return { favor: result.favor, replayed: true };
+    if (!result.created && !matchesReplayPayload(result.favor, expectedPayload)) {
+      throw new ConflictError(
+        'Idempotency-Key was already used with a different payload',
+        'IDEMPOTENCY_CONFLICT'
+      );
     }
 
-    return { favor: result.favor, replayed: false };
+    return { favor: result.favor, replayed: !result.created };
   }
 
   async updateFavorStatus(
@@ -151,11 +125,7 @@ export class FavorService {
       throw new ForbiddenError('You do not have access to this favor', 'FORBIDDEN');
     }
 
-    const stillPaired = await this.partnerRepo.arePaired(
-      favor.requesterId,
-      favor.recipientId
-    );
-    if (!stillPaired) {
+    if (!(await this.partnerRepo.arePaired(favor.requesterId, favor.recipientId))) {
       throw new ForbiddenError(
         'You are no longer paired with this partner',
         'NOT_PAIRED'
@@ -180,7 +150,10 @@ export class FavorService {
       );
     }
 
-    if ((nextStatus === 'accepted' || nextStatus === 'declined') && favor.status !== 'pending') {
+    if (
+      (nextStatus === 'accepted' || nextStatus === 'declined') &&
+      favor.status !== 'pending'
+    ) {
       throw new ConflictError(
         'Only pending favors can be accepted or declined',
         'INVALID_STATUS_TRANSITION'
@@ -205,7 +178,6 @@ export class FavorService {
     if (!updated) {
       throw new InternalError('Failed to update favor status', 'FAVOR_UPDATE_FAILED');
     }
-
     return updated;
   }
 }

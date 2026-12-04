@@ -1,8 +1,4 @@
-import {
-  BadRequestError,
-  ConflictError,
-  UnauthorizedError,
-} from '../errors/app-error';
+import { ConflictError, UnauthorizedError } from '../errors/app-error';
 import type { UserRepository } from '../repositories/user.repository';
 import {
   mapUserRow,
@@ -23,27 +19,11 @@ export class AuthService {
   constructor(private readonly userRepo: UserRepository) {}
 
   async register(input: RegisterInput, env: Bindings): Promise<AuthSession> {
-    const email = input.email.trim().toLowerCase();
-    const displayName = input.displayName.trim();
-
-    if (!email) {
-      throw new BadRequestError('Email is required', 'INVALID_EMAIL');
-    }
-    if (!displayName) {
-      throw new BadRequestError('Display name is required', 'INVALID_DISPLAY_NAME');
-    }
-    if (input.password.length < 8) {
-      throw new BadRequestError(
-        'Password must be at least 8 characters',
-        'WEAK_PASSWORD'
-      );
-    }
-
     const passwordHash = await hashPassword(input.password);
     const created = await this.userRepo.create({
       id: crypto.randomUUID(),
-      email,
-      displayName,
+      email: input.email.trim().toLowerCase(),
+      displayName: input.displayName.trim(),
       passwordHash,
     });
 
@@ -63,16 +43,13 @@ export class AuthService {
   }
 
   async login(input: LoginInput, env: Bindings): Promise<AuthSession> {
-    const email = input.email.trim().toLowerCase();
-    const row = await this.userRepo.findByEmail(email);
-
+    const row = await this.userRepo.findByEmail(input.email.trim().toLowerCase());
     if (!row) {
       await verifyDummyPassword(input.password);
       throw new UnauthorizedError('Invalid email or password', 'INVALID_CREDENTIALS');
     }
 
-    const valid = await verifyPassword(input.password, row.password_hash);
-    if (!valid) {
+    if (!(await verifyPassword(input.password, row.password_hash))) {
       throw new UnauthorizedError('Invalid email or password', 'INVALID_CREDENTIALS');
     }
 

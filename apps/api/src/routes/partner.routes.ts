@@ -1,11 +1,10 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { authMiddleware } from '../middleware/auth.middleware';
-import { D1FavorRepository } from '../repositories/favor.repository';
-import { D1PartnerRepository } from '../repositories/partner.repository';
+import { FavorRepository } from '../repositories/favor.repository';
+import { PartnerRepository } from '../repositories/partner.repository';
 import { PartnerService } from '../services/partner.service';
-import type { D1DatabaseBinding } from '../types/cloudflare';
-import type { AppEnv } from '../types/env';
+import type { AppEnv, D1DatabaseBinding } from '../types/env';
 import { validate } from './validate';
 
 const inviteCodeParamSchema = z.object({
@@ -17,32 +16,28 @@ const inviteCodeParamSchema = z.object({
     .regex(/^[A-Za-z0-9_-]+$/, 'Invalid invite code format'),
 });
 
+const idParamSchema = z.object({
+  id: z.string().trim().min(1, 'Invalid ID').max(128, 'Invalid ID'),
+});
+
 const partnerIdParamSchema = z.object({
-  partnerId: z
-    .string()
-    .trim()
-    .min(1, 'Invalid partner ID')
-    .max(128, 'Invalid partner ID'),
+  partnerId: z.string().trim().min(1, 'Invalid partner ID').max(128, 'Invalid partner ID'),
 });
 
 function createPartnerService(db: D1DatabaseBinding): PartnerService {
-  return new PartnerService(
-    new D1PartnerRepository(db),
-    new D1FavorRepository(db)
-  );
+  return new PartnerService(new PartnerRepository(db), new FavorRepository(db));
 }
 
 export const inviteRoutes = new Hono<AppEnv>()
   .get('/:code', validate('param', inviteCodeParamSchema), async (c) => {
     const { code } = c.req.valid('param');
     const invite = await createPartnerService(c.env.DB).getInvitePreview(code);
-    c.header('Cache-Control', 'no-store');
     return c.json({ invite });
   })
   .post('/', authMiddleware, async (c) => {
-    const authUser = c.get('authUser');
-    const invite = await createPartnerService(c.env.DB).createInvite(authUser.id);
-    c.header('Cache-Control', 'no-store');
+    const invite = await createPartnerService(c.env.DB).createInvite(
+      c.get('authUser').id
+    );
     return c.json({ invite }, 201);
   })
   .post(
@@ -50,36 +45,34 @@ export const inviteRoutes = new Hono<AppEnv>()
     authMiddleware,
     validate('param', inviteCodeParamSchema),
     async (c) => {
-      const authUser = c.get('authUser');
-      const { code } = c.req.valid('param');
       const result = await createPartnerService(c.env.DB).acceptInvite(
-        authUser.id,
-        code
+        c.get('authUser').id,
+        c.req.valid('param').code
       );
-      c.header('Cache-Control', 'no-store');
       return c.json(result, result.alreadyPaired ? 200 : 201);
     }
-  );
+  )
+  .delete('/:id', authMiddleware, validate('param', idParamSchema), async (c) => {
+    const result = await createPartnerService(c.env.DB).revokeInvite(
+      c.get('authUser').id,
+      c.req.valid('param').id
+    );
+    return c.json(result);
+  });
 
 export const partnerRoutes = new Hono<AppEnv>()
   .use('*', authMiddleware)
-  .get('/', async (c) => {
-    const authUser = c.get('authUser');
-    const overview = await createPartnerService(c.env.DB).getOverview(authUser.id);
-    c.header('Cache-Control', 'no-store');
-    return c.json(overview);
-  })
+  .get('/', async (c) =>
+    c.json(await createPartnerService(c.env.DB).getOverview(c.get('authUser').id))
+  )
   .delete(
     '/:partnerId',
     validate('param', partnerIdParamSchema),
-    async (c) => {
-      const authUser = c.get('authUser');
-      const { partnerId } = c.req.valid('param');
-      const result = await createPartnerService(c.env.DB).removePartner(
-        authUser.id,
-        partnerId
-      );
-      c.header('Cache-Control', 'no-store');
-      return c.json(result);
-    }
+    async (c) =>
+      c.json(
+        await createPartnerService(c.env.DB).removePartner(
+          c.get('authUser').id,
+          c.req.valid('param').partnerId
+        )
+      )
   );

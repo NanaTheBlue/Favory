@@ -14,13 +14,13 @@ import type {
 } from '../types/partner';
 import { generateInviteCode } from '../utils/crypto';
 
-const INVITE_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+const INVITE_TTL_MS = 1000 * 60 * 60 * 24 * 7;
 const MAX_ACTIVE_INVITES = 10;
 
 export class PartnerService {
   constructor(
     private readonly partnerRepo: PartnerRepository,
-    private readonly favorRepo?: Pick<FavorRepository, 'cancelOpenFavorsBetween'>
+    private readonly favorRepo: FavorRepository
   ) {}
 
   async createInvite(inviterId: string): Promise<PartnerInvite> {
@@ -36,41 +36,46 @@ export class PartnerService {
       );
     }
 
-    const expiresAt = new Date(nowMs + INVITE_TTL_MS).toISOString();
     const invite = await this.partnerRepo.createInvite({
       id: crypto.randomUUID(),
       code: generateInviteCode(),
       inviterId,
-      expiresAt,
+      expiresAt: new Date(nowMs + INVITE_TTL_MS).toISOString(),
     });
-
     if (!invite) {
       throw new InternalError('Failed to create invite link', 'INVITE_CREATE_FAILED');
     }
-
     return invite;
   }
 
+  async revokeInvite(
+    actorUserId: string,
+    inviteId: string
+  ): Promise<{ revokedInviteId: string }> {
+    const revoked = await this.partnerRepo.revokeInvite(inviteId, actorUserId);
+    if (!revoked) {
+      throw new NotFoundError('Active invite link not found', 'INVITE_NOT_FOUND');
+    }
+    return { revokedInviteId: inviteId };
+  }
+
   async getInvitePreview(code: string): Promise<InvitePreview> {
-    const trimmedCode = code.trim();
-    const invite = await this.partnerRepo.findInviteByCode(trimmedCode);
+    const invite = await this.partnerRepo.findInviteByCode(code);
     if (!invite) {
       throw new NotFoundError('Invite link not found', 'INVITE_NOT_FOUND');
     }
 
     const isExpired = Date.parse(invite.expires_at) <= Date.now();
-    const status = invite.accepted_by_id
-      ? 'accepted'
-      : isExpired
-        ? 'expired'
-        : 'active';
-
     return {
       code: invite.code,
       inviterId: invite.inviter_id,
       inviterDisplayName: invite.inviter_display_name,
       expiresAt: invite.expires_at,
-      status,
+      status: invite.accepted_by_id
+        ? 'accepted'
+        : isExpired
+          ? 'expired'
+          : 'active',
     };
   }
 
@@ -78,8 +83,7 @@ export class PartnerService {
     actorUserId: string,
     code: string
   ): Promise<{ partner: Partner; alreadyPaired: boolean }> {
-    const trimmedCode = code.trim();
-    const invite = await this.partnerRepo.findInviteByCode(trimmedCode);
+    const invite = await this.partnerRepo.findInviteByCode(code);
     if (!invite) {
       throw new NotFoundError('Invite link not found', 'INVITE_NOT_FOUND');
     }
@@ -108,11 +112,10 @@ export class PartnerService {
         throw new BadRequestError('This invite link has expired', 'INVITE_EXPIRED');
       }
 
-      const nowIso = new Date().toISOString();
       const claimed = await this.partnerRepo.claimInvite(
         invite.code,
         actorUserId,
-        nowIso
+        new Date().toISOString()
       );
       if (!claimed) {
         throw new ConflictError(
@@ -139,7 +142,6 @@ export class PartnerService {
       this.partnerRepo.listPartnersForUser(userId),
       this.partnerRepo.listActiveInvitesForUser(userId, nowIso),
     ]);
-
     return { partners, activeInvites };
   }
 
@@ -147,26 +149,19 @@ export class PartnerService {
     actorUserId: string,
     partnerId: string
   ): Promise<{ removedPartnerId: string }> {
-    const trimmedPartnerId = partnerId.trim();
-    if (!trimmedPartnerId || trimmedPartnerId === actorUserId) {
+    if (partnerId === actorUserId) {
       throw new BadRequestError(
         'Cannot remove yourself as a partner',
         'INVALID_PARTNER_ID'
       );
     }
 
-    const removed = await this.partnerRepo.removePartnership(
-      actorUserId,
-      trimmedPartnerId
-    );
+    const removed = await this.partnerRepo.removePartnership(actorUserId, partnerId);
     if (!removed) {
       throw new NotFoundError('Partner not found', 'PARTNERSHIP_NOT_FOUND');
     }
 
-    if (this.favorRepo) {
-      await this.favorRepo.cancelOpenFavorsBetween(actorUserId, trimmedPartnerId);
-    }
-
-    return { removedPartnerId: trimmedPartnerId };
+    await this.favorRepo.cancelOpenFavorsBetween(actorUserId, partnerId);
+    return { removedPartnerId: partnerId };
   }
 }

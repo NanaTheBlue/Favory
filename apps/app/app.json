@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "Favory",
+    "slug": "favory",
+    "version": "0.1.0",
+    "scheme": "favory",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#fff6e6",
+    "android": {
+      "package": "com.favory.app",
+      "allowBackup": false,
+      "edgeToEdgeEnabled": true
+    },
+    "ios": {
+      "bundleIdentifier": "com.favory.app",
+      "supportsTablet": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "Favory",
+      "backgroundColor": "#fff6e6"
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}

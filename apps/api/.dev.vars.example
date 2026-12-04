@@ -1,12 +1,5 @@
 # Copy to .dev.vars for local wrangler dev overrides
-CORS_ORIGIN=http://localhost:5173,http://127.0.0.1:5173
+CORS_ORIGIN=http://localhost:8081,http://127.0.0.1:8081
 
-# Option A: Symmetric HS256 secret (use `wrangler secret put JWT_SECRET` in production)
+# Symmetric HS256 secret (use `wrangler secret put JWT_SECRET` in production)
 JWT_SECRET=replace-with-local-dev-secret-at-least-32-chars
-
-# Option B: External IdP JWKS endpoint (RS256/ES256/EdDSA; overrides JWT_SECRET when set)
-# AUTH_JWKS_URI=https://your-auth-domain/.well-known/jwks.json
-
-# Optional strict JWT claim overrides (defaults to favory-api / favory-web in wrangler.jsonc)
-# JWT_ISSUER=favory-api
-# JWT_AUDIENCE=favory-web

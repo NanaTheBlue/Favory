@@ -1,5 +1,5 @@
 import { InternalError } from '../errors/app-error';
-import type { D1DatabaseBinding } from '../types/cloudflare';
+import type { D1DatabaseBinding } from '../types/env';
 import {
   mapFavorRow,
   type CreateFavorRecord,
@@ -7,15 +7,6 @@ import {
   type FavorRow,
   type FavorStatus,
 } from '../types/favor';
-
-export interface FavorRepository {
-  findById(id: string): Promise<Favor | null>;
-  findByIdempotencyKey(createdById: string, idempotencyKey: string): Promise<Favor | null>;
-  listForUser(userId: string, partnerId?: string): Promise<Favor[]>;
-  create(record: CreateFavorRecord): Promise<{ favor: Favor; created: boolean }>;
-  updateStatus(id: string, status: FavorStatus): Promise<Favor | null>;
-  cancelOpenFavorsBetween(user1Id: string, user2Id: string): Promise<number>;
-}
 
 const SELECT_FAVOR_QUERY = `
   SELECT
@@ -42,7 +33,7 @@ function isUniqueConstraintError(err: unknown): boolean {
   return err instanceof Error && /UNIQUE constraint failed/i.test(err.message);
 }
 
-export class D1FavorRepository implements FavorRepository {
+export class FavorRepository {
   constructor(private readonly db: D1DatabaseBinding) {}
 
   async findById(id: string): Promise<Favor | null> {
@@ -151,11 +142,7 @@ export class D1FavorRepository implements FavorRepository {
       .bind(status, id)
       .run();
 
-    if ((result.meta.changes ?? 0) === 0) {
-      return null;
-    }
-
-    return this.findById(id);
+    return (result.meta.changes ?? 0) > 0 ? this.findById(id) : null;
   }
 
   async cancelOpenFavorsBetween(user1Id: string, user2Id: string): Promise<number> {

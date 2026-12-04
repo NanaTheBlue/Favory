@@ -6,20 +6,28 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.13.0"
+  },
+  "overrides": {
+    "minimatch": "^11.0.8",
+    "tar": "^8.0.0",
+    "uuid": "^11.1.1",
+    "ws@>=8.0.0 <8.22.3": "^8.23.1"
   },
   "scripts": {
     "start": "node scripts/dev.mjs",
     "dev": "node scripts/dev.mjs",
-    "dev:servers": "concurrently -n api,web -c cyan,magenta \"npm run dev -w @favory/api\" \"npm run dev -w @favory/web\"",
+    "dev:servers": "concurrently -n api,app -c cyan,magenta \"npm run dev -w @favory/api\" \"npm run start -w @favory/app\"",
     "dev:api": "npm run dev -w @favory/api",
-    "dev:web": "npm run dev -w @favory/web",
-    "build": "npm run build -w @favory/api && npm run build -w @favory/web",
-    "typecheck": "npm run typecheck -w @favory/api && npm run typecheck -w @favory/web",
+    "dev:app": "npm run start -w @favory/app",
+    "dev:web": "npm run web -w @favory/app",
+    "android": "npm run android -w @favory/app",
+    "build": "npm run build -w @favory/api && npm run build -w @favory/app",
+    "typecheck": "npm run typecheck -w @favory/api && npm run typecheck -w @favory/app",
     "db:migrate:local": "npm run db:migrate:local -w @favory/api",
     "db:migrate:remote": "npm run db:migrate:remote -w @favory/api",
     "deploy:api": "npm run deploy -w @favory/api",
-    "deploy:web": "npm run deploy -w @favory/web"
+    "deploy:web": "npm run deploy -w @favory/app"
   },
   "devDependencies": {
     "concurrently": "^10.0.7"
