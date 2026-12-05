@@ -1,4 +1,3 @@
-import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import { registerPushToken, unregisterPushToken } from '../services/api';
@@ -11,19 +10,6 @@ interface UsePushNotificationsOptions {
   enabled: boolean;
   onSyncNeeded: () => void;
   onOpenSection?: (section: 'quests' | 'partners') => void;
-}
-
-function ensureAndroidNotificationHandler(): void {
-  if (notificationHandlerConfigured || Platform.OS !== 'android') return;
-  notificationHandlerConfigured = true;
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
-  });
 }
 
 export function usePushNotifications({
@@ -52,10 +38,54 @@ export function usePushNotifications({
     if (!enabled || Platform.OS !== 'android') return;
 
     let cancelled = false;
-    ensureAndroidNotificationHandler();
+    const cleanups: Array<() => void> = [];
 
-    const registerDevice = async () => {
+    const setup = async () => {
       try {
+        const Notifications = await import('expo-notifications');
+        if (cancelled) return;
+
+        if (!notificationHandlerConfigured) {
+          notificationHandlerConfigured = true;
+          Notifications.setNotificationHandler({
+            handleNotification: async () => ({
+              shouldShowBanner: true,
+              shouldShowList: true,
+              shouldPlaySound: true,
+              shouldSetBadge: false,
+            }),
+          });
+        }
+
+        const tokenSub = Notifications.addPushTokenListener((nextToken) => {
+          const token =
+            typeof nextToken.data === 'string' ? nextToken.data.trim() : '';
+          if (token.length < 20 || cancelled) return;
+          registeredTokenRef.current = token;
+          void registerPushToken(token, 'android').catch(() => {});
+        });
+        cleanups.push(() => tokenSub.remove());
+
+        const receivedSub = Notifications.addNotificationReceivedListener(() => {
+          onSyncRef.current();
+        });
+        cleanups.push(() => receivedSub.remove());
+
+        const responseSub = Notifications.addNotificationResponseReceivedListener(
+          (response) => {
+            const data = response.notification.request.content.data as
+              | Record<string, unknown>
+              | undefined;
+            if (data?.type === 'invite_accepted') {
+              onOpenSectionRef.current?.('partners');
+            } else {
+              onOpenSectionRef.current?.('quests');
+            }
+            onSyncRef.current();
+          }
+        );
+        cleanups.push(() => responseSub.remove());
+
         await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
           name: 'Quests & Invites',
           importance: Notifications.AndroidImportance.HIGH,
@@ -85,38 +115,13 @@ export function usePushNotifications({
       }
     };
 
-    void registerDevice();
-
-    const tokenSub = Notifications.addPushTokenListener((nextToken) => {
-      const token = typeof nextToken.data === 'string' ? nextToken.data.trim() : '';
-      if (token.length < 20 || cancelled) return;
-      registeredTokenRef.current = token;
-      void registerPushToken(token, 'android').catch(() => {});
-    });
-
-    const receivedSub = Notifications.addNotificationReceivedListener(() => {
-      onSyncRef.current();
-    });
-
-    const responseSub = Notifications.addNotificationResponseReceivedListener(
-      (response) => {
-        const data = response.notification.request.content.data as
-          | Record<string, unknown>
-          | undefined;
-        if (data?.type === 'invite_accepted') {
-          onOpenSectionRef.current?.('partners');
-        } else {
-          onOpenSectionRef.current?.('quests');
-        }
-        onSyncRef.current();
-      }
-    );
+    void setup();
 
     return () => {
       cancelled = true;
-      tokenSub.remove();
-      receivedSub.remove();
-      responseSub.remove();
+      for (const cleanup of cleanups) {
+        cleanup();
+      }
     };
   }, [enabled]);
 
