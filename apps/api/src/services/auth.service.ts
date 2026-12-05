@@ -1,4 +1,5 @@
 import { ConflictError, UnauthorizedError } from '../errors/app-error';
+import type { PushTokenRepository } from '../repositories/push-token.repository';
 import type { UserRepository } from '../repositories/user.repository';
 import {
   mapUserRow,
@@ -24,7 +25,10 @@ function deriveFallbackDisplayName(email: string): string {
 }
 
 export class AuthService {
-  constructor(private readonly userRepo: UserRepository) {}
+  constructor(
+    private readonly userRepo: UserRepository,
+    private readonly pushTokenRepo?: PushTokenRepository
+  ) {}
 
   async register(input: RegisterInput, env: Bindings): Promise<AuthSession> {
     const normalizedEmail = input.email.trim().toLowerCase();
@@ -77,6 +81,9 @@ export class AuthService {
 
   async logout(userId: string): Promise<void> {
     await this.userRepo.incrementTokenVersion(userId);
+    if (this.pushTokenRepo) {
+      await this.pushTokenRepo.deleteAllForUser(userId);
+    }
   }
 
   async getCurrentUser(userId: string): Promise<User> {

@@ -49,6 +49,13 @@ export class PushTokenRepository {
       .run();
   }
 
+  async deleteAllForUser(userId: string): Promise<void> {
+    await this.db
+      .prepare('DELETE FROM push_tokens WHERE user_id = ?')
+      .bind(userId)
+      .run();
+  }
+
   async deleteTokens(tokens: string[]): Promise<void> {
     if (tokens.length === 0) return;
     const placeholders = tokens.map(() => '?').join(', ');

@@ -132,14 +132,18 @@ export class FavorRepository {
     }
   }
 
-  async updateStatus(id: string, status: FavorStatus): Promise<Favor | null> {
+  async updateStatus(
+    id: string,
+    expectedStatus: FavorStatus,
+    status: FavorStatus
+  ): Promise<Favor | null> {
     const result = await this.db
       .prepare(
         `UPDATE favors
          SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-         WHERE id = ?`
+         WHERE id = ? AND status = ?`
       )
-      .bind(status, id)
+      .bind(status, id, expectedStatus)
       .run();
 
     return (result.meta.changes ?? 0) > 0 ? this.findById(id) : null;

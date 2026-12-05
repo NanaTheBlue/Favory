@@ -9,6 +9,7 @@ import {
   authRateLimitMiddleware,
   enforceAuthEmailRateLimit,
 } from '../middleware/rate-limit.middleware';
+import { PushTokenRepository } from '../repositories/push-token.repository';
 import { UserRepository } from '../repositories/user.repository';
 import { AuthService } from '../services/auth.service';
 import type { AuthSession } from '../types/auth';
@@ -54,7 +55,7 @@ const loginSchema = z.object({
 });
 
 function createAuthService(db: D1DatabaseBinding): AuthService {
-  return new AuthService(new UserRepository(db));
+  return new AuthService(new UserRepository(db), new PushTokenRepository(db));
 }
 
 function issueSessionResponse<Status extends 200 | 201>(

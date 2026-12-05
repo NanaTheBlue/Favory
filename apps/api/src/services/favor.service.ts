@@ -2,7 +2,6 @@ import {
   BadRequestError,
   ConflictError,
   ForbiddenError,
-  InternalError,
   NotFoundError,
 } from '../errors/app-error';
 import type { FavorRepository } from '../repositories/favor.repository';
@@ -174,9 +173,12 @@ export class FavorService {
       );
     }
 
-    const updated = await this.favorRepo.updateStatus(favorId, nextStatus);
+    const updated = await this.favorRepo.updateStatus(favorId, favor.status, nextStatus);
     if (!updated) {
-      throw new InternalError('Failed to update favor status', 'FAVOR_UPDATE_FAILED');
+      throw new ConflictError(
+        'Favor status was already updated. Refresh and try again.',
+        'FAVOR_STATUS_CONFLICT'
+      );
     }
     return updated;
   }
