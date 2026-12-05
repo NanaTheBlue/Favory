@@ -28,18 +28,13 @@ export function HeaderBar({ user, palette, onLogout }: HeaderBarProps) {
           >
             <Text style={styles.logoHeart}>💖</Text>
           </View>
-          <View>
-            <Text
-              role="heading"
-              aria-level={1}
-              style={[styles.title, { color: palette.bezelText }]}
-            >
-              PARTNERQUEST
-            </Text>
-            <Text style={[styles.edition, { color: palette.butter }]}>
-              CO-OP POCKET
-            </Text>
-          </View>
+          <Text
+            role="heading"
+            aria-level={1}
+            style={[styles.title, { color: palette.bezelText }]}
+          >
+            PARTNERQUEST
+          </Text>
         </View>
 
         {user && (
@@ -98,8 +93,7 @@ const styles = StyleSheet.create({
   brandGroup: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logoTile: { width: 34, height: 34, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   logoHeart: { fontSize: 18, fontWeight: '900' },
-  title: { fontFamily: PIXEL_FONT, fontSize: 14, fontWeight: '900', letterSpacing: 0.6 },
-  edition: { fontFamily: PIXEL_FONT, fontSize: 9, fontWeight: '700', letterSpacing: 0.8 },
+  title: { fontFamily: PIXEL_FONT, fontSize: 15, fontWeight: '900', letterSpacing: 0.8 },
   rightGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   userChip: {
     flexDirection: 'row',
