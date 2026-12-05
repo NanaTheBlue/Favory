@@ -123,7 +123,13 @@ app.onError((err, c) => {
   return c.json({ error: 'Internal server error', code: 'INTERNAL_ERROR' }, 500);
 });
 
-export type { AuthSession, LoginInput, RegisterInput, User } from './types/auth';
+export type {
+  AuthSession,
+  LoginInput,
+  RegisterInput,
+  UpdateProfileInput,
+  User,
+} from './types/auth';
 export type { AppEnv, AuthUser, Bindings, Variables } from './types/env';
 export type {
   AddFavorCommand,

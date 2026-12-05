@@ -6,6 +6,7 @@ import {
   loginAccount,
   logoutAccount,
   registerAccount,
+  updateProfile,
 } from '../services/api';
 import { clearAuthToken, loadAuthToken } from '../services/token-storage';
 
@@ -79,7 +80,31 @@ export function useAuth() {
     }
   }, []);
 
+  const updateDisplayName = useCallback(async (displayName: string): Promise<boolean> => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      setUser(await updateProfile({ displayName }));
+      return true;
+    } catch (err) {
+      setError(getError(err, 'Could not update display name'));
+      return false;
+    } finally {
+      setSubmitting(false);
+    }
+  }, []);
+
   const clearError = useCallback(() => setError(null), []);
 
-  return { user, initializing, submitting, error, register, login, logout, clearError };
+  return {
+    user,
+    initializing,
+    submitting,
+    error,
+    register,
+    login,
+    logout,
+    updateDisplayName,
+    clearError,
+  };
 }

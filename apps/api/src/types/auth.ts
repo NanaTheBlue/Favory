@@ -4,6 +4,7 @@ export interface UserRow {
   display_name: string;
   password_hash: string;
   token_version: number;
+  onboarding_completed: number;
   created_at: string;
   updated_at: string;
 }
@@ -12,13 +13,18 @@ export interface User {
   id: string;
   email: string;
   displayName: string;
+  needsDisplayName: boolean;
   createdAt: string;
 }
 
 export interface RegisterInput {
   email: string;
-  displayName: string;
+  displayName?: string;
   password: string;
+}
+
+export interface UpdateProfileInput {
+  displayName: string;
 }
 
 export interface LoginInput {
@@ -36,6 +42,7 @@ export function mapUserRow(row: UserRow): User {
     id: row.id,
     email: row.email,
     displayName: row.display_name,
+    needsDisplayName: row.onboarding_completed === 0,
     createdAt: row.created_at,
   };
 }

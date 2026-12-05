@@ -1,7 +1,7 @@
 import {
   type ComponentRef,
-  type FormEvent,
   type ReactNode,
+  type RefObject,
   useEffect,
   useId,
   useRef,
@@ -172,7 +172,7 @@ export function FormContainer({
   if (IS_WEB) {
     return (
       <form
-        onSubmit={(event: FormEvent<HTMLFormElement>) => {
+        onSubmit={(event) => {
           event.preventDefault();
           onSubmit();
         }}
@@ -284,6 +284,7 @@ interface FieldInputProps extends TextInputProps {
   name?: string;
   required?: boolean;
   showPasswordToggle?: boolean;
+  inputRef?: RefObject<ComponentRef<typeof TextInput> | null>;
   palette: Palette;
 }
 
@@ -292,6 +293,7 @@ export function FieldInput({
   name,
   required,
   showPasswordToggle = false,
+  inputRef: externalRef,
   secureTextEntry,
   onFocus,
   onBlur,
@@ -301,7 +303,8 @@ export function FieldInput({
 }: FieldInputProps) {
   const inputId = useId();
   const labelId = useId();
-  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const internalRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const inputRef = externalRef ?? internalRef;
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
 
@@ -313,7 +316,7 @@ export function FieldInput({
     if (name) node.setAttribute('name', name);
     if (required) node.setAttribute('required', '');
     else node.removeAttribute('required');
-  }, [name, required]);
+  }, [inputRef, name, required]);
 
   const effectiveSecure = Boolean(secureTextEntry) && !revealed;
 

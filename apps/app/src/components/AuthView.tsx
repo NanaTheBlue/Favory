@@ -1,6 +1,13 @@
 import type { InvitePreview, LoginInput, RegisterInput } from '@favory/api';
-import { useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type ComponentRef, useRef, useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  type TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { IS_WEB } from '../services/api';
 import { PIXEL_FONT, type Palette } from '../theme/palette';
 import { ErrorBanner, FieldInput, FormContainer, Panel, PixelButton } from './Panel';
 
@@ -25,9 +32,20 @@ export function AuthView({
 }: AuthViewProps) {
   const isDesktop = useWindowDimensions().width >= 900;
   const [mode, setMode] = useState<'register' | 'login'>('register');
-  const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const passwordInputRef = useRef<ComponentRef<typeof TextInput>>(null);
+
+  // React Native Android maps `email`/`username` and `password`/`password-new`
+  // (it rejects W3C web values `current-password`/`new-password` and disables autofill).
+  const emailAutoComplete = mode === 'register' ? 'email' : 'username';
+  const passwordAutoComplete = IS_WEB
+    ? mode === 'register'
+      ? 'new-password'
+      : 'current-password'
+    : mode === 'register'
+      ? 'password-new'
+      : 'password';
 
   const steps = [
     {
@@ -61,11 +79,7 @@ export function AuthView({
   async function handleSubmit() {
     if (submitting) return;
     if (mode === 'register') {
-      await onRegister({
-        displayName: displayName.trim(),
-        email: email.trim(),
-        password,
-      });
+      await onRegister({ email: email.trim(), password });
     } else {
       await onLogin({ email: email.trim(), password });
     }
@@ -239,24 +253,6 @@ export function AuthView({
             gap={isDesktop ? 12 : 10}
             onSubmit={() => void handleSubmit()}
           >
-            {mode === 'register' && (
-              <FieldInput
-                label="Display name"
-                name="name"
-                required
-                palette={palette}
-                value={displayName}
-                onChangeText={setDisplayName}
-                placeholder="Alex"
-                maxLength={60}
-                autoCapitalize="words"
-                autoComplete="name"
-                textContentType="name"
-                enterKeyHint="next"
-                editable={!submitting}
-              />
-            )}
-
             <FieldInput
               label="Email"
               name="email"
@@ -265,18 +261,23 @@ export function AuthView({
               value={email}
               onChangeText={setEmail}
               placeholder="alex@example.com"
+              accessibilityHint="Account email address used to sign in"
               inputMode="email"
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
-              autoComplete={mode === 'register' ? 'email' : 'username'}
-              textContentType={mode === 'register' ? 'emailAddress' : 'username'}
+              autoComplete={emailAutoComplete}
+              importantForAutofill="yes"
+              textContentType="username"
               enterKeyHint="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordInputRef.current?.focus()}
               maxLength={254}
               editable={!submitting}
             />
 
             <FieldInput
+              inputRef={passwordInputRef}
               label="Password"
               name="password"
               required
@@ -285,10 +286,16 @@ export function AuthView({
               value={password}
               onChangeText={setPassword}
               placeholder={mode === 'register' ? '8+ characters' : 'Your password'}
+              accessibilityHint={
+                mode === 'register'
+                  ? 'Choose a password with at least 8 characters'
+                  : 'Enter your account password'
+              }
               secureTextEntry
               autoCapitalize="none"
               autoCorrect={false}
-              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+              autoComplete={passwordAutoComplete}
+              importantForAutofill="yes"
               textContentType={mode === 'register' ? 'newPassword' : 'password'}
               enterKeyHint="done"
               maxLength={128}

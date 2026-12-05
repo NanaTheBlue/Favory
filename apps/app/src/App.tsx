@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthView } from './components/AuthView';
+import { DisplayNameOnboarding } from './components/DisplayNameOnboarding';
 import { FavorComposer } from './components/FavorComposer';
 import { HeaderBar } from './components/HeaderBar';
 import { InviteAlert } from './components/InviteAlert';
@@ -39,17 +40,23 @@ function FavoryUniversalApp() {
   const [activeTab, setActiveTab] = useState<MobileTab>('quests');
   const [preferredPartnerId, setPreferredPartnerId] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [editingDisplayName, setEditingDisplayName] = useState(false);
 
   const auth = useAuth();
   const invite = useInviteLink();
-  const partnersState = usePartners(Boolean(auth.user));
-  const favorsState = useFavors(Boolean(auth.user));
+  const needsOnboarding = Boolean(auth.user?.needsDisplayName);
+  const showProfileStep = Boolean(auth.user && (needsOnboarding || editingDisplayName));
+  const workspaceReady = Boolean(auth.user && !needsOnboarding);
+
+  const partnersState = usePartners(workspaceReady);
+  const favorsState = useFavors(workspaceReady);
 
   useForegroundSync(
-    Boolean(auth.user),
+    workspaceReady,
     async () => {
       if (
         refreshing ||
+        editingDisplayName ||
         favorsState.submitting ||
         Boolean(favorsState.pendingFavorId) ||
         partnersState.creatingInvite ||
@@ -67,7 +74,7 @@ function FavoryUniversalApp() {
   );
 
   const push = usePushNotifications({
-    enabled: Boolean(auth.user),
+    enabled: workspaceReady,
     onSyncNeeded: () => {
       void Promise.all([
         partnersState.reloadPartners({ silent: true }),
@@ -80,8 +87,21 @@ function FavoryUniversalApp() {
   });
 
   async function handleLogout() {
+    setEditingDisplayName(false);
     await push.unregisterCurrentToken();
     await auth.logout();
+  }
+
+  async function handleSaveDisplayName(nextName: string): Promise<boolean> {
+    const wasEditing = editingDisplayName && !needsOnboarding;
+    const ok = await auth.updateDisplayName(nextName);
+    if (ok) {
+      setEditingDisplayName(false);
+      if (wasEditing) {
+        void favorsState.reloadFavors({ silent: true });
+      }
+    }
+    return ok;
   }
 
   async function handleRefresh() {
@@ -204,6 +224,14 @@ function FavoryUniversalApp() {
       <HeaderBar
         user={auth.user}
         palette={palette}
+        onEditDisplayName={
+          workspaceReady
+            ? () => {
+                auth.clearError();
+                setEditingDisplayName(true);
+              }
+            : undefined
+        }
         onLogout={() => void handleLogout()}
       />
 
@@ -215,14 +243,15 @@ function FavoryUniversalApp() {
           contentContainerStyle={[
             styles.scrollContent,
             isDesktop && styles.scrollContentDesktop,
-            !auth.user && !auth.initializing && !isDesktop && styles.scrollContentAuthMobile,
+            ((!auth.user && !auth.initializing && !isDesktop) || showProfileStep) &&
+              styles.scrollContentAuthMobile,
           ]}
           keyboardShouldPersistTaps="handled"
-          bounces={Boolean(auth.user)}
-          overScrollMode={auth.user ? 'auto' : 'never'}
-          showsVerticalScrollIndicator={Boolean(auth.user)}
+          bounces={workspaceReady && !showProfileStep}
+          overScrollMode={workspaceReady && !showProfileStep ? 'auto' : 'never'}
+          showsVerticalScrollIndicator={workspaceReady && !showProfileStep}
           refreshControl={
-            IS_WEB || !auth.user ? undefined : (
+            IS_WEB || !workspaceReady || showProfileStep ? undefined : (
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={() => void handleRefresh()}
@@ -268,6 +297,27 @@ function FavoryUniversalApp() {
                 onLogin={auth.login}
                 onRegister={auth.register}
               />
+            ) : showProfileStep ? (
+              <DisplayNameOnboarding
+                key={needsOnboarding ? 'onboarding' : 'edit'}
+                mode={needsOnboarding ? 'onboarding' : 'edit'}
+                initialName={auth.user.displayName}
+                suggestedName={auth.user.displayName}
+                invitePreview={invite.preview}
+                submitting={auth.submitting}
+                error={auth.error}
+                palette={palette}
+                onClearError={auth.clearError}
+                onSave={handleSaveDisplayName}
+                onCancel={
+                  needsOnboarding
+                    ? undefined
+                    : () => {
+                        auth.clearError();
+                        setEditingDisplayName(false);
+                      }
+                }
+              />
             ) : (
               <View style={styles.mainStack}>
                 {invite.inviteCode && (
@@ -311,7 +361,7 @@ function FavoryUniversalApp() {
           </View>
         </ScrollView>
 
-        {auth.user && !isDesktop && (
+        {workspaceReady && !showProfileStep && !isDesktop && (
           <SafeAreaView
             edges={['bottom']}
             style={{ backgroundColor: palette.bezelBg, borderTopWidth: 2, borderTopColor: palette.border }}

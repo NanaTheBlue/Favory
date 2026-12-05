@@ -15,7 +15,8 @@ Live at **[partnerquest.app](https://partnerquest.app)** — full-stack TypeScri
 │   │   │   ├── 0003_users_and_partners.sql
 │   │   │   ├── 0004_drop_items.sql
 │   │   │   ├── 0005_security_hardening.sql
-│   │   │   └── 0006_push_tokens.sql
+│   │   │   ├── 0006_push_tokens.sql
+│   │   │   └── 0007_onboarding.sql
 │   │   ├── src/
 │   │   │   ├── errors/app-error.ts      # Typed domain/HTTP errors
 │   │   │   ├── middleware/
@@ -33,7 +34,7 @@ Live at **[partnerquest.app](https://partnerquest.app)** — full-stack TypeScri
 │       │   ├── _headers                 # Anti-clickjacking & CSP headers for Cloudflare Pages
 │       │   └── _redirects               # SPA fallback for Cloudflare Pages
 │       ├── src/
-│       │   ├── components/              # HeaderBar, AuthView, Panel, QuestBoard, FavorTicket, FavorComposer, PartnersView, InviteAlert
+│       │   ├── components/              # HeaderBar, AuthView, DisplayNameOnboarding, Panel, QuestBoard, FavorTicket, FavorComposer, PartnersView, InviteAlert
 │       │   ├── hooks/                   # useAuth, useInviteLink, usePartners, useFavors, useForegroundSync, usePushNotifications
 │       │   ├── services/                # api.ts, token-storage.ts
 │       │   ├── theme/palette.ts         # Cozy handheld light & dark color palette
@@ -49,10 +50,10 @@ Live at **[partnerquest.app](https://partnerquest.app)** — full-stack TypeScri
 
 ## Auth & Partner Invites API
 
-- `POST /api/auth/register` — Register with `{ email, displayName, password }` (PBKDF2-SHA256 `100,000` iterations; sets `HttpOnly` cookie on web, or returns `{ user, token }` when native clients send `X-Auth-Transport: bearer` without an `Origin` header)
+- `POST /api/auth/register` — Register with `{ email, password }` (optional `displayName`; PBKDF2-SHA256 `100,000` iterations; sets `HttpOnly` cookie on web, or returns `{ user, token }` when native clients send `X-Auth-Transport: bearer` without an `Origin` header)
 - `POST /api/auth/login` — Sign in with `{ email, password }` (constant-time dummy hash on unknown emails; per-IP and per-email rate limited)
 - `POST /api/auth/logout` — Revokes active JWTs server-side by incrementing `users.token_version` and clears the browser cookie
-- `GET /api/auth/me` — Current authenticated user (via `favory_session` `HttpOnly` cookie or `Authorization: Bearer <jwt>`)
+- `GET /api/auth/me` / `PATCH /api/auth/me` — Fetch current authenticated user or update `displayName` (completes post-signup onboarding)
 - `POST /api/invites` — Create a 7-day single-use partner invite code (`?invite=<code>`, capped at 10 active invites)
 - `DELETE /api/invites/:id` — Revoke an unaccepted active invite link immediately
 - `GET /api/invites/:code` — Public invite preview (inviter display name & status)

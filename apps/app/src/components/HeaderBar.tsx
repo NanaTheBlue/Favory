@@ -5,10 +5,16 @@ import { PIXEL_FONT, type Palette } from '../theme/palette';
 interface HeaderBarProps {
   user: User | null;
   palette: Palette;
+  onEditDisplayName?: () => void;
   onLogout: () => void;
 }
 
-export function HeaderBar({ user, palette, onLogout }: HeaderBarProps) {
+export function HeaderBar({
+  user,
+  palette,
+  onEditDisplayName,
+  onLogout,
+}: HeaderBarProps) {
   return (
     <View
       role="banner"
@@ -39,27 +45,33 @@ export function HeaderBar({ user, palette, onLogout }: HeaderBarProps) {
 
         {user && (
           <View style={styles.rightGroup}>
-            <View
-              style={[
-                styles.userChip,
-                { backgroundColor: palette.bezelChip, borderColor: palette.lavender },
-              ]}
-            >
-              <Text
+            {!user.needsDisplayName && (
+              <Pressable
+                role="button"
+                aria-label="Edit display name"
+                onPress={onEditDisplayName}
+                disabled={!onEditDisplayName}
                 style={[
-                  styles.p1Tag,
-                  { backgroundColor: palette.lavender, color: palette.accentContrast },
+                  styles.userChip,
+                  { backgroundColor: palette.bezelChip, borderColor: palette.lavender },
                 ]}
               >
-                P1
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={[styles.userName, { color: palette.bezelText }]}
-              >
-                {user.displayName}
-              </Text>
-            </View>
+                <Text
+                  style={[
+                    styles.p1Tag,
+                    { backgroundColor: palette.lavender, color: palette.accentContrast },
+                  ]}
+                >
+                  P1
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.userName, { color: palette.bezelText }]}
+                >
+                  {user.displayName}
+                </Text>
+              </Pressable>
+            )}
 
             <Pressable
               role="button"

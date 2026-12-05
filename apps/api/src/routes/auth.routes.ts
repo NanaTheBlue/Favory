@@ -29,11 +29,23 @@ const emailSchema = z
 
 const registerSchema = z.object({
   email: emailSchema,
-  displayName: z.string().trim().min(1, 'Display name is required').max(60),
+  displayName: z
+    .string()
+    .trim()
+    .max(60, 'Display name cannot exceed 60 characters')
+    .optional(),
   password: z
     .string()
     .min(8, 'Password must be at least 8 characters')
     .max(128, 'Password cannot exceed 128 characters'),
+});
+
+const updateProfileSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .min(1, 'Display name is required')
+    .max(60, 'Display name cannot exceed 60 characters'),
 });
 
 const loginSchema = z.object({
@@ -111,4 +123,16 @@ export const authRoutes = new Hono<AppEnv>()
       c.get('authUser').id
     );
     return c.json({ user });
-  });
+  })
+  .patch(
+    '/me',
+    authMiddleware,
+    validate('json', updateProfileSchema),
+    async (c) => {
+      const user = await createAuthService(c.env.DB).updateDisplayName(
+        c.get('authUser').id,
+        c.req.valid('json').displayName
+      );
+      return c.json({ user });
+    }
+  );

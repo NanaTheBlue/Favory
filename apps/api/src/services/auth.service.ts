@@ -15,16 +15,30 @@ import {
   verifyPassword,
 } from '../utils/crypto';
 
+function deriveFallbackDisplayName(email: string): string {
+  const localPart = email.split('@')[0] ?? '';
+  const firstSegment = localPart.split(/[._+-]+/).find(Boolean) ?? '';
+  const cleaned = firstSegment.replace(/[^A-Za-z0-9 ]/g, '').trim();
+  if (!cleaned) return 'Player';
+  return (cleaned.charAt(0).toUpperCase() + cleaned.slice(1)).slice(0, 60);
+}
+
 export class AuthService {
   constructor(private readonly userRepo: UserRepository) {}
 
   async register(input: RegisterInput, env: Bindings): Promise<AuthSession> {
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const providedName = input.displayName?.trim() ?? '';
+    const onboardingCompleted = providedName.length > 0;
     const passwordHash = await hashPassword(input.password);
     const created = await this.userRepo.create({
       id: crypto.randomUUID(),
-      email: input.email.trim().toLowerCase(),
-      displayName: input.displayName.trim(),
+      email: normalizedEmail,
+      displayName: onboardingCompleted
+        ? providedName
+        : deriveFallbackDisplayName(normalizedEmail),
       passwordHash,
+      onboardingCompleted,
     });
 
     if (!created) {
@@ -71,5 +85,13 @@ export class AuthService {
       throw new UnauthorizedError('Account not found', 'USER_NOT_FOUND');
     }
     return mapUserRow(row);
+  }
+
+  async updateDisplayName(userId: string, displayName: string): Promise<User> {
+    const updated = await this.userRepo.updateDisplayName(userId, displayName.trim());
+    if (!updated) {
+      throw new UnauthorizedError('Account not found', 'USER_NOT_FOUND');
+    }
+    return mapUserRow(updated);
   }
 }

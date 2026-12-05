@@ -10,6 +10,7 @@ import type {
   PushPlatform,
   RegisterInput,
   UpdatableFavorStatus,
+  UpdateProfileInput,
   User,
 } from '@favory/api';
 import { hc } from 'hono/client';
@@ -132,6 +133,12 @@ export async function logoutAccount(): Promise<void> {
 export async function fetchCurrentUser(): Promise<User> {
   const res = await rpc.api.auth.me.$get();
   if (!res.ok) return throwApiError(res, 'Session expired');
+  return (await res.json()).user;
+}
+
+export async function updateProfile(input: UpdateProfileInput): Promise<User> {
+  const res = await rpc.api.auth.me.$patch({ json: input });
+  if (!res.ok) return throwApiError(res, 'Could not update display name');
   return (await res.json()).user;
 }
 
