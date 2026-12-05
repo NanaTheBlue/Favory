@@ -241,8 +241,8 @@ export class PushService {
 
     const actorName = isRequestByActor ? favor.requesterName : favor.recipientName;
     const title = isRequestByActor
-      ? `💖 New favor request from ${actorName}`
-      : `🎁 ${actorName} offered a favor!`;
+      ? `💖 New quest from ${actorName}`
+      : `🎁 ${actorName} offered a quest!`;
 
     await this.sendToUser(targetUserId, {
       title: truncateText(title, 80),
@@ -263,16 +263,16 @@ export class PushService {
     let title: string;
     switch (favor.status) {
       case 'accepted':
-        title = `✨ ${actorName} accepted a favor`;
+        title = `✨ ${actorName} accepted a quest`;
         break;
       case 'completed':
-        title = `🎉 ${actorName} completed a favor!`;
+        title = `🎉 ${actorName} completed a quest!`;
         break;
       case 'declined':
-        title = `${actorName} declined a favor`;
+        title = `${actorName} declined a quest`;
         break;
       case 'cancelled':
-        title = `${actorName} cancelled a favor`;
+        title = `${actorName} cancelled a quest`;
         break;
       default:
         return;
@@ -292,7 +292,7 @@ export class PushService {
   async notifyInviteAccepted(inviterId: string, accepterName: string): Promise<void> {
     await this.sendToUser(inviterId, {
       title: truncateText(`💌 ${accepterName} accepted your invite!`, 80),
-      body: "You're paired up on Favory — ready to trade favors.",
+      body: "You're paired up on PartnerQuest — ready to trade quests.",
       data: {
         type: 'invite_accepted',
       },

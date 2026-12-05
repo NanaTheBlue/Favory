@@ -57,7 +57,7 @@ export function usePushNotifications({
     const registerDevice = async () => {
       try {
         await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
-          name: 'Favors & Invites',
+          name: 'Quests & Invites',
           importance: Notifications.AndroidImportance.HIGH,
           vibrationPattern: [0, 200, 120, 200],
           lightColor: '#ff8fab',

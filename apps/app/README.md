@@ -1,4 +1,4 @@
-# Favory Universal App (`@favory/app`)
+# PartnerQuest Universal App (`@favory/app`)
 
 Single React Native + Expo (SDK 58) client for **Android, iOS, and Web**, sharing typed Hono RPC (`@favory/api`) with the Cloudflare Workers backend.
 
@@ -14,8 +14,8 @@ Single React Native + Expo (SDK 58) client for **Android, iOS, and Web**, sharin
    ```
 2. Create `apps/app/.env` from `.env.example`:
    ```env
-   EXPO_PUBLIC_API_URL=https://favory-api.<your-subdomain>.workers.dev
-   EXPO_PUBLIC_WEB_URL=https://favory-web.pages.dev
+   EXPO_PUBLIC_API_URL=https://api.partnerquest.app
+   EXPO_PUBLIC_WEB_URL=https://partnerquest.app
    ```
    *(For local Wrangler dev, use `http://localhost:8787` for Web or your PC's Wi-Fi LAN IP such as `http://192.168.1.50:8787` for a physical Android phone.)*
 3. Launch the API + Universal Expo app from the repo root:

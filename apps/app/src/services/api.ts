@@ -37,7 +37,7 @@ const rawWebUrl = (process.env.EXPO_PUBLIC_WEB_URL ?? '').trim().replace(/\/+$/,
 export const WEB_APP_URL =
   rawWebUrl && (IS_DEV || rawWebUrl.startsWith('https://'))
     ? rawWebUrl
-    : 'https://favory-web.pages.dev';
+    : 'https://partnerquest.app';
 
 const BEARER_HEADERS = { 'X-Auth-Transport': 'bearer' } as const;
 

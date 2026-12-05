@@ -105,7 +105,7 @@ export function useInviteLink() {
   const inspectInviteInput = useCallback((rawInput: string): boolean => {
     const code = extractInviteCode(rawInput);
     if (!code) {
-      setInviteError('Paste a valid Favory invite URL or invite code');
+      setInviteError('Paste a valid PartnerQuest invite URL or invite code');
       return false;
     }
     setInviteError(null);

@@ -68,8 +68,8 @@ export function QuestBoard({
   return (
     <Panel
       title="QUEST BOARD"
-      subtitle="Shared couple favors & requests"
-      badge={`${favors.length} ${favors.length === 1 ? 'TICKET' : 'TICKETS'}`}
+      subtitle="Shared couple quests & offers"
+      badge={`${favors.length} ${favors.length === 1 ? 'QUEST' : 'QUESTS'}`}
       variant="board"
       palette={palette}
     >
@@ -158,12 +158,12 @@ export function QuestBoard({
             ]}
           >
             <Text style={[styles.emptyTitle, { color: palette.text }]}>
-              NO ACTIVE TICKETS YET
+              NO ACTIVE QUESTS YET
             </Text>
             <Text style={[styles.emptyCopy, { color: palette.textMuted }]}>
               {isDesktop
-                ? 'Print your first favor request or sweet offer from the composer on the left!'
-                : 'Tap + NEW below to print your first favor request or offer!'}
+                ? 'Post your first quest request or sweet offer from the composer on the left!'
+                : 'Tap + NEW below to post your first quest request or offer!'}
             </Text>
           </View>
         ) : (

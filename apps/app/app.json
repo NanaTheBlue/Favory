@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "Favory",
-    "slug": "favory",
+    "name": "PartnerQuest",
+    "slug": "partnerquest",
     "version": "0.1.0",
-    "scheme": "favory",
+    "scheme": "partnerquest",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#fff6e6",
@@ -19,7 +19,7 @@
     "web": {
       "bundler": "metro",
       "output": "single",
-      "name": "Favory",
+      "name": "PartnerQuest",
       "backgroundColor": "#fff6e6"
     },
     "plugins": [

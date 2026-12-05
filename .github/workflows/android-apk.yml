@@ -34,7 +34,7 @@ jobs:
       - name: Validate API URL and optional signing secrets
         env:
           EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || vars.VITE_API_URL || secrets.EXPO_PUBLIC_API_URL || secrets.VITE_API_URL }}
-          EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL || 'https://favory-web.pages.dev' }}
+          EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL || 'https://partnerquest.app' }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -42,7 +42,7 @@ jobs:
         run: |
           API_URL="$(printf '%s' "$EXPO_PUBLIC_API_URL" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
           if [ -z "$API_URL" ]; then
-            echo "::error::Missing EXPO_PUBLIC_API_URL (or VITE_API_URL). Add it under GitHub Settings -> Secrets and variables -> Actions -> Variables (e.g. https://favory-api.<your-subdomain>.workers.dev)."
+            echo "::error::Missing EXPO_PUBLIC_API_URL (or VITE_API_URL). Add it under GitHub Settings -> Secrets and variables -> Actions -> Variables (e.g. https://api.partnerquest.app)."
             exit 1
           fi
           case "$API_URL" in
@@ -139,7 +139,7 @@ jobs:
             exit 1
           fi
 
-          OUT_DIR="$RUNNER_TEMP/favory-apk"
+          OUT_DIR="$RUNNER_TEMP/partnerquest-apk"
           mkdir -p "$OUT_DIR"
 
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
@@ -151,13 +151,13 @@ jobs:
             fi
 
             KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
-            ALIGNED_APK="$RUNNER_TEMP/favory-aligned.apk"
+            ALIGNED_APK="$RUNNER_TEMP/partnerquest-aligned.apk"
             trap 'rm -f "$KEYSTORE_PATH" "$ALIGNED_APK"' EXIT
 
             printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_PATH"
             chmod 600 "$KEYSTORE_PATH"
 
-            APK_NAME="favory-android-release.apk"
+            APK_NAME="partnerquest-android-release.apk"
             OUT_APK="$OUT_DIR/$APK_NAME"
 
             "$BUILD_TOOLS_DIR/zipalign" -P 16 -f 4 "$RAW_APK" "$ALIGNED_APK"
@@ -173,7 +173,7 @@ jobs:
             "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "$OUT_APK"
             echo "Signed release APK with repository keystore."
           else
-            APK_NAME="favory-android-debug-signed.apk"
+            APK_NAME="partnerquest-android-debug-signed.apk"
             OUT_APK="$OUT_DIR/$APK_NAME"
             cp "$RAW_APK" "$OUT_APK"
             echo "::notice::Built debug-signed APK for sideloading. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD secrets for private release signing."
@@ -220,10 +220,10 @@ jobs:
             exit 1
           fi
 
-          if [ "$APK_NAME" = "favory-android-release.apk" ]; then
-            OTHER_APK="favory-android-debug-signed.apk"
+          if [ "$APK_NAME" = "partnerquest-android-release.apk" ]; then
+            OTHER_APK="partnerquest-android-debug-signed.apk"
           else
-            OTHER_APK="favory-android-release.apk"
+            OTHER_APK="partnerquest-android-release.apk"
           fi
 
           if [ "$IS_TAG" = "true" ]; then
@@ -236,18 +236,20 @@ jobs:
           else
             TAG="android-latest"
             SHORT_SHA="$(printf '%s' "$COMMIT_SHA" | cut -c1-7)"
-            NOTES="Rolling Android pre-release automatically built from \`main\` (\`${SHORT_SHA}\`). Download and install \`${APK_NAME}\` on your Android device."
+            NOTES="Rolling PartnerQuest Android pre-release automatically built from \`main\` (\`${SHORT_SHA}\`). Download and install \`${APK_NAME}\` on your Android device."
 
             if gh release view "$TAG" >/dev/null 2>&1; then
               gh api --method PATCH "repos/${GH_REPO}/git/refs/tags/${TAG}" -f sha="$COMMIT_SHA" -F force=true >/dev/null
               gh release upload "$TAG" "$APK_FILE" --clobber
               gh release delete-asset "$TAG" "$OTHER_APK" --yes >/dev/null 2>&1 || true
-              gh release edit "$TAG" --prerelease --title "Android Pre-release (main)" --notes "$NOTES"
+              gh release delete-asset "$TAG" "favory-android-release.apk" --yes >/dev/null 2>&1 || true
+              gh release delete-asset "$TAG" "favory-android-debug-signed.apk" --yes >/dev/null 2>&1 || true
+              gh release edit "$TAG" --prerelease --title "PartnerQuest Android Pre-release (main)" --notes "$NOTES"
             else
               gh release create "$TAG" "$APK_FILE" \
                 --target "$COMMIT_SHA" \
                 --prerelease \
-                --title "Android Pre-release (main)" \
+                --title "PartnerQuest Android Pre-release (main)" \
                 --notes "$NOTES"
             fi
           fi

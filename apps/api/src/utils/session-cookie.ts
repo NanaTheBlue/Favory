@@ -52,9 +52,20 @@ function resolveSameSite(c: Context<AppEnv>, secure: boolean): 'Lax' | 'None' {
   }
 }
 
+function resolveCookieDomain(c: Context<AppEnv>): string | undefined {
+  const configured = c.env.COOKIE_DOMAIN?.trim();
+  if (!configured) return undefined;
+  try {
+    const requestHost = new URL(c.req.url).hostname.toLowerCase();
+    return matchesCookieDomain(requestHost, configured) ? configured : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function getBaseCookieOptions(c: Context<AppEnv>) {
   const secure = isSecureRequest(c);
-  const domain = c.env.COOKIE_DOMAIN?.trim() || undefined;
+  const domain = resolveCookieDomain(c);
   return {
     path: '/',
     secure,

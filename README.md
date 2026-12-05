@@ -1,6 +1,6 @@
-# Favory
+# PartnerQuest
 
-Full-stack TypeScript monorepo for a cozy couple favors app:
+Live at **[partnerquest.app](https://partnerquest.app)** — full-stack TypeScript monorepo for a cozy 2-player co-op favors app:
 - **API (`apps/api`)**: [Hono](https://hono.dev/) on **Cloudflare Workers** + **Cloudflare D1 (SQLite)** using a **Repository → Service → API** layered architecture
 - **Universal App (`apps/app`)**: **React Native + Expo (SDK 58)** running on **Android, iOS, and Web (Cloudflare Pages)** from a single UI codebase with typed Hono RPC (`hc<AppType>`)
 
@@ -112,6 +112,11 @@ Three GitHub Actions workflows automate verification, deploys, and Android APK b
      - `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare Account ID
      - `D1_DATABASE_ID` — UUID returned by `npx wrangler d1 create favory-db`
    - **Variables**:
-     - `EXPO_PUBLIC_API_URL` *(or legacy `VITE_API_URL`)* — your Worker origin, e.g. `https://favory-api.<your-subdomain>.workers.dev`
+     - `EXPO_PUBLIC_API_URL` *(or legacy `VITE_API_URL`)* — your Worker API origin, e.g. `https://api.partnerquest.app`
+     - `EXPO_PUBLIC_WEB_URL` *(optional; defaults to `https://partnerquest.app`)*
 
-3. **Push to `main`**: GitHub Actions will automatically migrate D1 and deploy both `favory-api` and `favory-web`.
+3. **Custom Domains (recommended for first-party cookies across Safari/Firefox/Chrome):**
+   - Attach `partnerquest.app` (and `www.partnerquest.app`) to your `favory-web` Cloudflare Pages project.
+   - Attach `api.partnerquest.app` as a Custom Domain on your `favory-api` Cloudflare Worker.
+
+4. **Push to `main`**: GitHub Actions will automatically migrate D1 and deploy both `favory-api` and `favory-web`.

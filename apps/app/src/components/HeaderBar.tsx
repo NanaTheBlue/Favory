@@ -34,7 +34,7 @@ export function HeaderBar({ user, palette, onLogout }: HeaderBarProps) {
               aria-level={1}
               style={[styles.title, { color: palette.bezelText }]}
             >
-              FAVORY
+              PARTNERQUEST
             </Text>
             <Text style={[styles.edition, { color: palette.butter }]}>
               CO-OP POCKET
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   brandGroup: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logoTile: { width: 34, height: 34, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   logoHeart: { fontSize: 18, fontWeight: '900' },
-  title: { fontFamily: PIXEL_FONT, fontSize: 16, fontWeight: '900', letterSpacing: 1 },
+  title: { fontFamily: PIXEL_FONT, fontSize: 14, fontWeight: '900', letterSpacing: 0.6 },
   edition: { fontFamily: PIXEL_FONT, fontSize: 9, fontWeight: '700', letterSpacing: 0.8 },
   rightGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   userChip: {

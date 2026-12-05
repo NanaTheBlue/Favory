@@ -46,7 +46,7 @@ export function AuthView({
     },
     {
       emoji: '🍰',
-      title: '03 · TRADE FAVOR TICKETS',
+      title: '03 · TRADE COUPLE QUESTS',
       desc: 'Coffee runs, rides & cozy treats',
       stripe: palette.mint,
       bg: palette.mintSoft,
@@ -123,7 +123,7 @@ export function AuthView({
               </Text>
               <Text style={[styles.heroCopy, { color: palette.bezelMuted }]}>
                 A cozy quest log for couples — send a love-letter link and trade
-                coffee runs, rides, and sweet favors like collectible tickets.
+                coffee runs, rides, and sweet favors as quests.
               </Text>
             </View>
           </View>
@@ -179,7 +179,7 @@ export function AuthView({
                 numberOfLines={1}
                 style={[styles.mobileTagline, { color: palette.bezelMuted }]}
               >
-                💖 Save · 💌 Invite · 🍰 Favors
+                💖 Save · 💌 Invite · 🍰 Quests
               </Text>
             </View>
             <View style={styles.dots}>
@@ -201,7 +201,7 @@ export function AuthView({
           title={mode === 'register' ? 'NEW SAVE SLOT' : 'CONTINUE GAME'}
           subtitle={
             mode === 'register'
-              ? 'Start your shared favor board'
+              ? 'Start your shared quest board'
               : 'Pick up right where you left off'
           }
           variant="cartridge"

@@ -44,7 +44,7 @@ export function FavorComposer({
   if (partners.length === 0) {
     return (
       <Panel
-        title="NEW TICKET"
+        title="NEW QUEST"
         subtitle="Link up with a partner first"
         variant="composer"
         tone="rose"
@@ -53,7 +53,7 @@ export function FavorComposer({
         <View style={styles.emptyBox}>
           <Text style={[styles.emptyCopy, { color: palette.textMuted }]}>
             Pair up with your partner via an airmail invite link to start
-            trading favor tickets!
+            trading quests!
           </Text>
           <PixelButton
             label="💌 GO TO PARTNERS"
@@ -94,9 +94,9 @@ export function FavorComposer({
 
   return (
     <Panel
-      title="NEW TICKET"
+      title="NEW QUEST"
       subtitle={
-        role === 'offer' ? 'Offer a sweet favor' : 'Ask your partner for a favor'
+        role === 'offer' ? 'Offer a sweet quest' : 'Send your partner a quest'
       }
       variant="composer"
       tone={role === 'offer' ? 'mint' : 'rose'}
@@ -133,7 +133,7 @@ export function FavorComposer({
                     { color: active ? palette.accentContrast : palette.textMuted },
                   ]}
                 >
-                  {item === 'request' ? 'ASK PARTNER' : 'OFFER FAVOR'}
+                  {item === 'request' ? 'ASK PARTNER' : 'OFFER QUEST'}
                 </Text>
               </Pressable>
             );
@@ -248,10 +248,10 @@ export function FavorComposer({
           disabled={submitting || !title.trim()}
           label={
             submitting
-              ? 'PRINTING TICKET...'
+              ? 'POSTING QUEST...'
               : role === 'request'
-                ? 'SEND REQUEST TICKET ♥'
-                : 'SEND OFFER TICKET ♥'
+                ? 'SEND QUEST ♥'
+                : 'OFFER QUEST ♥'
           }
           bg={role === 'offer' ? palette.mint : palette.rose}
           fg={palette.accentContrast}

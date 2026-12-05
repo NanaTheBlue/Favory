@@ -70,9 +70,9 @@ export function PartnersView({
     const url = buildInviteUrl(invite.code);
     try {
       if (IS_WEB && typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ title: 'Pair with me on Favory ♥', url });
+        await navigator.share({ title: 'Pair with me on PartnerQuest 💖', url });
       } else {
-        await Share.share({ message: `Pair with me on Favory ♥ ${url}`, url });
+        await Share.share({ message: `Pair with me on PartnerQuest 💖 ${url}`, url });
       }
     } catch {
       // User dismissed share sheet
