@@ -1,12 +1,12 @@
 import type { Favor, UpdatableFavorStatus } from '@favory/api';
 import { StyleSheet, Text, View } from 'react-native';
 import {
-  getCategoryColors,
-  getStatusColors,
-  PIXEL_FONT,
+  getCategoryLabel,
+  getStatusStyle,
+  MONO_FONT,
   type Palette,
 } from '../theme/palette';
-import { PixelButton } from './Panel';
+import { ActionButton } from './Panel';
 
 interface FavorTicketProps {
   favor: Favor;
@@ -20,12 +20,12 @@ function formatDirection(favor: Favor, currentUserId: string): string {
   const isRequester = favor.requesterId === currentUserId;
   if (favor.createdById === favor.recipientId) {
     return isRequester
-      ? `${favor.recipientName} offered you`
-      : `You offered ${favor.requesterName}`;
+      ? `OFFER FROM ${favor.recipientName.toUpperCase()}`
+      : `OFFERED TO ${favor.requesterName.toUpperCase()}`;
   }
   return isRequester
-    ? `You asked ${favor.recipientName}`
-    : `${favor.requesterName} asked you`;
+    ? `ASKED ${favor.recipientName.toUpperCase()}`
+    : `FROM ${favor.requesterName.toUpperCase()}`;
 }
 
 export function FavorTicket({
@@ -37,141 +37,99 @@ export function FavorTicket({
 }: FavorTicketProps) {
   const isRequester = favor.requesterId === currentUserId;
   const isRecipient = favor.recipientId === currentUserId;
-  const createdAsOffer = favor.createdById === favor.recipientId;
   const isFinal =
     favor.status === 'completed' ||
     favor.status === 'declined' ||
     favor.status === 'cancelled';
 
-  const cat = getCategoryColors(favor.category, palette);
-  const statusTheme = getStatusColors(favor.status, palette);
+  const status = getStatusStyle(favor.status, palette);
+  const category = getCategoryLabel(favor.category);
 
   return (
     <View
       style={[
         styles.card,
         {
-          backgroundColor: isFinal ? palette.surfaceInset : palette.surface,
+          backgroundColor: isFinal ? palette.surfaceInset : palette.surfaceElevated,
           borderColor: palette.border,
-          borderLeftColor: createdAsOffer ? palette.mint : palette.rose,
           opacity:
-            favor.status === 'declined' || favor.status === 'cancelled' ? 0.78 : 1,
+            favor.status === 'declined' || favor.status === 'cancelled' ? 0.65 : 1,
         },
       ]}
     >
       <View style={styles.topRow}>
-        <View style={styles.whoRow}>
+        <View style={styles.titleRow}>
           <View
-            style={[
-              styles.iconBox,
-              { backgroundColor: cat.bg, borderColor: palette.border },
-            ]}
-          >
-            <Text style={styles.emoji}>{cat.emoji}</Text>
-          </View>
-
-          <View style={styles.whoText}>
-            <View
-              style={[
-                styles.kindTag,
-                {
-                  backgroundColor: createdAsOffer ? palette.mintSoft : palette.roseSoft,
-                  borderColor: palette.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.kindText,
-                  { color: createdAsOffer ? palette.mintDeep : palette.roseDeep },
-                ]}
-              >
-                {createdAsOffer ? 'OFFER' : 'REQUEST'}
-              </Text>
-            </View>
-            <Text style={[styles.direction, { color: palette.textMuted }]}>
-              {formatDirection(favor, currentUserId)}
-            </Text>
-          </View>
+            aria-hidden
+            style={[styles.statusDot, { backgroundColor: status.dot }]}
+          />
+          <Text style={[styles.title, { color: palette.text }]}>{favor.title}</Text>
         </View>
-
-        <View
-          style={[
-            styles.statusBadge,
-            { backgroundColor: statusTheme.bg, borderColor: statusTheme.border },
-          ]}
-        >
-          <Text style={[styles.statusText, { color: statusTheme.fg }]}>
-            {favor.status.toUpperCase()}
-          </Text>
-        </View>
+        <Text style={[styles.statusLabel, { color: status.fg }]}>
+          {status.label}
+        </Text>
       </View>
 
-      <Text style={[styles.title, { color: palette.text }]}>{favor.title}</Text>
-      {Boolean(favor.description) && (
-        <Text style={[styles.description, { color: palette.textMuted }]}>
-          {favor.description}
-        </Text>
-      )}
-
       <View style={styles.metaRow}>
-        <View
-          style={[
-            styles.categoryPill,
-            { backgroundColor: cat.bg, borderColor: palette.border },
-          ]}
-        >
-          <Text style={[styles.categoryText, { color: cat.fg }]}>{cat.label}</Text>
+        <Text style={[styles.direction, { color: palette.textMuted }]}>
+          {formatDirection(favor, currentUserId)}
+        </Text>
+        <View style={[styles.catBadge, { borderColor: palette.border }]}>
+          <Text style={[styles.catText, { color: palette.textMuted }]}>
+            {category}
+          </Text>
         </View>
-        <Text style={[styles.metaText, { color: palette.textMuted }]}>
-          {favor.dueAt ? `Due ${new Date(favor.dueAt).toLocaleDateString()} · ` : ''}
+        <Text style={[styles.dateText, { color: palette.textDim }]}>
+          {favor.dueAt ? `DUE ${new Date(favor.dueAt).toLocaleDateString()} · ` : ''}
           {new Date(favor.createdAt).toLocaleDateString()}
         </Text>
       </View>
 
+      {Boolean(favor.description) && (
+        <Text style={[styles.description, { color: palette.textSecondary }]}>
+          {favor.description}
+        </Text>
+      )}
+
       {!isFinal && (
-        <View style={[styles.actions, { borderTopColor: palette.borderSoft }]}>
+        <View style={[styles.actions, { borderTopColor: palette.borderSubtle }]}>
           {isRecipient && favor.status === 'pending' && (
-            <PixelButton
-              size="sm"
+            <ActionButton
+              size="xs"
+              variant="success"
               disabled={busy}
-              label="ACCEPT ♥"
-              bg={palette.mint}
-              fg={palette.accentContrast}
-              border={palette.border}
+              label="ACCEPT"
+              palette={palette}
               onPress={() => void onUpdateStatus(favor.id, 'accepted')}
             />
           )}
           {favor.status === 'accepted' && (
-            <PixelButton
-              size="sm"
+            <ActionButton
+              size="xs"
+              variant="primary"
               disabled={busy}
               label="✓ MARK DONE"
-              bg={palette.sky}
-              fg={palette.accentContrast}
-              border={palette.border}
+              palette={palette}
               onPress={() => void onUpdateStatus(favor.id, 'completed')}
             />
           )}
           {isRecipient && favor.status === 'pending' && (
-            <PixelButton
-              size="sm"
+            <ActionButton
+              size="xs"
+              variant="danger"
               disabled={busy}
               label="DECLINE"
-              bg={palette.surface}
-              fg={palette.danger}
-              border={palette.border}
+              palette={palette}
               onPress={() => void onUpdateStatus(favor.id, 'declined')}
             />
           )}
           {isRequester && (
-            <PixelButton
-              size="sm"
+            <ActionButton
+              size="xs"
+              variant="secondary"
               disabled={busy}
               label="CANCEL"
-              bg={palette.surface}
-              fg={palette.danger}
-              border={palette.border}
+              palette={palette}
               onPress={() => void onUpdateStatus(favor.id, 'cancelled')}
             />
           )}
@@ -182,22 +140,83 @@ export function FavorTicket({
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 2, borderLeftWidth: 6, padding: 13, gap: 8 },
-  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
-  whoRow: { flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1 },
-  iconBox: { width: 34, height: 34, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  emoji: { fontSize: 16 },
-  whoText: { flex: 1, gap: 2 },
-  kindTag: { alignSelf: 'flex-start', borderWidth: 1, paddingHorizontal: 5, paddingVertical: 1 },
-  kindText: { fontFamily: PIXEL_FONT, fontSize: 9, fontWeight: '800' },
-  direction: { fontSize: 12, fontWeight: '700' },
-  statusBadge: { borderWidth: 2, paddingHorizontal: 7, paddingVertical: 3 },
-  statusText: { fontFamily: PIXEL_FONT, fontSize: 9, fontWeight: '800' },
-  title: { fontSize: 16, fontWeight: '800', lineHeight: 22 },
-  description: { fontSize: 14, lineHeight: 19, fontWeight: '600' },
-  metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  categoryPill: { borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2 },
-  categoryText: { fontSize: 11, fontWeight: '800' },
-  metaText: { fontSize: 12, fontWeight: '600' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 10, borderTopWidth: 2, borderStyle: 'dashed' },
+  card: {
+    borderWidth: 1,
+    borderRadius: 1,
+    padding: 12,
+    gap: 7,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+    minWidth: 0,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    flexShrink: 0,
+  },
+  title: {
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 19,
+    flex: 1,
+  },
+  statusLabel: {
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+    paddingTop: 2,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 7,
+    paddingLeft: 14,
+  },
+  direction: {
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.4,
+  },
+  catBadge: {
+    borderWidth: 1,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+  },
+  catText: {
+    fontFamily: MONO_FONT,
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  dateText: {
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '500',
+  },
+  description: {
+    fontSize: 13,
+    lineHeight: 18,
+    paddingLeft: 14,
+  },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 7,
+    paddingTop: 9,
+    marginTop: 2,
+    borderTopWidth: 1,
+  },
 });

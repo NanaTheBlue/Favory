@@ -1,8 +1,15 @@
 import type { InvitePreview } from '@favory/api';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { PIXEL_FONT, type Palette } from '../theme/palette';
-import { ErrorBanner, FieldInput, FormContainer, Panel, PixelButton } from './Panel';
+import { MONO_FONT, type Palette } from '../theme/palette';
+import {
+  ActionButton,
+  ErrorBanner,
+  FieldInput,
+  FormContainer,
+  NoticeBanner,
+  Panel,
+} from './Panel';
 
 interface DisplayNameOnboardingProps {
   mode: 'onboarding' | 'edit';
@@ -42,46 +49,15 @@ export function DisplayNameOnboarding({
 
   return (
     <View style={styles.container}>
-      <View
-        style={[
-          styles.banner,
-          { backgroundColor: palette.bezelBg, borderColor: palette.border },
-        ]}
-      >
-        <View style={styles.bannerText}>
-          <Text style={[styles.tag, { color: palette.butter }]}>
-            {mode === 'onboarding' ? 'STEP 2 · PLAYER 1' : 'PLAYER 1 PROFILE'}
-          </Text>
-          <Text
-            numberOfLines={1}
-            style={[styles.tagline, { color: palette.bezelMuted }]}
-          >
-            {mode === 'onboarding'
-              ? '💖 Pick what your partner calls you'
-              : '✏️ Update your display name anytime'}
-          </Text>
-        </View>
-        <View style={styles.dots}>
-          {[palette.rose, palette.butter, palette.mint].map((color, i) => (
-            <View key={i} style={[styles.dot, { backgroundColor: color }]} />
-          ))}
-        </View>
-      </View>
-
       {mode === 'onboarding' &&
         invitePreview &&
         invitePreview.status === 'active' && (
-          <View
-            style={[
-              styles.inviteNote,
-              { backgroundColor: palette.butterSoft, borderColor: palette.border },
-            ]}
-          >
-            <Text style={[styles.inviteNoteText, { color: palette.text }]}>
-              💌 Pick your player name to finish pairing up with{' '}
-              {invitePreview.inviterDisplayName}!
-            </Text>
-          </View>
+          <NoticeBanner
+            tag="INVITE"
+            tone="accent"
+            palette={palette}
+            message={`Choose your display name to finish pairing with ${invitePreview.inviterDisplayName}.`}
+          />
         )}
 
       {error && (
@@ -89,15 +65,16 @@ export function DisplayNameOnboarding({
       )}
 
       <Panel
-        title={mode === 'onboarding' ? 'CHOOSE YOUR NAME' : 'EDIT PLAYER NAME'}
-        subtitle={
-          mode === 'onboarding'
-            ? 'Shown to your partner on quests & notifications'
-            : 'Updates everywhere on your shared quest board'
-        }
-        variant="cartridge"
+        title={mode === 'onboarding' ? 'CHOOSE DISPLAY NAME' : 'EDIT DISPLAY NAME'}
+        meta={mode === 'onboarding' ? 'STEP 2 / 2' : 'PROFILE'}
         palette={palette}
       >
+        <Text style={[styles.hint, { color: palette.textMuted }]}>
+          {mode === 'onboarding'
+            ? 'this is the name your partner sees on quests and notifications.'
+            : 'updates your name across all shared quests.'}
+        </Text>
+
         <FormContainer gap={12} onSubmit={() => void handleSubmit()}>
           <FieldInput
             label="Display name"
@@ -121,35 +98,32 @@ export function DisplayNameOnboarding({
 
           {mode === 'edit' && onCancel ? (
             <View style={styles.actions}>
-              <PixelButton
+              <ActionButton
+                variant="secondary"
                 disabled={submitting}
                 label="CANCEL"
-                bg={palette.surfaceInset}
-                fg={palette.textMuted}
-                border={palette.border}
+                palette={palette}
                 style={styles.flexOne}
                 onPress={onCancel}
               />
               <View style={styles.flexOne}>
-                <PixelButton
+                <ActionButton
                   submit
+                  variant="primary"
                   disabled={submitting || !trimmed}
-                  label={submitting ? 'SAVING...' : 'SAVE NAME ♥'}
-                  bg={palette.rose}
-                  fg={palette.accentContrast}
-                  border={palette.border}
+                  label={submitting ? 'SAVING...' : 'SAVE NAME'}
+                  palette={palette}
                   onPress={() => void handleSubmit()}
                 />
               </View>
             </View>
           ) : (
-            <PixelButton
+            <ActionButton
               submit
+              variant="primary"
               disabled={submitting || !trimmed}
-              label={submitting ? 'SAVING...' : 'START QUESTING ♥'}
-              bg={palette.rose}
-              fg={palette.accentContrast}
-              border={palette.border}
+              label={submitting ? 'SAVING...' : 'CONTINUE →'}
+              palette={palette}
               onPress={() => void handleSubmit()}
             />
           )}
@@ -162,26 +136,21 @@ export function DisplayNameOnboarding({
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    maxWidth: 460,
+    maxWidth: 420,
     alignSelf: 'center',
-    gap: 10,
+    gap: 12,
   },
-  banner: {
+  hint: {
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    lineHeight: 17,
+    marginBottom: 12,
+  },
+  actions: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderWidth: 2,
+    gap: 8,
   },
-  bannerText: { flex: 1, gap: 2 },
-  tag: { fontFamily: PIXEL_FONT, fontSize: 10, fontWeight: '800' },
-  tagline: { fontSize: 12, fontWeight: '700' },
-  dots: { flexDirection: 'row', gap: 5 },
-  dot: { width: 8, height: 8 },
-  inviteNote: { borderWidth: 2, padding: 10 },
-  inviteNoteText: { fontSize: 13, fontWeight: '700', lineHeight: 18 },
-  actions: { flexDirection: 'row', gap: 8 },
-  flexOne: { flex: 1 },
+  flexOne: {
+    flex: 1,
+  },
 });

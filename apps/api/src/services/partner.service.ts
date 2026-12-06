@@ -15,7 +15,7 @@ import type {
 import { generateInviteCode } from '../utils/crypto';
 
 const INVITE_TTL_MS = 1000 * 60 * 60 * 24 * 7;
-const MAX_ACTIVE_INVITES = 10;
+export const MAX_ACTIVE_INVITES = 3;
 
 export class PartnerService {
   constructor(
@@ -25,25 +25,21 @@ export class PartnerService {
 
   async createInvite(inviterId: string): Promise<PartnerInvite> {
     const nowMs = Date.now();
-    const activeInvites = await this.partnerRepo.listActiveInvitesForUser(
-      inviterId,
-      new Date(nowMs).toISOString()
-    );
-    if (activeInvites.length >= MAX_ACTIVE_INVITES) {
-      throw new ConflictError(
-        `You already have ${MAX_ACTIVE_INVITES} active invite links`,
-        'MAX_ACTIVE_INVITES_REACHED'
-      );
-    }
+    const nowIso = new Date(nowMs).toISOString();
 
     const invite = await this.partnerRepo.createInvite({
       id: crypto.randomUUID(),
       code: generateInviteCode(),
       inviterId,
       expiresAt: new Date(nowMs + INVITE_TTL_MS).toISOString(),
+      nowIso,
+      maxActiveInvites: MAX_ACTIVE_INVITES,
     });
     if (!invite) {
-      throw new InternalError('Failed to create invite link', 'INVITE_CREATE_FAILED');
+      throw new ConflictError(
+        `You can have at most ${MAX_ACTIVE_INVITES} active invite links. Revoke one to create another.`,
+        'MAX_ACTIVE_INVITES_REACHED'
+      );
     }
     return invite;
   }
@@ -142,7 +138,7 @@ export class PartnerService {
       this.partnerRepo.listPartnersForUser(userId),
       this.partnerRepo.listActiveInvitesForUser(userId, nowIso),
     ]);
-    return { partners, activeInvites };
+    return { partners, activeInvites, maxActiveInvites: MAX_ACTIVE_INVITES };
   }
 
   async removePartner(

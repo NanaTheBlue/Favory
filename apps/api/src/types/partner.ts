@@ -47,6 +47,7 @@ export interface InvitePreview {
 export interface PartnersOverview {
   partners: Partner[];
   activeInvites: PartnerInvite[];
+  maxActiveInvites: number;
 }
 
 function maskEmail(email: string): string {

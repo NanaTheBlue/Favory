@@ -1,9 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
+  Modal,
   Platform,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -11,13 +13,18 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaProvider,
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { AuthView } from './components/AuthView';
 import { DisplayNameOnboarding } from './components/DisplayNameOnboarding';
 import { FavorComposer } from './components/FavorComposer';
-import { HeaderBar } from './components/HeaderBar';
+import { type AppSection, AppSidebar, MobileTopBar } from './components/HeaderBar';
 import { InviteAlert } from './components/InviteAlert';
-import { ErrorBanner, PixelButton } from './components/Panel';
+import { LiveStatusOverlay } from './components/LiveStatusOverlay';
+import { ErrorBanner, NoticeBanner } from './components/Panel';
 import { PartnersView } from './components/PartnersView';
 import { QuestBoard } from './components/QuestBoard';
 import { useAuth } from './hooks/useAuth';
@@ -27,19 +34,21 @@ import { useInviteLink } from './hooks/useInviteLink';
 import { usePartners } from './hooks/usePartners';
 import { usePushNotifications } from './hooks/usePushNotifications';
 import { API_BASE_URL, IS_WEB, isApiUrlConfigured } from './services/api';
-import { PIXEL_FONT, usePalette } from './theme/palette';
+import { MONO_FONT, useTheme } from './theme/palette';
 
-type MobileTab = 'quests' | 'new' | 'partners';
-
-function FavoryUniversalApp() {
-  const palette = usePalette();
+function PartnerQuestApp() {
+  const { palette, accentKey, setAccentKey } = useTheme();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isDesktop = width >= 900;
-  const isWideGrid = width >= 1180;
+  const isWideGrid = width >= 1080;
 
-  const [activeTab, setActiveTab] = useState<MobileTab>('quests');
+  const [activeSection, setActiveSection] = useState<AppSection>('quests');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [preferredPartnerId, setPreferredPartnerId] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
   const [editingDisplayName, setEditingDisplayName] = useState(false);
 
   const auth = useAuth();
@@ -50,6 +59,29 @@ function FavoryUniversalApp() {
 
   const partnersState = usePartners(workspaceReady);
   const favorsState = useFavors(workspaceReady);
+
+  useEffect(() => {
+    if (!workspaceReady) {
+      setLastSyncedAt(null);
+      return;
+    }
+    if (!favorsState.loading && !partnersState.loading) {
+      setLastSyncedAt(Date.now());
+    }
+  }, [workspaceReady, favorsState.loading, partnersState.loading]);
+
+  async function runSilentSync() {
+    setSyncing(true);
+    try {
+      await Promise.all([
+        partnersState.reloadPartners({ silent: true }),
+        favorsState.reloadFavors({ silent: true }),
+      ]);
+      setLastSyncedAt(Date.now());
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   useForegroundSync(
     workspaceReady,
@@ -65,10 +97,7 @@ function FavoryUniversalApp() {
       ) {
         return;
       }
-      await Promise.all([
-        partnersState.reloadPartners({ silent: true }),
-        favorsState.reloadFavors({ silent: true }),
-      ]);
+      await runSilentSync();
     },
     { intervalMs: 25_000 }
   );
@@ -76,17 +105,15 @@ function FavoryUniversalApp() {
   const push = usePushNotifications({
     enabled: workspaceReady,
     onSyncNeeded: () => {
-      void Promise.all([
-        partnersState.reloadPartners({ silent: true }),
-        favorsState.reloadFavors({ silent: true }),
-      ]);
+      void runSilentSync();
     },
     onOpenSection: (section) => {
-      if (!isDesktop) setActiveTab(section);
+      setActiveSection(section);
     },
   });
 
   async function handleLogout() {
+    setDrawerOpen(false);
     setEditingDisplayName(false);
     await push.unregisterCurrentToken();
     await auth.logout();
@@ -105,15 +132,18 @@ function FavoryUniversalApp() {
   }
 
   async function handleRefresh() {
-    if (!auth.user) return;
+    if (!workspaceReady) return;
     setRefreshing(true);
+    setSyncing(true);
     try {
       await Promise.all([
         partnersState.reloadPartners(),
         favorsState.reloadFavors(),
       ]);
+      setLastSyncedAt(Date.now());
     } finally {
       setRefreshing(false);
+      setSyncing(false);
     }
   }
 
@@ -122,13 +152,13 @@ function FavoryUniversalApp() {
     if (linkedPartner) {
       partnersState.mergeAcceptedPartner(linkedPartner);
       setPreferredPartnerId(linkedPartner.id);
-      setActiveTab('quests');
+      setActiveSection('quests');
     }
   }
 
   function handleSelectPartnerForFavor(partnerId: string) {
     setPreferredPartnerId(partnerId);
-    if (!isDesktop) setActiveTab('new');
+    setActiveSection('new');
   }
 
   async function handleRemovePartner(partnerId: string): Promise<boolean> {
@@ -148,8 +178,13 @@ function FavoryUniversalApp() {
     payload: Parameters<typeof favorsState.addFavor>[0]
   ): Promise<boolean> {
     const ok = await favorsState.addFavor(payload);
-    if (ok && !isDesktop) setActiveTab('quests');
+    if (ok) setActiveSection('quests');
     return ok;
+  }
+
+  function openEditDisplayName() {
+    auth.clearError();
+    setEditingDisplayName(true);
   }
 
   const activeError = auth.error ?? partnersState.error ?? favorsState.error;
@@ -159,235 +194,271 @@ function FavoryUniversalApp() {
     favorsState.clearError();
   }
 
-  const composerEl = (
-    <FavorComposer
-      partners={partnersState.partners}
-      preferredPartnerId={preferredPartnerId}
-      submitting={favorsState.submitting}
-      palette={palette}
-      onCreateFavor={handleCreateFavor}
-      onOpenPartnersTab={() => setActiveTab('partners')}
-    />
+  const centeredStep =
+    (!auth.user && !auth.initializing) || showProfileStep;
+
+  const mainScroll = (
+    <KeyboardAvoidingView
+      style={[styles.flexOne, { backgroundColor: palette.backdrop }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          isDesktop && styles.scrollContentDesktop,
+          !isDesktop &&
+            workspaceReady &&
+            !showProfileStep && { paddingBottom: Math.max(24, insets.bottom + 16) },
+          centeredStep && styles.scrollContentCentered,
+        ]}
+        keyboardShouldPersistTaps="handled"
+        bounces={workspaceReady && !showProfileStep}
+        overScrollMode={workspaceReady && !showProfileStep ? 'auto' : 'never'}
+        showsVerticalScrollIndicator={workspaceReady && !showProfileStep}
+        refreshControl={
+          IS_WEB || !workspaceReady || showProfileStep ? undefined : (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void handleRefresh()}
+              tintColor={palette.accent}
+            />
+          )
+        }
+      >
+        <View
+          role="main"
+          style={[
+            styles.innerContainer,
+            centeredStep && styles.innerContainerCentered,
+          ]}
+        >
+          {!isApiUrlConfigured && !IS_WEB && (
+            <NoticeBanner
+              tag="DEV"
+              tone="amber"
+              palette={palette}
+              message={`Set EXPO_PUBLIC_API_URL in apps/app/.env for a physical phone (using ${API_BASE_URL}).`}
+            />
+          )}
+
+          {auth.initializing ? (
+            <View
+              style={[
+                styles.loadingCard,
+                { backgroundColor: palette.surface, borderColor: palette.border },
+              ]}
+            >
+              <ActivityIndicator color={palette.accent} />
+              <Text style={[styles.loadingText, { color: palette.textMuted }]}>
+                LOADING SESSION...
+              </Text>
+            </View>
+          ) : !auth.user ? (
+            <AuthView
+              submitting={auth.submitting}
+              error={auth.error}
+              invitePreview={invite.preview}
+              palette={palette}
+              onClearError={auth.clearError}
+              onLogin={auth.login}
+              onRegister={auth.register}
+            />
+          ) : showProfileStep ? (
+            <DisplayNameOnboarding
+              key={needsOnboarding ? 'onboarding' : 'edit'}
+              mode={needsOnboarding ? 'onboarding' : 'edit'}
+              initialName={auth.user.displayName}
+              suggestedName={auth.user.displayName}
+              invitePreview={invite.preview}
+              submitting={auth.submitting}
+              error={auth.error}
+              palette={palette}
+              onClearError={auth.clearError}
+              onSave={handleSaveDisplayName}
+              onCancel={
+                needsOnboarding
+                  ? undefined
+                  : () => {
+                      auth.clearError();
+                      setEditingDisplayName(false);
+                    }
+              }
+            />
+          ) : (
+            <View style={styles.mainStack}>
+              {invite.inviteCode && (
+                <InviteAlert
+                  currentUserId={auth.user.id}
+                  preview={invite.preview}
+                  loading={invite.loadingPreview}
+                  accepting={invite.accepting}
+                  error={invite.inviteError}
+                  palette={palette}
+                  onAccept={() => void handleAcceptInvite()}
+                  onDismiss={invite.dismissInvite}
+                />
+              )}
+
+              {activeError && (
+                <ErrorBanner
+                  message={activeError}
+                  palette={palette}
+                  onDismiss={dismissActiveError}
+                />
+              )}
+
+              {activeSection === 'quests' && (
+                <QuestBoard
+                  favors={favorsState.favors}
+                  partners={partnersState.partners}
+                  currentUserId={auth.user.id}
+                  filterPartnerId={favorsState.filterPartnerId}
+                  loading={favorsState.loading}
+                  refreshing={refreshing}
+                  pendingFavorId={favorsState.pendingFavorId}
+                  isDesktop={isDesktop}
+                  isWideGrid={isWideGrid}
+                  palette={palette}
+                  onSelectFilterPartner={favorsState.setFilterPartnerId}
+                  onUpdateStatus={favorsState.changeFavorStatus}
+                  onRefresh={() => void handleRefresh()}
+                  onOpenNewQuest={() => setActiveSection('new')}
+                  onOpenPartners={() => setActiveSection('partners')}
+                />
+              )}
+
+              {activeSection === 'new' && (
+                <FavorComposer
+                  partners={partnersState.partners}
+                  preferredPartnerId={preferredPartnerId}
+                  submitting={favorsState.submitting}
+                  palette={palette}
+                  onCreateFavor={handleCreateFavor}
+                  onOpenPartnersTab={() => setActiveSection('partners')}
+                />
+              )}
+
+              {activeSection === 'partners' && (
+                <PartnersView
+                  partners={partnersState.partners}
+                  activeInvites={partnersState.activeInvites}
+                  maxActiveInvites={partnersState.maxActiveInvites}
+                  loading={partnersState.loading}
+                  creatingInvite={partnersState.creatingInvite}
+                  revokingInviteId={partnersState.revokingInviteId}
+                  removingPartnerId={partnersState.removingPartnerId}
+                  palette={palette}
+                  onCreateInvite={partnersState.generateInvite}
+                  onRevokeInvite={partnersState.revokeInvite}
+                  onSelectPartnerForFavor={handleSelectPartnerForFavor}
+                  onRemovePartner={handleRemovePartner}
+                  onSubmitInviteCode={invite.inspectInviteInput}
+                />
+              )}
+            </View>
+          )}
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
-
-  const partnersEl = (
-    <PartnersView
-      partners={partnersState.partners}
-      activeInvites={partnersState.activeInvites}
-      loading={partnersState.loading}
-      creatingInvite={partnersState.creatingInvite}
-      revokingInviteId={partnersState.revokingInviteId}
-      removingPartnerId={partnersState.removingPartnerId}
-      palette={palette}
-      onCreateInvite={partnersState.generateInvite}
-      onRevokeInvite={partnersState.revokeInvite}
-      onSelectPartnerForFavor={handleSelectPartnerForFavor}
-      onRemovePartner={handleRemovePartner}
-      onSubmitInviteCode={invite.inspectInviteInput}
-    />
-  );
-
-  const boardEl = auth.user ? (
-    <QuestBoard
-      favors={favorsState.favors}
-      partners={partnersState.partners}
-      currentUserId={auth.user.id}
-      filterPartnerId={favorsState.filterPartnerId}
-      loading={favorsState.loading}
-      refreshing={refreshing}
-      pendingFavorId={favorsState.pendingFavorId}
-      isDesktop={isDesktop}
-      isWideGrid={isWideGrid}
-      palette={palette}
-      onSelectFilterPartner={favorsState.setFilterPartnerId}
-      onUpdateStatus={favorsState.changeFavorStatus}
-      onRefresh={() => void handleRefresh()}
-    />
-  ) : null;
-
-  const mobileTabs: Array<{ key: MobileTab; label: string; activeBg: string }> = [
-    { key: 'quests', label: '★ QUESTS', activeBg: palette.butter },
-    { key: 'new', label: '+ NEW', activeBg: palette.rose },
-    {
-      key: 'partners',
-      label: `♥ PARTNERS (${partnersState.partners.length})`,
-      activeBg: palette.lavender,
-    },
-  ];
 
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
-      style={[styles.flexOne, { backgroundColor: palette.bezelBg }]}
+      style={[styles.flexOne, { backgroundColor: palette.rail }]}
     >
       <StatusBar style="light" />
-      <HeaderBar
-        user={auth.user}
-        palette={palette}
-        onEditDisplayName={
-          workspaceReady
-            ? () => {
-                auth.clearError();
-                setEditingDisplayName(true);
-              }
-            : undefined
-        }
-        onLogout={() => void handleLogout()}
-      />
 
-      <KeyboardAvoidingView
-        style={[styles.flexOne, { backgroundColor: palette.bg }]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={[
-            styles.scrollContent,
-            isDesktop && styles.scrollContentDesktop,
-            ((!auth.user && !auth.initializing && !isDesktop) || showProfileStep) &&
-              styles.scrollContentAuthMobile,
-          ]}
-          keyboardShouldPersistTaps="handled"
-          bounces={workspaceReady && !showProfileStep}
-          overScrollMode={workspaceReady && !showProfileStep ? 'auto' : 'never'}
-          showsVerticalScrollIndicator={workspaceReady && !showProfileStep}
-          refreshControl={
-            IS_WEB || !workspaceReady || showProfileStep ? undefined : (
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={() => void handleRefresh()}
-                tintColor={palette.rose}
-              />
-            )
-          }
-        >
-          <View role="main" style={styles.innerContainer}>
-            {!isApiUrlConfigured && !IS_WEB && (
-              <View
-                style={[
-                  styles.configNotice,
-                  { backgroundColor: palette.butterSoft, borderColor: palette.butterDeep },
-                ]}
-              >
-                <Text style={[styles.configNoticeText, { color: palette.butterDeep }]}>
-                  Set EXPO_PUBLIC_API_URL in apps/app/.env to connect a physical
-                  phone (currently using {API_BASE_URL}).
-                </Text>
-              </View>
-            )}
+      {isDesktop ? (
+        <View style={styles.desktopShell}>
+          <AppSidebar
+            user={auth.user}
+            activeSection={activeSection}
+            questCount={favorsState.favors.length}
+            partnerCount={partnersState.partners.length}
+            accentKey={accentKey}
+            palette={palette}
+            onSelectSection={(next) => {
+              setEditingDisplayName(false);
+              setActiveSection(next);
+            }}
+            onSelectAccent={setAccentKey}
+            onEditDisplayName={workspaceReady ? openEditDisplayName : undefined}
+            onLogout={() => void handleLogout()}
+          />
+          <View style={styles.flexOne}>{mainScroll}</View>
+        </View>
+      ) : (
+        <View style={styles.flexOne}>
+          <MobileTopBar
+            user={auth.user}
+            palette={palette}
+            onOpenDrawer={workspaceReady ? () => setDrawerOpen(true) : undefined}
+            onGoHome={
+              workspaceReady
+                ? () => {
+                    setEditingDisplayName(false);
+                    setActiveSection('quests');
+                  }
+                : undefined
+            }
+            onEditDisplayName={workspaceReady ? openEditDisplayName : undefined}
+            onLogout={() => void handleLogout()}
+          />
+          {mainScroll}
 
-            {auth.initializing ? (
-              <View
-                style={[
-                  styles.loadingCard,
-                  { backgroundColor: palette.bezelBg, borderColor: palette.border },
-                ]}
-              >
-                <ActivityIndicator color={palette.butter} />
-                <Text style={[styles.loadingText, { color: palette.bezelText }]}>
-                  LOADING SAVE DATA...
-                </Text>
-              </View>
-            ) : !auth.user ? (
-              <AuthView
-                submitting={auth.submitting}
-                error={auth.error}
-                invitePreview={invite.preview}
-                palette={palette}
-                onClearError={auth.clearError}
-                onLogin={auth.login}
-                onRegister={auth.register}
-              />
-            ) : showProfileStep ? (
-              <DisplayNameOnboarding
-                key={needsOnboarding ? 'onboarding' : 'edit'}
-                mode={needsOnboarding ? 'onboarding' : 'edit'}
-                initialName={auth.user.displayName}
-                suggestedName={auth.user.displayName}
-                invitePreview={invite.preview}
-                submitting={auth.submitting}
-                error={auth.error}
-                palette={palette}
-                onClearError={auth.clearError}
-                onSave={handleSaveDisplayName}
-                onCancel={
-                  needsOnboarding
-                    ? undefined
-                    : () => {
-                        auth.clearError();
-                        setEditingDisplayName(false);
-                      }
-                }
-              />
-            ) : (
-              <View style={styles.mainStack}>
-                {invite.inviteCode && (
-                  <InviteAlert
-                    currentUserId={auth.user.id}
-                    preview={invite.preview}
-                    loading={invite.loadingPreview}
-                    accepting={invite.accepting}
-                    error={invite.inviteError}
-                    palette={palette}
-                    onAccept={() => void handleAcceptInvite()}
-                    onDismiss={invite.dismissInvite}
-                  />
-                )}
-
-                {activeError && (
-                  <ErrorBanner
-                    message={activeError}
-                    palette={palette}
-                    onDismiss={dismissActiveError}
-                  />
-                )}
-
-                {isDesktop ? (
-                  <View style={styles.desktopSplit}>
-                    <View style={styles.desktopLeftPane}>
-                      {composerEl}
-                      {partnersEl}
-                    </View>
-                    <View style={styles.desktopRightPane}>{boardEl}</View>
-                  </View>
-                ) : (
-                  <>
-                    {activeTab === 'quests' && boardEl}
-                    {activeTab === 'new' && composerEl}
-                    {activeTab === 'partners' && partnersEl}
-                  </>
-                )}
-              </View>
-            )}
-          </View>
-        </ScrollView>
-
-        {workspaceReady && !showProfileStep && !isDesktop && (
-          <SafeAreaView
-            edges={['bottom']}
-            style={{ backgroundColor: palette.bezelBg, borderTopWidth: 2, borderTopColor: palette.border }}
+          <Modal
+            visible={drawerOpen}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setDrawerOpen(false)}
           >
-            <View role="tablist" aria-label="Main navigation" style={styles.tabBar}>
-              {mobileTabs.map((tab) => {
-                const active = activeTab === tab.key;
-                return (
-                  <PixelButton
-                    key={tab.key}
-                    role="tab"
-                    selected={active}
-                    size="sm"
-                    label={tab.label}
-                    bg={active ? tab.activeBg : palette.bezelChip}
-                    fg={active ? palette.accentContrast : palette.bezelText}
-                    border={palette.border}
-                    style={styles.tabBtn}
-                    onPress={() => setActiveTab(tab.key)}
-                  />
-                );
-              })}
+            <View style={styles.drawerOverlay}>
+              <SafeAreaView
+                edges={['top', 'bottom', 'left']}
+                style={{ backgroundColor: palette.rail, height: '100%' }}
+              >
+                <AppSidebar
+                  isDrawer
+                  user={auth.user}
+                  activeSection={activeSection}
+                  questCount={favorsState.favors.length}
+                  partnerCount={partnersState.partners.length}
+                  accentKey={accentKey}
+                  palette={palette}
+                  onSelectSection={(next) => {
+                    setEditingDisplayName(false);
+                    setActiveSection(next);
+                  }}
+                  onSelectAccent={setAccentKey}
+                  onEditDisplayName={workspaceReady ? openEditDisplayName : undefined}
+                  onLogout={() => void handleLogout()}
+                  onCloseDrawer={() => setDrawerOpen(false)}
+                />
+              </SafeAreaView>
+              <Pressable
+                aria-label="Close navigation drawer"
+                style={[styles.drawerScrim, { backgroundColor: palette.scrim }]}
+                onPress={() => setDrawerOpen(false)}
+              />
             </View>
-          </SafeAreaView>
-        )}
-      </KeyboardAvoidingView>
+          </Modal>
+        </View>
+      )}
+      {workspaceReady && !showProfileStep && isDesktop && (
+        <LiveStatusOverlay
+          partners={partnersState.partners}
+          favors={favorsState.favors}
+          lastSyncedAt={lastSyncedAt}
+          syncing={syncing || refreshing}
+          palette={palette}
+          onSyncNow={() => void runSilentSync()}
+          onSelectPartner={(partnerId) => {
+            favorsState.setFilterPartnerId(partnerId);
+            setActiveSection('quests');
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -395,30 +466,64 @@ function FavoryUniversalApp() {
 export function App() {
   return (
     <SafeAreaProvider>
-      <FavoryUniversalApp />
+      <PartnerQuestApp />
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
   flexOne: { flex: 1 },
-  scrollContent: { padding: 14, paddingBottom: 32 },
-  scrollContentAuthMobile: {
+  desktopShell: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  scrollContent: {
+    padding: 14,
+    paddingBottom: 28,
+  },
+  scrollContentDesktop: {
+    paddingHorizontal: 28,
+    paddingVertical: 24,
+    paddingBottom: 48,
+  },
+  scrollContentCentered: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingTop: 12,
+    paddingTop: 14,
     paddingBottom: 24,
   },
-  scrollContentDesktop: { paddingHorizontal: 24, paddingVertical: 20, paddingBottom: 48 },
-  innerContainer: { width: '100%', maxWidth: 1240, alignSelf: 'center', gap: 14 },
-  desktopSplit: { flexDirection: 'row', alignItems: 'flex-start', gap: 22 },
-  desktopLeftPane: { width: 390, flexShrink: 0, gap: 16 },
-  desktopRightPane: { flex: 1, minWidth: 0 },
-  configNotice: { borderWidth: 2, padding: 10 },
-  configNoticeText: { fontSize: 12, fontWeight: '700', lineHeight: 17 },
-  loadingCard: { borderWidth: 2, padding: 28, alignItems: 'center', gap: 12 },
-  loadingText: { fontFamily: PIXEL_FONT, fontSize: 12, fontWeight: '800' },
-  mainStack: { gap: 14 },
-  tabBar: { flexDirection: 'row', gap: 8, paddingHorizontal: 10, paddingVertical: 9 },
-  tabBtn: { flex: 1, minHeight: 42 },
+  innerContainer: {
+    width: '100%',
+    maxWidth: 960,
+    alignSelf: 'center',
+    gap: 14,
+  },
+  innerContainerCentered: {
+    maxWidth: 440,
+  },
+  loadingCard: {
+    borderWidth: 1,
+    padding: 28,
+    alignItems: 'center',
+    gap: 12,
+    maxWidth: 340,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  loadingText: {
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  mainStack: {
+    gap: 14,
+  },
+  drawerOverlay: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  drawerScrim: {
+    flex: 1,
+  },
 });

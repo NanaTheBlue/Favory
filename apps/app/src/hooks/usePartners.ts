@@ -9,6 +9,8 @@ import {
   WEB_APP_URL,
 } from '../services/api';
 
+const DEFAULT_MAX_ACTIVE_INVITES = 3;
+
 export function buildInviteUrl(code: string): string {
   const base =
     IS_WEB && typeof window !== 'undefined' ? window.location.origin : WEB_APP_URL;
@@ -18,6 +20,9 @@ export function buildInviteUrl(code: string): string {
 export function usePartners(enabled: boolean) {
   const [partners, setPartners] = useState<Partner[]>([]);
   const [activeInvites, setActiveInvites] = useState<PartnerInvite[]>([]);
+  const [maxActiveInvites, setMaxActiveInvites] = useState(
+    DEFAULT_MAX_ACTIVE_INVITES
+  );
   const [loading, setLoading] = useState(false);
   const [creatingInvite, setCreatingInvite] = useState(false);
   const [revokingInviteId, setRevokingInviteId] = useState<string | null>(null);
@@ -40,6 +45,9 @@ export function usePartners(enabled: boolean) {
         if (seq !== requestSeqRef.current) return;
         setPartners(overview.partners);
         setActiveInvites(overview.activeInvites);
+        if (typeof overview.maxActiveInvites === 'number') {
+          setMaxActiveInvites(overview.maxActiveInvites);
+        }
         setError(null);
       } catch (err) {
         if (!silent && seq === requestSeqRef.current) {
@@ -62,6 +70,7 @@ export function usePartners(enabled: boolean) {
       setLoading(false);
       setPartners([]);
       setActiveInvites([]);
+      setMaxActiveInvites(DEFAULT_MAX_ACTIVE_INVITES);
       return;
     }
     void reloadPartners();
@@ -133,6 +142,7 @@ export function usePartners(enabled: boolean) {
   return {
     partners,
     activeInvites,
+    maxActiveInvites,
     loading,
     creatingInvite,
     revokingInviteId,

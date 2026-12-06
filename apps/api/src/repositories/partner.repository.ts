@@ -14,6 +14,8 @@ export interface CreateInviteRecord {
   code: string;
   inviterId: string;
   expiresAt: string;
+  nowIso: string;
+  maxActiveInvites: number;
 }
 
 function canonicalPair(user1Id: string, user2Id: string): [string, string] {
@@ -27,10 +29,23 @@ export class PartnerRepository {
     const row = await this.db
       .prepare(
         `INSERT INTO partner_invites (id, code, inviter_id, expires_at)
-         VALUES (?, ?, ?, ?)
+         SELECT ?, ?, ?, ?
+         WHERE (
+           SELECT COUNT(*)
+           FROM partner_invites
+           WHERE inviter_id = ? AND accepted_by_id IS NULL AND expires_at > ?
+         ) < ?
          RETURNING id, code, inviter_id, accepted_by_id, expires_at, accepted_at, created_at`
       )
-      .bind(record.id, record.code, record.inviterId, record.expiresAt)
+      .bind(
+        record.id,
+        record.code,
+        record.inviterId,
+        record.expiresAt,
+        record.inviterId,
+        record.nowIso,
+        record.maxActiveInvites
+      )
       .first<PartnerInviteRow>();
 
     return row ? mapPartnerInviteRow(row) : null;

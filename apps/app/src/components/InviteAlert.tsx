@@ -1,7 +1,6 @@
 import type { InvitePreview } from '@favory/api';
-import { StyleSheet, Text, View } from 'react-native';
 import type { Palette } from '../theme/palette';
-import { Panel, PixelButton } from './Panel';
+import { ActionButton, NoticeBanner } from './Panel';
 
 interface InviteAlertProps {
   currentUserId: string;
@@ -26,73 +25,71 @@ export function InviteAlert({
 }: InviteAlertProps) {
   if (loading) {
     return (
-      <Panel variant="postcard" palette={palette}>
-        <Text style={[styles.text, { color: palette.text }]}>
-          Opening airmail invite...
-        </Text>
-      </Panel>
+      <NoticeBanner
+        tag="INVITE"
+        tone="accent"
+        palette={palette}
+        message="Checking invite link..."
+      />
     );
   }
 
   if (error) {
     return (
-      <Panel variant="postcard" palette={palette}>
-        <Text style={[styles.text, { color: palette.danger }]}>{error}</Text>
-        <View style={styles.actions}>
-          <PixelButton
-            size="sm"
-            label="CLOSE"
-            bg={palette.surfaceInset}
-            fg={palette.text}
-            border={palette.border}
-            onPress={onDismiss}
-          />
-        </View>
-      </Panel>
+      <NoticeBanner
+        tag="INVITE"
+        tone="danger"
+        palette={palette}
+        message={error}
+        onDismiss={onDismiss}
+      />
     );
   }
 
   if (!preview) return null;
 
   const isOwnInvite = preview.inviterId === currentUserId;
+  const canAccept = !isOwnInvite && preview.status === 'active';
+
+  const message = isOwnInvite
+    ? 'This is your own invite link. Send it to your partner so they can pair up.'
+    : preview.status !== 'active'
+      ? `This invite from ${preview.inviterDisplayName} is already ${preview.status}.`
+      : `${preview.inviterDisplayName} sent you a partner invite.`;
 
   return (
-    <Panel variant="postcard" palette={palette}>
-      <Text style={[styles.text, { color: palette.text }]}>
-        {isOwnInvite
-          ? 'This is your own invite link — send it to your partner so they can pair up!'
-          : preview.status !== 'active'
-            ? `This invite from ${preview.inviterDisplayName} is already ${preview.status}.`
-            : `💌 ${preview.inviterDisplayName} sent you a love-letter invite!`}
-      </Text>
-
-      <View style={styles.actions}>
-        {!isOwnInvite && preview.status === 'active' && (
-          <PixelButton
-            size="sm"
-            disabled={accepting}
-            label={accepting ? 'LINKING...' : `PAIR WITH ${preview.inviterDisplayName} ♥`}
-            bg={palette.mint}
-            fg={palette.accentContrast}
-            border={palette.border}
-            onPress={onAccept}
-          />
-        )}
-        <PixelButton
-          size="sm"
-          disabled={accepting}
-          label="DISMISS"
-          bg={palette.surfaceInset}
-          fg={palette.text}
-          border={palette.border}
-          onPress={onDismiss}
-        />
-      </View>
-    </Panel>
+    <NoticeBanner
+      tag="INVITE"
+      tone={canAccept ? 'accent' : 'amber'}
+      palette={palette}
+      message={message}
+      onDismiss={onDismiss}
+      actions={
+        canAccept ? (
+          <>
+            <ActionButton
+              size="sm"
+              variant="primary"
+              disabled={accepting}
+              label={
+                accepting
+                  ? 'PAIRING...'
+                  : `PAIR WITH ${preview.inviterDisplayName.toUpperCase()}`
+              }
+              palette={palette}
+              onPress={onAccept}
+            />
+            <ActionButton
+              size="sm"
+              variant="secondary"
+              disabled={accepting}
+              label="DISMISS"
+              palette={palette}
+              onPress={onDismiss}
+            />
+          </>
+        ) : undefined
+      }
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  text: { fontSize: 14, fontWeight: '700', lineHeight: 20 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-});

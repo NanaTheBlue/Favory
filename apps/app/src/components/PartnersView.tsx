@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { buildInviteUrl } from '../hooks/usePartners';
 import { IS_WEB } from '../services/api';
-import { PIXEL_FONT, type Palette } from '../theme/palette';
-import { Panel, PixelButton } from './Panel';
+import { MONO_FONT, type Palette } from '../theme/palette';
+import { ActionButton, Panel } from './Panel';
 
 interface PartnersViewProps {
   partners: Partner[];
   activeInvites: PartnerInvite[];
+  maxActiveInvites: number;
   loading: boolean;
   creatingInvite: boolean;
   revokingInviteId: string | null;
@@ -22,17 +23,10 @@ interface PartnersViewProps {
   onSubmitInviteCode: (rawInput: string) => boolean;
 }
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'P2';
-  return parts.length === 1
-    ? parts[0]!.slice(0, 2).toUpperCase()
-    : `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
-}
-
 export function PartnersView({
   partners,
   activeInvites,
+  maxActiveInvites,
   loading,
   creatingInvite,
   revokingInviteId,
@@ -48,15 +42,10 @@ export function PartnersView({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [pasteInput, setPasteInput] = useState('');
 
+  const atInviteLimit = activeInvites.length >= maxActiveInvites;
   const canNativeShare =
     !IS_WEB ||
     (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
-
-  const avatarThemes = [
-    { bg: palette.skySoft, fg: palette.skyDeep },
-    { bg: palette.peachSoft, fg: palette.peachDeep },
-    { bg: palette.mintSoft, fg: palette.mintDeep },
-  ];
 
   async function handleCopy(invite: PartnerInvite) {
     await Clipboard.setStringAsync(buildInviteUrl(invite.code));
@@ -70,9 +59,9 @@ export function PartnersView({
     const url = buildInviteUrl(invite.code);
     try {
       if (IS_WEB && typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ title: 'Pair with me on PartnerQuest 💖', url });
+        await navigator.share({ title: 'Pair with me on PartnerQuest', url });
       } else {
-        await Share.share({ message: `Pair with me on PartnerQuest 💖 ${url}`, url });
+        await Share.share({ message: `Pair with me on PartnerQuest: ${url}`, url });
       }
     } catch {
       // User dismissed share sheet
@@ -88,57 +77,50 @@ export function PartnersView({
   return (
     <View style={styles.stack}>
       <Panel
-        title="PARTNERS"
-        subtitle="Linked co-op roster"
-        badge={String(partners.length)}
-        variant="roster"
+        title="LINKED PARTNERS"
+        meta={`${partners.length} SYNCED`}
+        dotColor={palette.green}
+        noPadding={partners.length > 0 && !loading}
         palette={palette}
       >
         {loading ? (
           <Text style={[styles.muted, { color: palette.textMuted }]}>
-            Loading linked partners...
+            loading partners...
           </Text>
         ) : partners.length === 0 ? (
           <Text style={[styles.muted, { color: palette.textMuted }]}>
-            No linked partners yet — create an airmail invite below or paste one
-            from your partner!
+            No linked partners yet. Generate an invite link below or paste one from
+            your partner.
           </Text>
         ) : (
-          <View style={styles.list}>
+          <View>
             {partners.map((partner, idx) => {
-              const avatarTheme = avatarThemes[idx % avatarThemes.length]!;
               const isConfirming = confirmingId === partner.id;
               const isRemoving = removingPartnerId === partner.id;
               const anyRemoving = removingPartnerId !== null;
+              const isLast = idx === partners.length - 1;
 
               return (
                 <View
                   key={partner.partnershipId}
                   style={[
                     styles.partnerRow,
-                    {
-                      backgroundColor: palette.surfaceInset,
-                      borderColor: palette.border,
+                    !isLast && {
+                      borderBottomWidth: 1,
+                      borderBottomColor: palette.borderSubtle,
                     },
                   ]}
                 >
                   <View style={styles.person}>
-                    <View
-                      style={[
-                        styles.avatar,
-                        { backgroundColor: avatarTheme.bg, borderColor: palette.border },
-                      ]}
-                    >
-                      <Text style={[styles.avatarText, { color: avatarTheme.fg }]}>
-                        {getInitials(partner.displayName)}
-                      </Text>
-                    </View>
+                    <Text style={[styles.checkGlyph, { color: palette.green }]}>
+                      ✓
+                    </Text>
                     <View style={styles.identity}>
                       <Text style={[styles.name, { color: palette.text }]}>
-                        {partner.displayName}
+                        {partner.displayName.toUpperCase()}
                       </Text>
                       <Text style={[styles.meta, { color: palette.textMuted }]}>
-                        {partner.email} · Paired{' '}
+                        {partner.email} · PAIRED{' '}
                         {new Date(partner.pairedAt).toLocaleDateString()}
                       </Text>
                     </View>
@@ -147,46 +129,42 @@ export function PartnersView({
                   <View style={styles.rowBtns}>
                     {isConfirming ? (
                       <>
-                        <PixelButton
-                          size="sm"
+                        <ActionButton
+                          size="xs"
+                          variant="danger"
                           disabled={anyRemoving}
                           accessibilityLabel={`Confirm removing ${partner.displayName}`}
                           label={isRemoving ? 'REMOVING...' : 'CONFIRM'}
-                          bg={palette.dangerBg}
-                          fg={palette.danger}
-                          border={palette.danger}
+                          palette={palette}
                           onPress={() => void handleConfirmRemove(partner.id)}
                         />
-                        <PixelButton
-                          size="sm"
+                        <ActionButton
+                          size="xs"
+                          variant="secondary"
                           disabled={anyRemoving}
                           label="KEEP"
-                          bg={palette.surface}
-                          fg={palette.text}
-                          border={palette.border}
+                          palette={palette}
                           onPress={() => setConfirmingId(null)}
                         />
                       </>
                     ) : (
                       <>
-                        <PixelButton
-                          size="sm"
+                        <ActionButton
+                          size="xs"
+                          variant="accentOutline"
                           disabled={anyRemoving}
-                          accessibilityLabel={`Send favor to ${partner.displayName}`}
-                          label="+ FAVOR"
-                          bg={palette.butter}
-                          fg={palette.accentContrast}
-                          border={palette.border}
+                          accessibilityLabel={`Send quest to ${partner.displayName}`}
+                          label="+ QUEST"
+                          palette={palette}
                           onPress={() => onSelectPartnerForFavor(partner.id)}
                         />
-                        <PixelButton
-                          size="sm"
+                        <ActionButton
+                          size="xs"
+                          variant="danger"
                           disabled={anyRemoving}
                           accessibilityLabel={`Remove ${partner.displayName}`}
-                          label="REMOVE"
-                          bg={palette.surface}
-                          fg={palette.danger}
-                          border={palette.border}
+                          label="UNPAIR"
+                          palette={palette}
                           onPress={() => setConfirmingId(partner.id)}
                         />
                       </>
@@ -200,24 +178,32 @@ export function PartnersView({
       </Panel>
 
       <Panel
-        title="AIRMAIL INVITE"
-        subtitle="Single-use 7-day link"
-        variant="postcard"
+        title="INVITE LINKS"
+        meta={`${activeInvites.length}/${maxActiveInvites} ACTIVE · 7D TTL`}
         palette={palette}
       >
-        <View style={styles.stack}>
-          <Text style={[styles.muted, { color: palette.textMuted }]}>
-            Send an invite link to your partner over Messages, WhatsApp, or any app.
-          </Text>
-
-          <PixelButton
-            disabled={creatingInvite}
-            label={creatingInvite ? 'CRAFTING LINK...' : '💌 MAKE INVITE LINK'}
-            bg={palette.rose}
-            fg={palette.accentContrast}
-            border={palette.border}
-            onPress={() => void onCreateInvite()}
-          />
+        <View style={styles.innerStack}>
+          <View style={styles.inviteIntroRow}>
+            <Text style={[styles.muted, { color: palette.textSecondary, flex: 1 }]}>
+              {atInviteLimit
+                ? `Limit reached (${activeInvites.length}/${maxActiveInvites}). Revoke an active link below to create a new one.`
+                : `Single-use invite link valid for 7 days. Up to ${maxActiveInvites} active at a time.`}
+            </Text>
+            <ActionButton
+              size="sm"
+              variant="primary"
+              disabled={creatingInvite || atInviteLimit}
+              label={
+                creatingInvite
+                  ? 'CREATING...'
+                  : atInviteLimit
+                    ? `LIMIT (${activeInvites.length}/${maxActiveInvites})`
+                    : '+ CREATE INVITE LINK'
+              }
+              palette={palette}
+              onPress={() => void onCreateInvite()}
+            />
+          </View>
 
           {activeInvites.map((invite) => (
             <View
@@ -226,7 +212,7 @@ export function PartnersView({
                 styles.inviteBox,
                 {
                   backgroundColor: palette.surfaceInset,
-                  borderColor: palette.borderSoft,
+                  borderColor: palette.border,
                 },
               ]}
             >
@@ -234,35 +220,32 @@ export function PartnersView({
                 {buildInviteUrl(invite.code)}
               </Text>
               <View style={styles.inviteFooter}>
-                <Text style={[styles.meta, { color: palette.textMuted }]}>
-                  Expires {new Date(invite.expiresAt).toLocaleDateString()}
+                <Text style={[styles.meta, { color: palette.textDim }]}>
+                  EXPIRES {new Date(invite.expiresAt).toLocaleDateString()}
                 </Text>
                 <View style={styles.rowBtns}>
-                  <PixelButton
-                    size="sm"
-                    label={copiedId === invite.id ? 'COPIED ♥' : 'COPY'}
-                    bg={palette.skySoft}
-                    fg={palette.skyDeep}
-                    border={palette.border}
+                  <ActionButton
+                    size="xs"
+                    variant={copiedId === invite.id ? 'success' : 'secondary'}
+                    label={copiedId === invite.id ? 'COPIED ✓' : 'COPY'}
+                    palette={palette}
                     onPress={() => void handleCopy(invite)}
                   />
                   {canNativeShare && (
-                    <PixelButton
-                      size="sm"
+                    <ActionButton
+                      size="xs"
+                      variant="secondary"
                       label="SHARE"
-                      bg={palette.butterSoft}
-                      fg={palette.butterDeep}
-                      border={palette.border}
+                      palette={palette}
                       onPress={() => void handleShare(invite)}
                     />
                   )}
-                  <PixelButton
-                    size="sm"
+                  <ActionButton
+                    size="xs"
+                    variant="danger"
                     disabled={revokingInviteId !== null}
                     label={revokingInviteId === invite.id ? 'REVOKING...' : 'REVOKE'}
-                    bg={palette.surface}
-                    fg={palette.danger}
-                    border={palette.border}
+                    palette={palette}
                     onPress={() => void onRevokeInvite(invite.id)}
                   />
                 </View>
@@ -270,17 +253,17 @@ export function PartnersView({
             </View>
           ))}
 
-          <View style={[styles.redeemBox, { borderTopColor: palette.borderSoft }]}>
-            <Text style={[styles.redeemLabel, { color: palette.text }]}>
-              Have an invite link or code?
+          <View style={[styles.redeemBox, { borderTopColor: palette.borderSubtle }]}>
+            <Text style={[styles.redeemLabel, { color: palette.textMuted }]}>
+              REDEEM INVITE LINK OR CODE
             </Text>
             <View style={styles.redeemRow}>
               <TextInput
                 value={pasteInput}
                 onChangeText={setPasteInput}
                 aria-label="Invite link or code"
-                placeholder="Paste URL or code..."
-                placeholderTextColor={palette.textMuted}
+                placeholder="Paste URL or invite code..."
+                placeholderTextColor={palette.textDim}
                 autoCapitalize="none"
                 autoCorrect={false}
                 enterKeyHint="go"
@@ -298,13 +281,12 @@ export function PartnersView({
                   },
                 ]}
               />
-              <PixelButton
+              <ActionButton
                 size="sm"
+                variant="success"
                 disabled={!pasteInput.trim()}
                 label="OPEN"
-                bg={palette.mint}
-                fg={palette.accentContrast}
-                border={palette.border}
+                palette={palette}
                 onPress={() => {
                   if (onSubmitInviteCode(pasteInput)) setPasteInput('');
                 }}
@@ -318,22 +300,104 @@ export function PartnersView({
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 14 },
-  list: { gap: 10 },
-  partnerRow: { borderWidth: 2, padding: 11, gap: 10 },
-  person: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  avatar: { width: 38, height: 38, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: PIXEL_FONT, fontSize: 12, fontWeight: '900' },
-  identity: { flex: 1, gap: 2 },
-  name: { fontSize: 15, fontWeight: '800' },
-  meta: { fontSize: 12, fontWeight: '600' },
-  muted: { fontSize: 13, lineHeight: 19, fontWeight: '600' },
-  rowBtns: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  inviteBox: { borderWidth: 2, borderStyle: 'dashed', padding: 10, gap: 8 },
-  urlText: { fontSize: 12, fontWeight: '700' },
-  inviteFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
-  redeemBox: { paddingTop: 12, borderTopWidth: 2, borderStyle: 'dashed', gap: 8 },
-  redeemLabel: { fontSize: 13, fontWeight: '800' },
-  redeemRow: { flexDirection: 'row', gap: 8, alignItems: 'stretch' },
-  redeemInput: { flex: 1, borderWidth: 2, paddingHorizontal: 10, paddingVertical: 8, fontSize: 14, fontWeight: '600' },
+  stack: {
+    gap: 14,
+    width: '100%',
+    maxWidth: 760,
+  },
+  innerStack: {
+    gap: 12,
+  },
+  inviteIntroRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  partnerRow: {
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  person: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+    minWidth: 180,
+  },
+  checkGlyph: {
+    fontFamily: MONO_FONT,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  identity: {
+    flex: 1,
+    gap: 2,
+  },
+  name: {
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+  },
+  meta: {
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '500',
+  },
+  muted: {
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  rowBtns: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  inviteBox: {
+    borderWidth: 1,
+    padding: 11,
+    gap: 9,
+  },
+  urlText: {
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  inviteFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  redeemBox: {
+    paddingTop: 12,
+    borderTopWidth: 1,
+    gap: 7,
+  },
+  redeemLabel: {
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+  },
+  redeemRow: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'stretch',
+  },
+  redeemInput: {
+    flex: 1,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    fontSize: 13,
+  },
 });

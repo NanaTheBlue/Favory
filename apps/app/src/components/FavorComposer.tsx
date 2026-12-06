@@ -2,12 +2,8 @@ import type { FavorCategory, FavorRole, Partner } from '@favory/api';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CreateFavorPayload } from '../services/api';
-import {
-  getCategoryColors,
-  PIXEL_FONT,
-  type Palette,
-} from '../theme/palette';
-import { FieldInput, FormContainer, Panel, PixelButton } from './Panel';
+import { getCategoryLabel, MONO_FONT, type Palette } from '../theme/palette';
+import { ActionButton, FieldInput, FormContainer, Panel } from './Panel';
 
 const CATEGORIES: readonly FavorCategory[] = [
   'general',
@@ -43,27 +39,27 @@ export function FavorComposer({
 
   if (partners.length === 0) {
     return (
-      <Panel
-        title="NEW QUEST"
-        subtitle="Link up with a partner first"
-        variant="composer"
-        tone="rose"
-        palette={palette}
-      >
-        <View style={styles.emptyBox}>
-          <Text style={[styles.emptyCopy, { color: palette.textMuted }]}>
-            Pair up with your partner via an airmail invite link to start
-            trading quests!
-          </Text>
-          <PixelButton
-            label="💌 GO TO PARTNERS"
-            bg={palette.lavender}
-            fg={palette.accentContrast}
-            border={palette.border}
-            onPress={onOpenPartnersTab}
-          />
-        </View>
-      </Panel>
+      <View style={styles.wrap}>
+        <Panel
+          title="NEW QUEST"
+          meta="NO PARTNER"
+          tone="amber"
+          dotColor={palette.amber}
+          palette={palette}
+        >
+          <View style={styles.emptyBox}>
+            <Text style={[styles.emptyCopy, { color: palette.textSecondary }]}>
+              Pair up with a partner using an invite link before posting a quest.
+            </Text>
+            <ActionButton
+              variant="primary"
+              label="OPEN PARTNERS →"
+              palette={palette}
+              onPress={onOpenPartnersTab}
+            />
+          </View>
+        </Panel>
+      </View>
     );
   }
 
@@ -93,186 +89,211 @@ export function FavorComposer({
   }
 
   return (
-    <Panel
-      title="NEW QUEST"
-      subtitle={
-        role === 'offer' ? 'Offer a sweet quest' : 'Send your partner a quest'
-      }
-      variant="composer"
-      tone={role === 'offer' ? 'mint' : 'rose'}
-      palette={palette}
-    >
-      <FormContainer onSubmit={() => void handleSubmit()} gap={13}>
-        <View
-          role="group"
-          aria-label="Favor direction"
-          style={[
-            styles.roleSwitch,
-            { backgroundColor: palette.surfaceInset, borderColor: palette.border },
-          ]}
-        >
-          {(['request', 'offer'] as const).map((item) => {
-            const active = role === item;
-            return (
-              <Pressable
-                key={item}
-                role="button"
-                aria-pressed={active}
-                onPress={() => setRole(item)}
-                style={[
-                  styles.roleBtn,
-                  active && {
-                    backgroundColor: item === 'offer' ? palette.mint : palette.rose,
-                    borderColor: palette.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.roleText,
-                    { color: active ? palette.accentContrast : palette.textMuted },
-                  ]}
-                >
-                  {item === 'request' ? 'ASK PARTNER' : 'OFFER QUEST'}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+    <View style={styles.wrap}>
+      <Panel
+        title="NEW QUEST"
+        meta={role === 'offer' ? 'OFFER' : 'REQUEST'}
+        dotColor={role === 'offer' ? palette.green : palette.accent}
+        palette={palette}
+      >
+        <FormContainer onSubmit={() => void handleSubmit()} gap={14}>
+          <View
+            role="group"
+            aria-label="Quest direction"
+            style={styles.roleRow}
+          >
+            <ActionButton
+              size="sm"
+              variant={role === 'request' ? 'accentOutline' : 'secondary'}
+              selected={role === 'request'}
+              label="ASK PARTNER"
+              palette={palette}
+              style={styles.flexOne}
+              onPress={() => setRole('request')}
+            />
+            <ActionButton
+              size="sm"
+              variant={role === 'offer' ? 'success' : 'secondary'}
+              selected={role === 'offer'}
+              label="OFFER QUEST"
+              palette={palette}
+              style={styles.flexOne}
+              onPress={() => setRole('offer')}
+            />
+          </View>
 
-        <View style={styles.field}>
-          <Text style={[styles.label, { color: palette.text }]}>Partner</Text>
-          <View role="group" aria-label="Choose partner" style={styles.chips}>
-            {partners.map((partner) => {
-              const selected = partner.id === effectivePartnerId;
-              return (
-                <Pressable
-                  key={partner.id}
-                  role="button"
-                  aria-pressed={selected}
-                  onPress={() => setSelectedPartnerId(partner.id)}
-                  style={[
-                    styles.chip,
-                    {
-                      borderColor: selected ? palette.border : palette.borderSoft,
-                      backgroundColor: selected
-                        ? palette.lavenderSoft
-                        : palette.surfaceInset,
-                    },
-                  ]}
-                >
-                  <Text
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: palette.textMuted }]}>PARTNER</Text>
+            <View role="group" aria-label="Choose partner" style={styles.chips}>
+              {partners.map((partner) => {
+                const selected = partner.id === effectivePartnerId;
+                return (
+                  <Pressable
+                    key={partner.id}
+                    role="button"
+                    aria-pressed={selected}
+                    onPress={() => setSelectedPartnerId(partner.id)}
                     style={[
-                      styles.chipText,
+                      styles.chip,
                       {
-                        color: selected ? palette.lavenderDeep : palette.textMuted,
+                        borderColor: selected
+                          ? palette.accentBorder
+                          : palette.border,
+                        backgroundColor: selected
+                          ? palette.accentSoft
+                          : palette.surfaceInset,
                       },
                     ]}
                   >
-                    {partner.displayName}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: selected ? palette.accent : palette.textSecondary },
+                      ]}
+                    >
+                      {partner.displayName.toUpperCase()}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
-        </View>
 
-        <FieldInput
-          label={role === 'request' ? 'What do you need?' : 'What are you offering?'}
-          name="title"
-          required
-          palette={palette}
-          value={title}
-          onChangeText={setTitle}
-          maxLength={120}
-          enterKeyHint="next"
-          editable={!submitting}
-          placeholder={
-            role === 'request'
-              ? 'Bring home strawberry boba?'
-              : 'Cook cozy dinner tonight!'
-          }
-        />
+          <FieldInput
+            label={role === 'request' ? 'What do you need?' : 'What are you offering?'}
+            name="title"
+            required
+            palette={palette}
+            value={title}
+            onChangeText={setTitle}
+            maxLength={120}
+            enterKeyHint="next"
+            editable={!submitting}
+            placeholder={
+              role === 'request'
+                ? 'Grab iced matcha on the way home?'
+                : 'Cook dinner tonight'
+            }
+          />
 
-        <View style={styles.field}>
-          <Text style={[styles.label, { color: palette.text }]}>Category</Text>
-          <View role="group" aria-label="Favor category" style={styles.chips}>
-            {CATEGORIES.map((catKey) => {
-              const selected = category === catKey;
-              const cat = getCategoryColors(catKey, palette);
-              return (
-                <Pressable
-                  key={catKey}
-                  role="button"
-                  aria-pressed={selected}
-                  disabled={submitting}
-                  onPress={() => setCategory(catKey)}
-                  style={[
-                    styles.chip,
-                    {
-                      borderColor: selected ? palette.border : palette.borderSoft,
-                      backgroundColor: selected ? cat.bg : palette.surfaceInset,
-                    },
-                  ]}
-                >
-                  <Text
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: palette.textMuted }]}>CATEGORY</Text>
+            <View role="group" aria-label="Quest category" style={styles.chips}>
+              {CATEGORIES.map((catKey) => {
+                const selected = category === catKey;
+                return (
+                  <Pressable
+                    key={catKey}
+                    role="button"
+                    aria-pressed={selected}
+                    disabled={submitting}
+                    onPress={() => setCategory(catKey)}
                     style={[
-                      styles.chipText,
-                      { color: selected ? cat.fg : palette.textMuted },
+                      styles.chip,
+                      {
+                        borderColor: selected
+                          ? palette.greenBorder
+                          : palette.border,
+                        backgroundColor: selected
+                          ? palette.greenSoft
+                          : palette.surfaceInset,
+                      },
                     ]}
                   >
-                    {cat.emoji} {cat.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: selected ? palette.green : palette.textMuted },
+                      ]}
+                    >
+                      {getCategoryLabel(catKey)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
-        </View>
 
-        <FieldInput
-          label="Note (optional)"
-          name="description"
-          palette={palette}
-          value={description}
-          onChangeText={setDescription}
-          maxLength={1000}
-          multiline
-          numberOfLines={3}
-          editable={!submitting}
-          placeholder="Extra details or sweet notes..."
-          style={styles.textarea}
-        />
+          <FieldInput
+            label="Note (optional)"
+            name="description"
+            palette={palette}
+            value={description}
+            onChangeText={setDescription}
+            maxLength={1000}
+            multiline
+            numberOfLines={3}
+            editable={!submitting}
+            placeholder="Extra details or timing..."
+            style={styles.textarea}
+          />
 
-        <PixelButton
-          submit
-          disabled={submitting || !title.trim()}
-          label={
-            submitting
-              ? 'POSTING QUEST...'
-              : role === 'request'
-                ? 'SEND QUEST ♥'
-                : 'OFFER QUEST ♥'
-          }
-          bg={role === 'offer' ? palette.mint : palette.rose}
-          fg={palette.accentContrast}
-          border={palette.border}
-          onPress={() => void handleSubmit()}
-        />
-      </FormContainer>
-    </Panel>
+          <ActionButton
+            submit
+            variant="primary"
+            disabled={submitting || !title.trim()}
+            label={
+              submitting
+                ? 'POSTING...'
+                : role === 'request'
+                  ? '+ POST QUEST'
+                  : '+ POST OFFER'
+            }
+            palette={palette}
+            onPress={() => void handleSubmit()}
+          />
+        </FormContainer>
+      </Panel>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  emptyBox: { gap: 12 },
-  emptyCopy: { textAlign: 'center', fontSize: 14, fontWeight: '600', lineHeight: 20 },
-  roleSwitch: { flexDirection: 'row', padding: 4, borderWidth: 2, gap: 6 },
-  roleBtn: { flex: 1, minHeight: 40, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
-  roleText: { fontFamily: PIXEL_FONT, fontSize: 11, fontWeight: '800' },
-  field: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '800' },
-  textarea: { minHeight: 74, textAlignVertical: 'top' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  chip: { borderWidth: 2, paddingHorizontal: 10, paddingVertical: 6 },
-  chipText: { fontSize: 12, fontWeight: '800' },
+  wrap: {
+    width: '100%',
+    maxWidth: 640,
+  },
+  emptyBox: {
+    gap: 12,
+  },
+  emptyCopy: {
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  roleRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  flexOne: {
+    flex: 1,
+  },
+  field: {
+    gap: 6,
+  },
+  label: {
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+  },
+  textarea: {
+    minHeight: 76,
+    textAlignVertical: 'top',
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  chip: {
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  chipText: {
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+  },
 });

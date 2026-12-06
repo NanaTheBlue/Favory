@@ -5,8 +5,8 @@
     "version": "0.1.0",
     "scheme": "partnerquest",
     "orientation": "default",
-    "userInterfaceStyle": "automatic",
-    "backgroundColor": "#fff6e6",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#120d14",
     "android": {
       "package": "com.favory.app",
       "allowBackup": false,
@@ -20,7 +20,7 @@
       "bundler": "metro",
       "output": "single",
       "name": "PartnerQuest",
-      "backgroundColor": "#fff6e6"
+      "backgroundColor": "#120d14"
     },
     "plugins": [
       "expo-secure-store",

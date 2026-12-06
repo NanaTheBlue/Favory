@@ -1,171 +1,228 @@
 import type { FavorCategory, FavorStatus } from '@favory/api';
-import { Platform, useColorScheme } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
-export interface Palette {
-  isDark: boolean;
-  bg: string;
-  bgGrid: string;
-  surface: string;
-  surfaceMuted: string;
-  surfaceInset: string;
-  text: string;
-  textMuted: string;
+export type AccentKey = 'rose' | 'amber' | 'emerald' | 'ice';
+
+export interface AccentPreset {
+  key: AccentKey;
+  label: string;
+  solid: string;
+  soft: string;
   border: string;
-  borderSoft: string;
-  shadow: string;
-  bezelBg: string;
-  bezelText: string;
-  bezelMuted: string;
-  bezelChip: string;
-  rose: string;
-  roseSoft: string;
-  roseDeep: string;
-  mint: string;
-  mintSoft: string;
-  mintDeep: string;
-  butter: string;
-  butterSoft: string;
-  butterDeep: string;
-  sky: string;
-  skySoft: string;
-  skyDeep: string;
-  lavender: string;
-  lavenderSoft: string;
-  lavenderDeep: string;
-  peach: string;
-  peachSoft: string;
-  peachDeep: string;
-  accentContrast: string;
-  danger: string;
-  dangerBg: string;
-  dangerStrong: string;
+  contrast: string;
 }
 
-export const LIGHT_PALETTE: Palette = {
-  isDark: false,
-  bg: '#fff6e6',
-  bgGrid: '#f3dfbe',
-  surface: '#fffdf9',
-  surfaceMuted: '#f9eedc',
-  surfaceInset: '#fdf5e7',
-  text: '#2c1a2b',
-  textMuted: '#6c5368',
-  border: '#2c1a2b',
-  borderSoft: '#d9bfa7',
-  shadow: '#d2b494',
-  bezelBg: '#362038',
-  bezelText: '#fff8ed',
-  bezelMuted: '#d7bfd9',
-  bezelChip: '#503152',
-  rose: '#ff70a0',
-  roseSoft: '#ffe2ed',
-  roseDeep: '#9c1f4e',
-  mint: '#5bd39d',
-  mintSoft: '#dbf9ea',
-  mintDeep: '#13613e',
-  butter: '#ffd166',
-  butterSoft: '#fff2cc',
-  butterDeep: '#7c4d00',
-  sky: '#7cc6fa',
-  skySoft: '#e0f2ff',
-  skyDeep: '#144e7d',
-  lavender: '#c2a6ff',
-  lavenderSoft: '#f0e8ff',
-  lavenderDeep: '#4c2794',
-  peach: '#ffa670',
-  peachSoft: '#ffe9db',
-  peachDeep: '#8c390c',
-  accentContrast: '#2c1a2b',
-  danger: '#b42346',
-  dangerBg: '#ffe0e8',
-  dangerStrong: '#e33d62',
+export const ACCENT_PRESETS: Record<AccentKey, AccentPreset> = {
+  rose: {
+    key: 'rose',
+    label: 'ROSE',
+    solid: '#ff4d8d',
+    soft: 'rgba(255, 77, 141, 0.12)',
+    border: 'rgba(255, 77, 141, 0.58)',
+    contrast: '#120c13',
+  },
+  amber: {
+    key: 'amber',
+    label: 'AMBER',
+    solid: '#f5a623',
+    soft: 'rgba(245, 166, 35, 0.12)',
+    border: 'rgba(245, 166, 35, 0.58)',
+    contrast: '#140f08',
+  },
+  emerald: {
+    key: 'emerald',
+    label: 'MINT',
+    solid: '#34d399',
+    soft: 'rgba(52, 211, 153, 0.12)',
+    border: 'rgba(52, 211, 153, 0.58)',
+    contrast: '#091410',
+  },
+  ice: {
+    key: 'ice',
+    label: 'ICE',
+    solid: '#60a5fa',
+    soft: 'rgba(96, 165, 250, 0.12)',
+    border: 'rgba(96, 165, 250, 0.58)',
+    contrast: '#0a1019',
+  },
 };
 
-export const DARK_PALETTE: Palette = {
-  isDark: true,
-  bg: '#171324',
-  bgGrid: '#25203a',
-  surface: '#231e36',
-  surfaceMuted: '#2e2747',
-  surfaceInset: '#1b172b',
-  text: '#fbf4ff',
-  textMuted: '#bfb2d4',
-  border: '#ecd7f8',
-  borderSoft: '#5c4f7d',
-  shadow: '#0b0814',
-  bezelBg: '#120e1f',
-  bezelText: '#fbf4ff',
-  bezelMuted: '#b5a6cc',
-  bezelChip: '#292140',
-  rose: '#ff77a8',
-  roseSoft: '#43223a',
-  roseDeep: '#ffacc9',
-  mint: '#53d19a',
-  mintSoft: '#1a3b30',
-  mintDeep: '#8bf0be',
-  butter: '#f6c95e',
-  butterSoft: '#3d311a',
-  butterDeep: '#ffe08a',
-  sky: '#74bff5',
-  skySoft: '#1b324a',
-  skyDeep: '#a3d7ff',
-  lavender: '#b89aff',
-  lavenderSoft: '#322652',
-  lavenderDeep: '#d6c4ff',
-  peach: '#ff9f68',
-  peachSoft: '#42281c',
-  peachDeep: '#ffc49e',
-  accentContrast: '#1b0f21',
-  danger: '#ff8fa6',
-  dangerBg: '#471c2b',
-  dangerStrong: '#ff6b8b',
-};
+export const ACCENT_KEYS: readonly AccentKey[] = ['rose', 'amber', 'emerald', 'ice'];
 
-export const PIXEL_FONT = Platform.select({
+export interface Palette {
+  accentKey: AccentKey;
+  backdrop: string;
+  rail: string;
+  surface: string;
+  surfaceElevated: string;
+  surfaceInset: string;
+  border: string;
+  borderStrong: string;
+  borderSubtle: string;
+  text: string;
+  textSecondary: string;
+  textMuted: string;
+  textDim: string;
+  accent: string;
+  accentSoft: string;
+  accentBorder: string;
+  accentContrast: string;
+  green: string;
+  greenSoft: string;
+  greenBorder: string;
+  amber: string;
+  amberSoft: string;
+  amberBorder: string;
+  danger: string;
+  dangerSoft: string;
+  dangerBorder: string;
+  scrim: string;
+}
+
+export function buildPalette(accentKey: AccentKey): Palette {
+  const accent = ACCENT_PRESETS[accentKey];
+  return {
+    accentKey,
+    backdrop: '#120d14',
+    rail: '#141317',
+    surface: '#17161c',
+    surfaceElevated: '#1d1b23',
+    surfaceInset: '#100f14',
+    border: '#2c2834',
+    borderStrong: '#403a4c',
+    borderSubtle: '#211e28',
+    text: '#f2eef7',
+    textSecondary: '#b9b1c4',
+    textMuted: '#7e778a',
+    textDim: '#565061',
+    accent: accent.solid,
+    accentSoft: accent.soft,
+    accentBorder: accent.border,
+    accentContrast: accent.contrast,
+    green: '#4ade80',
+    greenSoft: 'rgba(74, 222, 128, 0.10)',
+    greenBorder: 'rgba(74, 222, 128, 0.45)',
+    amber: '#f5a623',
+    amberSoft: 'rgba(245, 166, 35, 0.09)',
+    amberBorder: 'rgba(245, 166, 35, 0.45)',
+    danger: '#fb7185',
+    dangerSoft: 'rgba(244, 63, 94, 0.10)',
+    dangerBorder: 'rgba(244, 63, 94, 0.48)',
+    scrim: 'rgba(8, 6, 11, 0.76)',
+  };
+}
+
+export const MONO_FONT = Platform.select({
+  web: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
   android: 'monospace',
-  ios: 'Courier New',
+  ios: 'Menlo',
   default: 'monospace',
 });
 
-export function usePalette(): Palette {
-  const scheme = useColorScheme();
-  return scheme === 'dark' ? DARK_PALETTE : LIGHT_PALETTE;
-}
+const ACCENT_STORAGE_KEY = 'partnerquest_accent';
 
-export function getCategoryColors(
-  category: FavorCategory,
-  palette: Palette
-): { bg: string; fg: string; label: string; emoji: string } {
-  switch (category) {
-    case 'errand':
-      return { bg: palette.butterSoft, fg: palette.butterDeep, label: 'Errand', emoji: '☕️' };
-    case 'chore':
-      return { bg: palette.skySoft, fg: palette.skyDeep, label: 'Chore', emoji: '✨' };
-    case 'ride':
-      return { bg: palette.lavenderSoft, fg: palette.lavenderDeep, label: 'Ride', emoji: '🚗' };
-    case 'food':
-      return { bg: palette.peachSoft, fg: palette.peachDeep, label: 'Food', emoji: '🍰' };
-    case 'other':
-      return { bg: palette.mintSoft, fg: palette.mintDeep, label: 'Other', emoji: '🎁' };
-    case 'general':
-    default:
-      return { bg: palette.roseSoft, fg: palette.roseDeep, label: 'General', emoji: '💖' };
+function readStoredAccent(): AccentKey {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return 'rose';
+  try {
+    const saved = window.localStorage.getItem(ACCENT_STORAGE_KEY) as AccentKey | null;
+    return saved && saved in ACCENT_PRESETS ? saved : 'rose';
+  } catch {
+    return 'rose';
   }
 }
 
-export function getStatusColors(
+export function useTheme() {
+  const [accentKey, setAccentKeyState] = useState<AccentKey>(readStoredAccent);
+
+  const setAccentKey = useCallback((next: AccentKey) => {
+    setAccentKeyState(next);
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(ACCENT_STORAGE_KEY, next);
+      } catch {
+        // Ignore private browsing storage restrictions
+      }
+    }
+  }, []);
+
+  // Ensure web document background matches dark backdrop with zero flash
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    document.documentElement.style.backgroundColor = '#120d14';
+    document.body.style.backgroundColor = '#120d14';
+    document.body.style.color = '#f2eef7';
+  }, []);
+
+  return {
+    palette: buildPalette(accentKey),
+    accentKey,
+    setAccentKey,
+  };
+}
+
+export function getCategoryLabel(category: FavorCategory): string {
+  switch (category) {
+    case 'errand':
+      return 'ERRAND';
+    case 'chore':
+      return 'CHORE';
+    case 'ride':
+      return 'RIDE';
+    case 'food':
+      return 'FOOD';
+    case 'other':
+      return 'OTHER';
+    case 'general':
+    default:
+      return 'GENERAL';
+  }
+}
+
+export function getStatusStyle(
   status: FavorStatus,
   palette: Palette
-): { bg: string; fg: string; border: string } {
+): { dot: string; fg: string; bg: string; border: string; label: string } {
   switch (status) {
     case 'pending':
-      return { bg: palette.butterSoft, fg: palette.butterDeep, border: palette.butterDeep };
+      return {
+        dot: palette.amber,
+        fg: palette.amber,
+        bg: palette.amberSoft,
+        border: palette.amberBorder,
+        label: 'WAITING',
+      };
     case 'accepted':
-      return { bg: palette.skySoft, fg: palette.skyDeep, border: palette.skyDeep };
+      return {
+        dot: palette.green,
+        fg: palette.green,
+        bg: palette.greenSoft,
+        border: palette.greenBorder,
+        label: 'ACTIVE',
+      };
     case 'completed':
-      return { bg: palette.mintSoft, fg: palette.mintDeep, border: palette.mintDeep };
+      return {
+        dot: palette.textMuted,
+        fg: palette.textSecondary,
+        bg: palette.surfaceInset,
+        border: palette.border,
+        label: 'DONE',
+      };
     case 'declined':
+      return {
+        dot: palette.danger,
+        fg: palette.danger,
+        bg: palette.dangerSoft,
+        border: palette.dangerBorder,
+        label: 'DECLINED',
+      };
     case 'cancelled':
-      return { bg: palette.dangerBg, fg: palette.danger, border: palette.danger };
+      return {
+        dot: palette.textDim,
+        fg: palette.textMuted,
+        bg: palette.surfaceInset,
+        border: palette.border,
+        label: 'CANCELLED',
+      };
   }
 }

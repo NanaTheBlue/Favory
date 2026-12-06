@@ -18,49 +18,55 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-import { PIXEL_FONT, type Palette } from '../theme/palette';
+import { MONO_FONT, type Palette } from '../theme/palette';
 
 const IS_WEB = Platform.OS === 'web';
 
-export type PanelVariant = 'board' | 'composer' | 'postcard' | 'roster' | 'cartridge';
+export type PanelTone = 'default' | 'accent' | 'amber' | 'danger';
 
 interface PanelProps {
   title?: string;
-  subtitle?: string;
-  badge?: string;
-  variant?: PanelVariant;
-  tone?: 'rose' | 'mint';
+  meta?: string;
+  tone?: PanelTone;
+  dotColor?: string;
+  noPadding?: boolean;
   palette: Palette;
+  style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }
 
-const AIRMAIL_PATTERN = [0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2] as const;
-
 export function Panel({
   title,
-  subtitle,
-  badge,
-  variant = 'cartridge',
-  tone = 'rose',
+  meta,
+  tone = 'default',
+  dotColor,
+  noPadding = false,
   palette,
+  style,
   children,
 }: PanelProps) {
   const headingId = useId();
-  const headerBg =
-    variant === 'board'
-      ? palette.butter
-      : variant === 'roster'
-        ? palette.lavender
-        : variant === 'postcard'
-          ? palette.surface
-          : variant === 'composer'
-            ? tone === 'mint'
-              ? palette.mintSoft
-              : palette.roseSoft
-            : palette.skySoft;
-
-  const highContrastHeader = variant === 'board' || variant === 'roster';
-  const stripeColors = [palette.rose, palette.surface, palette.sky];
+  const borderColor =
+    tone === 'accent'
+      ? palette.accentBorder
+      : tone === 'amber'
+        ? palette.amberBorder
+        : tone === 'danger'
+          ? palette.dangerBorder
+          : palette.border;
+  const bgColor =
+    tone === 'amber'
+      ? palette.amberSoft
+      : tone === 'danger'
+        ? palette.dangerSoft
+        : palette.surface;
+  const indicatorColor =
+    dotColor ??
+    (tone === 'amber'
+      ? palette.amber
+      : tone === 'danger'
+        ? palette.danger
+        : palette.accent);
 
   return (
     <View
@@ -68,91 +74,47 @@ export function Panel({
       aria-labelledby={title ? headingId : undefined}
       style={[
         styles.card,
-        {
-          backgroundColor: palette.surface,
-          borderColor: palette.border,
-          shadowColor: palette.shadow,
-        },
+        { backgroundColor: bgColor, borderColor },
+        style,
       ]}
     >
-      {variant === 'postcard' && (
-        <View
-          aria-hidden
-          style={[styles.airmailRow, { borderBottomColor: palette.border }]}
-        >
-          {AIRMAIL_PATTERN.map((idx, pos) => (
-            <View
-              key={pos}
-              style={[styles.airmailBlock, { backgroundColor: stripeColors[idx] }]}
-            />
-          ))}
-        </View>
-      )}
-
       {title && (
         <View
           style={[
             styles.header,
             {
-              backgroundColor: headerBg,
               borderBottomColor:
-                variant === 'postcard' ? palette.borderSoft : palette.border,
-              borderStyle: variant === 'postcard' ? 'dashed' : 'solid',
+                tone === 'default' ? palette.borderSubtle : borderColor,
             },
           ]}
         >
-          <View style={styles.titleWrap}>
+          <View style={styles.headerLeft}>
+            <View
+              aria-hidden
+              style={[styles.dot, { backgroundColor: indicatorColor }]}
+            />
+            <Text style={[styles.slash, { color: palette.textDim }]}>//</Text>
             <Text
               nativeID={headingId}
               role="heading"
               aria-level={2}
+              numberOfLines={1}
               style={[
                 styles.title,
-                { color: highContrastHeader ? palette.accentContrast : palette.text },
+                { color: tone === 'amber' ? palette.amber : palette.text },
               ]}
             >
               {title}
             </Text>
-            {subtitle && (
-              <Text
-                style={[
-                  styles.subtitle,
-                  {
-                    color: highContrastHeader
-                      ? palette.accentContrast
-                      : palette.textMuted,
-                  },
-                ]}
-              >
-                {subtitle}
-              </Text>
-            )}
           </View>
 
-          {badge ? (
-            <View
-              style={[
-                styles.badge,
-                { backgroundColor: palette.surface, borderColor: palette.border },
-              ]}
-            >
-              <Text style={[styles.badgeText, { color: palette.text }]}>{badge}</Text>
-            </View>
-          ) : variant === 'postcard' ? (
-            <View
-              aria-hidden
-              style={[
-                styles.stamp,
-                { backgroundColor: palette.roseSoft, borderColor: palette.roseDeep },
-              ]}
-            >
-              <Text style={[styles.stampText, { color: palette.roseDeep }]}>7D</Text>
-            </View>
+          {meta ? (
+            <Text style={[styles.meta, { color: palette.textMuted }]}>{meta}</Text>
           ) : null}
         </View>
       )}
 
-      <View style={styles.body}>{children}</View>
+      <View style={!noPadding && styles.body}>{children}</View>
     </View>
   );
 }
@@ -163,7 +125,7 @@ interface FormContainerProps {
   children: ReactNode;
 }
 
-/** Renders a real HTML <form> on web (enabling Chrome autofill/password generator & Enter submit) and a View on native. */
+/** Renders a real HTML <form> on web (enabling browser autofill & Enter submit) and a View on native. */
 export function FormContainer({
   onSubmit,
   gap = 12,
@@ -186,36 +148,85 @@ export function FormContainer({
   return <View style={{ gap }}>{children}</View>;
 }
 
-interface PixelButtonProps {
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'accentOutline'
+  | 'success'
+  | 'danger'
+  | 'ghost';
+
+interface ActionButtonProps {
   label: string;
-  bg: string;
-  fg: string;
-  border: string;
-  size?: 'sm' | 'md';
+  variant?: ButtonVariant;
+  size?: 'xs' | 'sm' | 'md';
   disabled?: boolean;
   submit?: boolean;
   role?: 'button' | 'tab';
   selected?: boolean;
   accessibilityLabel?: string;
+  palette: Palette;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
 }
 
-export function PixelButton({
+function getButtonColors(variant: ButtonVariant, palette: Palette) {
+  switch (variant) {
+    case 'primary':
+      return {
+        bg: palette.accent,
+        fg: palette.accentContrast,
+        border: palette.accent,
+      };
+    case 'accentOutline':
+      return {
+        bg: palette.accentSoft,
+        fg: palette.accent,
+        border: palette.accentBorder,
+      };
+    case 'success':
+      return {
+        bg: palette.greenSoft,
+        fg: palette.green,
+        border: palette.greenBorder,
+      };
+    case 'danger':
+      return {
+        bg: palette.dangerSoft,
+        fg: palette.danger,
+        border: palette.dangerBorder,
+      };
+    case 'ghost':
+      return {
+        bg: 'transparent',
+        fg: palette.textMuted,
+        border: 'transparent',
+      };
+    case 'secondary':
+    default:
+      return {
+        bg: palette.surfaceElevated,
+        fg: palette.text,
+        border: palette.borderStrong,
+      };
+  }
+}
+
+export function ActionButton({
   label,
-  bg,
-  fg,
-  border,
+  variant = 'secondary',
   size = 'md',
   disabled = false,
   submit = false,
   role = 'button',
   selected,
   accessibilityLabel,
+  palette,
   style,
   onPress,
-}: PixelButtonProps) {
+}: ActionButtonProps) {
   const [focused, setFocused] = useState(false);
+  const colors = getButtonColors(variant, palette);
 
   if (IS_WEB && submit) {
     return (
@@ -226,30 +237,41 @@ export function PixelButton({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={{
-          minHeight: size === 'sm' ? 32 : 45,
-          borderWidth: 2,
+          minHeight: size === 'xs' ? 28 : size === 'sm' ? 32 : 42,
+          borderWidth: 1,
           borderStyle: 'solid',
-          borderColor: border,
-          backgroundColor: bg,
-          color: fg,
-          paddingLeft: size === 'sm' ? 11 : 14,
-          paddingRight: size === 'sm' ? 11 : 14,
-          paddingTop: size === 'sm' ? 7 : 10,
-          paddingBottom: size === 'sm' ? 7 : 10,
-          fontFamily: PIXEL_FONT,
-          fontSize: size === 'sm' ? 10 : 12,
-          fontWeight: 900,
-          opacity: disabled ? 0.55 : 1,
+          borderColor: focused ? palette.accent : colors.border,
+          backgroundColor: colors.bg,
+          color: colors.fg,
+          paddingLeft: size === 'xs' ? 9 : size === 'sm' ? 11 : 14,
+          paddingRight: size === 'xs' ? 9 : size === 'sm' ? 11 : 14,
+          paddingTop: size === 'xs' ? 5 : size === 'sm' ? 6 : 9,
+          paddingBottom: size === 'xs' ? 5 : size === 'sm' ? 6 : 9,
+          fontFamily: MONO_FONT,
+          fontSize: size === 'xs' ? 10 : size === 'sm' ? 11 : 12,
+          fontWeight: 700,
+          letterSpacing: '0.06em',
+          opacity: disabled ? 0.45 : 1,
           cursor: disabled ? 'not-allowed' : 'pointer',
-          outline: focused ? `3px solid ${border}` : 'none',
-          outlineOffset: 2,
-          borderRadius: 0,
+          outline: focused ? `2px solid ${palette.accentBorder}` : 'none',
+          outlineOffset: 1,
+          borderRadius: 1,
+          width: '100%',
         }}
       >
         {label}
       </button>
     );
   }
+
+  const sizeStyle =
+    size === 'xs' ? styles.btnXs : size === 'sm' ? styles.btnSm : styles.btnMd;
+  const textStyle =
+    size === 'xs'
+      ? styles.btnTextXs
+      : size === 'sm'
+        ? styles.btnTextSm
+        : styles.btnTextMd;
 
   return (
     <Pressable
@@ -261,18 +283,17 @@ export function PixelButton({
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       onPress={onPress}
-      style={[
-        size === 'sm' ? styles.btnSm : styles.btnMd,
+      style={({ pressed }) => [
+        sizeStyle,
         {
-          backgroundColor: bg,
-          borderColor: border,
-          opacity: disabled ? 0.55 : 1,
+          backgroundColor: colors.bg,
+          borderColor: focused ? palette.accent : colors.border,
+          opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
         },
-        focused && styles.focusedRing,
         style,
       ]}
     >
-      <Text style={[size === 'sm' ? styles.btnTextSm : styles.btnTextMd, { color: fg }]}>
+      <Text numberOfLines={1} style={[textStyle, { color: colors.fg }]}>
         {label}
       </Text>
     </Pressable>
@@ -325,9 +346,9 @@ export function FieldInput({
       <Text
         nativeID={labelId}
         onPress={() => inputRef.current?.focus()}
-        style={[styles.fieldLabel, { color: palette.text }]}
+        style={[styles.fieldLabel, { color: palette.textMuted }]}
       >
-        {label}
+        {label.toUpperCase()}
       </Text>
       <View style={styles.inputRow}>
         <TextInput
@@ -337,7 +358,7 @@ export function FieldInput({
           aria-labelledby={labelId}
           accessibilityLabel={label}
           aria-required={required}
-          placeholderTextColor={palette.textMuted}
+          placeholderTextColor={palette.textDim}
           secureTextEntry={effectiveSecure}
           onFocus={(e) => {
             setFocused(true);
@@ -352,7 +373,7 @@ export function FieldInput({
             showPasswordToggle && styles.inputWithToggle,
             {
               backgroundColor: palette.surfaceInset,
-              borderColor: focused ? palette.skyDeep : palette.border,
+              borderColor: focused ? palette.accent : palette.border,
               color: palette.text,
             },
             style,
@@ -367,17 +388,71 @@ export function FieldInput({
             style={[
               styles.toggleBtn,
               {
-                backgroundColor: palette.surfaceMuted,
-                borderColor: focused ? palette.skyDeep : palette.border,
+                backgroundColor: palette.surfaceElevated,
+                borderColor: focused ? palette.accent : palette.border,
               },
             ]}
           >
-            <Text style={[styles.toggleText, { color: palette.text }]}>
+            <Text style={[styles.toggleText, { color: palette.textMuted }]}>
               {revealed ? 'HIDE' : 'SHOW'}
             </Text>
           </Pressable>
         )}
       </View>
+    </View>
+  );
+}
+
+interface NoticeBannerProps {
+  tag: string;
+  message: string;
+  tone?: 'accent' | 'amber' | 'danger';
+  palette: Palette;
+  actions?: ReactNode;
+  onDismiss?: () => void;
+}
+
+export function NoticeBanner({
+  tag,
+  message,
+  tone = 'accent',
+  palette,
+  actions,
+  onDismiss,
+}: NoticeBannerProps) {
+  const colors =
+    tone === 'danger'
+      ? { bg: palette.dangerSoft, border: palette.dangerBorder, fg: palette.danger }
+      : tone === 'amber'
+        ? { bg: palette.amberSoft, border: palette.amberBorder, fg: palette.amber }
+        : { bg: palette.accentSoft, border: palette.accentBorder, fg: palette.accent };
+
+  return (
+    <View
+      role={tone === 'danger' ? 'alert' : 'status'}
+      aria-live={tone === 'danger' ? 'assertive' : 'polite'}
+      style={[
+        styles.noticeBox,
+        { backgroundColor: colors.bg, borderColor: colors.border },
+      ]}
+    >
+      <View style={styles.noticeRow}>
+        <View style={[styles.noticeTag, { borderColor: colors.border }]}>
+          <Text style={[styles.noticeTagText, { color: colors.fg }]}>{tag}</Text>
+        </View>
+        <Text style={[styles.noticeText, { color: palette.text }]}>{message}</Text>
+        {onDismiss && (
+          <Pressable
+            role="button"
+            aria-label="Dismiss"
+            onPress={onDismiss}
+            style={styles.dismissBtn}
+          >
+            <Text style={[styles.dismissGlyph, { color: palette.textMuted }]}>×</Text>
+          </Pressable>
+        )}
+      </View>
+      {actions ? <View style={styles.noticeActions}>{actions}</View> : null}
     </View>
   );
 }
@@ -392,37 +467,21 @@ export function ErrorBanner({
   onDismiss: () => void;
 }) {
   return (
-    <View
-      role="alert"
-      aria-live="assertive"
-      style={[
-        styles.errorBanner,
-        { backgroundColor: palette.dangerBg, borderColor: palette.danger },
-      ]}
-    >
-      <Text style={[styles.errorText, { color: palette.danger }]}>{message}</Text>
-      <Pressable
-        role="button"
-        aria-label="Dismiss error"
-        onPress={onDismiss}
-        style={styles.dismissPad}
-      >
-        <Text style={[styles.errorDismiss, { color: palette.danger }]}>OK</Text>
-      </Pressable>
-    </View>
+    <NoticeBanner
+      tag="ERROR"
+      message={message}
+      tone="danger"
+      palette={palette}
+      onDismiss={onDismiss}
+    />
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 2,
-    elevation: 3,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 0,
+    borderWidth: 1,
+    borderRadius: 1,
   },
-  airmailRow: { flexDirection: 'row', height: 9, borderBottomWidth: 2 },
-  airmailBlock: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -430,69 +489,163 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderBottomWidth: 2,
+    borderBottomWidth: 1,
   },
-  titleWrap: { flex: 1, gap: 2 },
-  title: { fontFamily: PIXEL_FONT, fontSize: 13, fontWeight: '800', letterSpacing: 0.5 },
-  subtitle: { fontSize: 12, fontWeight: '600', opacity: 0.85 },
-  badge: { borderWidth: 2, paddingHorizontal: 8, paddingVertical: 3 },
-  badgeText: { fontFamily: PIXEL_FONT, fontSize: 11, fontWeight: '800' },
-  stamp: { borderWidth: 2, borderStyle: 'dashed', paddingHorizontal: 7, paddingVertical: 3 },
-  stampText: { fontFamily: PIXEL_FONT, fontSize: 10, fontWeight: '800' },
-  body: { padding: 14 },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    flex: 1,
+    minWidth: 0,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+  },
+  slash: {
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  title: {
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1.1,
+    flexShrink: 1,
+  },
+  meta: {
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '600',
+    letterSpacing: 0.7,
+  },
+  body: {
+    padding: 14,
+  },
   btnMd: {
-    minHeight: 45,
-    borderWidth: 2,
+    minHeight: 42,
+    borderWidth: 1,
+    borderRadius: 1,
     paddingHorizontal: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   btnSm: {
-    borderWidth: 2,
+    minHeight: 32,
+    borderWidth: 1,
+    borderRadius: 1,
     paddingHorizontal: 11,
-    paddingVertical: 7,
+    paddingVertical: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  focusedRing: {
-    transform: [{ translateY: -1 }],
+  btnXs: {
+    minHeight: 28,
+    borderWidth: 1,
+    borderRadius: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  btnTextMd: { fontFamily: PIXEL_FONT, fontSize: 12, fontWeight: '900' },
-  btnTextSm: { fontFamily: PIXEL_FONT, fontSize: 10, fontWeight: '800' },
-  field: { gap: 5 },
-  fieldLabel: { fontSize: 13, fontWeight: '800' },
-  inputRow: { flexDirection: 'row', alignItems: 'stretch' },
+  btnTextMd: {
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+  },
+  btnTextSm: {
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+  },
+  btnTextXs: {
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  field: {
+    gap: 6,
+  },
+  fieldLabel: {
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
   input: {
     flex: 1,
-    borderWidth: 2,
-    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderRadius: 1,
+    paddingHorizontal: 11,
     paddingVertical: 10,
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
   },
   inputWithToggle: {
     borderRightWidth: 0,
   },
   toggleBtn: {
-    borderWidth: 2,
+    borderWidth: 1,
+    borderRadius: 1,
     paddingHorizontal: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
   toggleText: {
-    fontFamily: PIXEL_FONT,
+    fontFamily: MONO_FONT,
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '700',
+    letterSpacing: 0.6,
   },
-  errorBanner: {
-    borderWidth: 2,
-    padding: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  noticeBox: {
+    borderWidth: 1,
+    borderRadius: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     gap: 10,
   },
-  errorText: { flex: 1, fontSize: 13, fontWeight: '700' },
-  dismissPad: { paddingHorizontal: 6, paddingVertical: 4 },
-  errorDismiss: { fontFamily: PIXEL_FONT, fontSize: 11, fontWeight: '900' },
+  noticeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  noticeTag: {
+    borderWidth: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  noticeTagText: {
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+  },
+  noticeText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    fontWeight: '500',
+  },
+  noticeActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  dismissBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  dismissGlyph: {
+    fontFamily: MONO_FONT,
+    fontSize: 16,
+    fontWeight: '700',
+  },
 });
