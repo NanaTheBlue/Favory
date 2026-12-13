@@ -2,9 +2,10 @@ import type { Partner, PartnerInvite } from '@favory/api';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useTheme } from '../context/ThemeContext';
 import { buildInviteUrl } from '../hooks/usePartners';
 import { IS_WEB } from '../services/api';
-import { MONO_FONT, type Palette } from '../theme/palette';
+import { MONO_FONT } from '../theme/palette';
 import { ActionButton, Panel } from './Panel';
 
 interface PartnersViewProps {
@@ -15,7 +16,6 @@ interface PartnersViewProps {
   creatingInvite: boolean;
   revokingInviteId: string | null;
   removingPartnerId: string | null;
-  palette: Palette;
   onCreateInvite: () => Promise<PartnerInvite | null>;
   onRevokeInvite: (inviteId: string) => Promise<boolean>;
   onSelectPartnerForFavor: (partnerId: string) => void;
@@ -31,13 +31,13 @@ export function PartnersView({
   creatingInvite,
   revokingInviteId,
   removingPartnerId,
-  palette,
   onCreateInvite,
   onRevokeInvite,
   onSelectPartnerForFavor,
   onRemovePartner,
   onSubmitInviteCode,
 }: PartnersViewProps) {
+  const { palette } = useTheme();
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [pasteInput, setPasteInput] = useState('');
@@ -81,7 +81,6 @@ export function PartnersView({
         meta={`${partners.length} SYNCED`}
         dotColor={palette.green}
         noPadding={partners.length > 0 && !loading}
-        palette={palette}
       >
         {loading ? (
           <Text style={[styles.muted, { color: palette.textMuted }]}>
@@ -135,7 +134,6 @@ export function PartnersView({
                           disabled={anyRemoving}
                           accessibilityLabel={`Confirm removing ${partner.displayName}`}
                           label={isRemoving ? 'REMOVING...' : 'CONFIRM'}
-                          palette={palette}
                           onPress={() => void handleConfirmRemove(partner.id)}
                         />
                         <ActionButton
@@ -143,7 +141,6 @@ export function PartnersView({
                           variant="secondary"
                           disabled={anyRemoving}
                           label="KEEP"
-                          palette={palette}
                           onPress={() => setConfirmingId(null)}
                         />
                       </>
@@ -155,7 +152,6 @@ export function PartnersView({
                           disabled={anyRemoving}
                           accessibilityLabel={`Send quest to ${partner.displayName}`}
                           label="+ QUEST"
-                          palette={palette}
                           onPress={() => onSelectPartnerForFavor(partner.id)}
                         />
                         <ActionButton
@@ -164,7 +160,6 @@ export function PartnersView({
                           disabled={anyRemoving}
                           accessibilityLabel={`Remove ${partner.displayName}`}
                           label="UNPAIR"
-                          palette={palette}
                           onPress={() => setConfirmingId(partner.id)}
                         />
                       </>
@@ -180,7 +175,6 @@ export function PartnersView({
       <Panel
         title="INVITE LINKS"
         meta={`${activeInvites.length}/${maxActiveInvites} ACTIVE · 7D TTL`}
-        palette={palette}
       >
         <View style={styles.innerStack}>
           <View style={styles.inviteIntroRow}>
@@ -200,7 +194,6 @@ export function PartnersView({
                     ? `LIMIT (${activeInvites.length}/${maxActiveInvites})`
                     : '+ CREATE INVITE LINK'
               }
-              palette={palette}
               onPress={() => void onCreateInvite()}
             />
           </View>
@@ -228,7 +221,6 @@ export function PartnersView({
                     size="xs"
                     variant={copiedId === invite.id ? 'success' : 'secondary'}
                     label={copiedId === invite.id ? 'COPIED ✓' : 'COPY'}
-                    palette={palette}
                     onPress={() => void handleCopy(invite)}
                   />
                   {canNativeShare && (
@@ -236,7 +228,6 @@ export function PartnersView({
                       size="xs"
                       variant="secondary"
                       label="SHARE"
-                      palette={palette}
                       onPress={() => void handleShare(invite)}
                     />
                   )}
@@ -245,7 +236,6 @@ export function PartnersView({
                     variant="danger"
                     disabled={revokingInviteId !== null}
                     label={revokingInviteId === invite.id ? 'REVOKING...' : 'REVOKE'}
-                    palette={palette}
                     onPress={() => void onRevokeInvite(invite.id)}
                   />
                 </View>
@@ -286,7 +276,6 @@ export function PartnersView({
                 variant="success"
                 disabled={!pasteInput.trim()}
                 label="OPEN"
-                palette={palette}
                 onPress={() => {
                   if (onSubmitInviteCode(pasteInput)) setPasteInput('');
                 }}

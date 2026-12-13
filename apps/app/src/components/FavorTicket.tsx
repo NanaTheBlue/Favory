@@ -1,18 +1,13 @@
 import type { Favor, UpdatableFavorStatus } from '@favory/api';
 import { StyleSheet, Text, View } from 'react-native';
-import {
-  getCategoryLabel,
-  getStatusStyle,
-  MONO_FONT,
-  type Palette,
-} from '../theme/palette';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import { getCategoryLabel, getStatusStyle, MONO_FONT } from '../theme/palette';
 import { ActionButton } from './Panel';
 
 interface FavorTicketProps {
   favor: Favor;
-  currentUserId: string;
   busy: boolean;
-  palette: Palette;
   onUpdateStatus: (favorId: string, status: UpdatableFavorStatus) => Promise<boolean>;
 }
 
@@ -30,11 +25,12 @@ function formatDirection(favor: Favor, currentUserId: string): string {
 
 export function FavorTicket({
   favor,
-  currentUserId,
   busy,
-  palette,
   onUpdateStatus,
 }: FavorTicketProps) {
+  const { user } = useAuth();
+  const { palette } = useTheme();
+  const currentUserId = user?.id ?? '';
   const isRequester = favor.requesterId === currentUserId;
   const isRecipient = favor.recipientId === currentUserId;
   const isFinal =
@@ -99,7 +95,6 @@ export function FavorTicket({
               variant="success"
               disabled={busy}
               label="ACCEPT"
-              palette={palette}
               onPress={() => void onUpdateStatus(favor.id, 'accepted')}
             />
           )}
@@ -109,7 +104,6 @@ export function FavorTicket({
               variant="primary"
               disabled={busy}
               label="✓ MARK DONE"
-              palette={palette}
               onPress={() => void onUpdateStatus(favor.id, 'completed')}
             />
           )}
@@ -119,7 +113,6 @@ export function FavorTicket({
               variant="danger"
               disabled={busy}
               label="DECLINE"
-              palette={palette}
               onPress={() => void onUpdateStatus(favor.id, 'declined')}
             />
           )}
@@ -129,7 +122,6 @@ export function FavorTicket({
               variant="secondary"
               disabled={busy}
               label="CANCEL"
-              palette={palette}
               onPress={() => void onUpdateStatus(favor.id, 'cancelled')}
             />
           )}

@@ -18,6 +18,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
+import { useTheme } from '../context/ThemeContext';
 import { MONO_FONT, type Palette } from '../theme/palette';
 
 const IS_WEB = Platform.OS === 'web';
@@ -30,7 +31,6 @@ interface PanelProps {
   tone?: PanelTone;
   dotColor?: string;
   noPadding?: boolean;
-  palette: Palette;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }
@@ -41,10 +41,10 @@ export function Panel({
   tone = 'default',
   dotColor,
   noPadding = false,
-  palette,
   style,
   children,
 }: PanelProps) {
+  const { palette } = useTheme();
   const headingId = useId();
   const borderColor =
     tone === 'accent'
@@ -165,7 +165,6 @@ interface ActionButtonProps {
   role?: 'button' | 'tab';
   selected?: boolean;
   accessibilityLabel?: string;
-  palette: Palette;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
 }
@@ -221,10 +220,10 @@ export function ActionButton({
   role = 'button',
   selected,
   accessibilityLabel,
-  palette,
   style,
   onPress,
 }: ActionButtonProps) {
+  const { palette } = useTheme();
   const [focused, setFocused] = useState(false);
   const colors = getButtonColors(variant, palette);
 
@@ -306,7 +305,6 @@ interface FieldInputProps extends TextInputProps {
   required?: boolean;
   showPasswordToggle?: boolean;
   inputRef?: RefObject<ComponentRef<typeof TextInput> | null>;
-  palette: Palette;
 }
 
 export function FieldInput({
@@ -318,10 +316,10 @@ export function FieldInput({
   secureTextEntry,
   onFocus,
   onBlur,
-  palette,
   style,
   ...props
 }: FieldInputProps) {
+  const { palette } = useTheme();
   const inputId = useId();
   const labelId = useId();
   const internalRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -407,7 +405,6 @@ interface NoticeBannerProps {
   tag: string;
   message: string;
   tone?: 'accent' | 'amber' | 'danger';
-  palette: Palette;
   actions?: ReactNode;
   onDismiss?: () => void;
 }
@@ -416,10 +413,10 @@ export function NoticeBanner({
   tag,
   message,
   tone = 'accent',
-  palette,
   actions,
   onDismiss,
 }: NoticeBannerProps) {
+  const { palette } = useTheme();
   const colors =
     tone === 'danger'
       ? { bg: palette.dangerSoft, border: palette.dangerBorder, fg: palette.danger }
@@ -459,11 +456,9 @@ export function NoticeBanner({
 
 export function ErrorBanner({
   message,
-  palette,
   onDismiss,
 }: {
   message: string;
-  palette: Palette;
   onDismiss: () => void;
 }) {
   return (
@@ -471,7 +466,6 @@ export function ErrorBanner({
       tag="ERROR"
       message={message}
       tone="danger"
-      palette={palette}
       onDismiss={onDismiss}
     />
   );

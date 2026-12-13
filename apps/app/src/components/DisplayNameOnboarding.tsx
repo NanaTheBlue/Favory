@@ -1,7 +1,9 @@
 import type { InvitePreview } from '@favory/api';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { MONO_FONT, type Palette } from '../theme/palette';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import { MONO_FONT } from '../theme/palette';
 import {
   ActionButton,
   ErrorBanner,
@@ -13,38 +15,31 @@ import {
 
 interface DisplayNameOnboardingProps {
   mode: 'onboarding' | 'edit';
-  initialName: string;
-  suggestedName: string;
   invitePreview: InvitePreview | null;
-  submitting: boolean;
-  error: string | null;
-  palette: Palette;
-  onClearError: () => void;
-  onSave: (displayName: string) => Promise<boolean>;
+  onSaved: () => void;
   onCancel?: () => void;
 }
 
 export function DisplayNameOnboarding({
   mode,
-  initialName,
-  suggestedName,
   invitePreview,
-  submitting,
-  error,
-  palette,
-  onClearError,
-  onSave,
+  onSaved,
   onCancel,
 }: DisplayNameOnboardingProps) {
+  const { palette } = useTheme();
+  const { user, submitting, error, clearError, updateDisplayName } = useAuth();
+  const currentName = user?.displayName ?? '';
   const [displayName, setDisplayName] = useState(
-    mode === 'edit' ? initialName : ''
+    mode === 'edit' ? currentName : ''
   );
 
   const trimmed = displayName.trim();
 
   async function handleSubmit() {
     if (submitting || !trimmed) return;
-    await onSave(trimmed);
+    if (await updateDisplayName(trimmed)) {
+      onSaved();
+    }
   }
 
   return (
@@ -55,19 +50,15 @@ export function DisplayNameOnboarding({
           <NoticeBanner
             tag="INVITE"
             tone="accent"
-            palette={palette}
             message={`Choose your display name to finish pairing with ${invitePreview.inviterDisplayName}.`}
           />
         )}
 
-      {error && (
-        <ErrorBanner message={error} palette={palette} onDismiss={onClearError} />
-      )}
+      {error && <ErrorBanner message={error} onDismiss={clearError} />}
 
       <Panel
         title={mode === 'onboarding' ? 'CHOOSE DISPLAY NAME' : 'EDIT DISPLAY NAME'}
         meta={mode === 'onboarding' ? 'STEP 2 / 2' : 'PROFILE'}
-        palette={palette}
       >
         <Text style={[styles.hint, { color: palette.textMuted }]}>
           {mode === 'onboarding'
@@ -80,10 +71,9 @@ export function DisplayNameOnboarding({
             label="Display name"
             name="name"
             required
-            palette={palette}
             value={displayName}
             onChangeText={setDisplayName}
-            placeholder={suggestedName || 'Alex'}
+            placeholder={currentName || 'Alex'}
             accessibilityHint="The name your partner will see on quests and alerts"
             maxLength={60}
             autoFocus
@@ -102,9 +92,11 @@ export function DisplayNameOnboarding({
                 variant="secondary"
                 disabled={submitting}
                 label="CANCEL"
-                palette={palette}
                 style={styles.flexOne}
-                onPress={onCancel}
+                onPress={() => {
+                  clearError();
+                  onCancel();
+                }}
               />
               <View style={styles.flexOne}>
                 <ActionButton
@@ -112,7 +104,6 @@ export function DisplayNameOnboarding({
                   variant="primary"
                   disabled={submitting || !trimmed}
                   label={submitting ? 'SAVING...' : 'SAVE NAME'}
-                  palette={palette}
                   onPress={() => void handleSubmit()}
                 />
               </View>
@@ -123,7 +114,6 @@ export function DisplayNameOnboarding({
               variant="primary"
               disabled={submitting || !trimmed}
               label={submitting ? 'SAVING...' : 'CONTINUE →'}
-              palette={palette}
               onPress={() => void handleSubmit()}
             />
           )}

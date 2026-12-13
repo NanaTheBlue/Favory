@@ -27,17 +27,18 @@ import { LiveStatusOverlay } from './components/LiveStatusOverlay';
 import { ErrorBanner, NoticeBanner } from './components/Panel';
 import { PartnersView } from './components/PartnersView';
 import { QuestBoard } from './components/QuestBoard';
-import { useAuth } from './hooks/useAuth';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { useFavors } from './hooks/useFavors';
 import { useForegroundSync } from './hooks/useForegroundSync';
 import { useInviteLink } from './hooks/useInviteLink';
 import { usePartners } from './hooks/usePartners';
 import { usePushNotifications } from './hooks/usePushNotifications';
 import { API_BASE_URL, IS_WEB, isApiUrlConfigured } from './services/api';
-import { MONO_FONT, useTheme } from './theme/palette';
+import { MONO_FONT } from './theme/palette';
 
 function PartnerQuestApp() {
-  const { palette, accentKey, setAccentKey } = useTheme();
+  const { palette } = useTheme();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isDesktop = width >= 900;
@@ -119,16 +120,11 @@ function PartnerQuestApp() {
     await auth.logout();
   }
 
-  async function handleSaveDisplayName(nextName: string): Promise<boolean> {
-    const wasEditing = editingDisplayName && !needsOnboarding;
-    const ok = await auth.updateDisplayName(nextName);
-    if (ok) {
-      setEditingDisplayName(false);
-      if (wasEditing) {
-        void favorsState.reloadFavors({ silent: true });
-      }
+  function handleDisplayNameSaved(wasEditing: boolean) {
+    setEditingDisplayName(false);
+    if (wasEditing) {
+      void favorsState.reloadFavors({ silent: true });
     }
-    return ok;
   }
 
   async function handleRefresh() {
@@ -236,7 +232,6 @@ function PartnerQuestApp() {
             <NoticeBanner
               tag="DEV"
               tone="amber"
-              palette={palette}
               message={`Set EXPO_PUBLIC_API_URL in apps/app/.env for a physical phone (using ${API_BASE_URL}).`}
             />
           )}
@@ -254,46 +249,25 @@ function PartnerQuestApp() {
               </Text>
             </View>
           ) : !auth.user ? (
-            <AuthView
-              submitting={auth.submitting}
-              error={auth.error}
-              invitePreview={invite.preview}
-              palette={palette}
-              onClearError={auth.clearError}
-              onLogin={auth.login}
-              onRegister={auth.register}
-            />
+            <AuthView invitePreview={invite.preview} />
           ) : showProfileStep ? (
             <DisplayNameOnboarding
               key={needsOnboarding ? 'onboarding' : 'edit'}
               mode={needsOnboarding ? 'onboarding' : 'edit'}
-              initialName={auth.user.displayName}
-              suggestedName={auth.user.displayName}
               invitePreview={invite.preview}
-              submitting={auth.submitting}
-              error={auth.error}
-              palette={palette}
-              onClearError={auth.clearError}
-              onSave={handleSaveDisplayName}
+              onSaved={() => handleDisplayNameSaved(!needsOnboarding)}
               onCancel={
-                needsOnboarding
-                  ? undefined
-                  : () => {
-                      auth.clearError();
-                      setEditingDisplayName(false);
-                    }
+                needsOnboarding ? undefined : () => setEditingDisplayName(false)
               }
             />
           ) : (
             <View style={styles.mainStack}>
               {invite.inviteCode && (
                 <InviteAlert
-                  currentUserId={auth.user.id}
                   preview={invite.preview}
                   loading={invite.loadingPreview}
                   accepting={invite.accepting}
                   error={invite.inviteError}
-                  palette={palette}
                   onAccept={() => void handleAcceptInvite()}
                   onDismiss={invite.dismissInvite}
                 />
@@ -302,7 +276,6 @@ function PartnerQuestApp() {
               {activeError && (
                 <ErrorBanner
                   message={activeError}
-                  palette={palette}
                   onDismiss={dismissActiveError}
                 />
               )}
@@ -311,14 +284,12 @@ function PartnerQuestApp() {
                 <QuestBoard
                   favors={favorsState.favors}
                   partners={partnersState.partners}
-                  currentUserId={auth.user.id}
                   filterPartnerId={favorsState.filterPartnerId}
                   loading={favorsState.loading}
                   refreshing={refreshing}
                   pendingFavorId={favorsState.pendingFavorId}
                   isDesktop={isDesktop}
                   isWideGrid={isWideGrid}
-                  palette={palette}
                   onSelectFilterPartner={favorsState.setFilterPartnerId}
                   onUpdateStatus={favorsState.changeFavorStatus}
                   onRefresh={() => void handleRefresh()}
@@ -332,7 +303,6 @@ function PartnerQuestApp() {
                   partners={partnersState.partners}
                   preferredPartnerId={preferredPartnerId}
                   submitting={favorsState.submitting}
-                  palette={palette}
                   onCreateFavor={handleCreateFavor}
                   onOpenPartnersTab={() => setActiveSection('partners')}
                 />
@@ -347,7 +317,6 @@ function PartnerQuestApp() {
                   creatingInvite={partnersState.creatingInvite}
                   revokingInviteId={partnersState.revokingInviteId}
                   removingPartnerId={partnersState.removingPartnerId}
-                  palette={palette}
                   onCreateInvite={partnersState.generateInvite}
                   onRevokeInvite={partnersState.revokeInvite}
                   onSelectPartnerForFavor={handleSelectPartnerForFavor}
@@ -372,17 +341,13 @@ function PartnerQuestApp() {
       {isDesktop ? (
         <View style={styles.desktopShell}>
           <AppSidebar
-            user={auth.user}
             activeSection={activeSection}
             questCount={favorsState.favors.length}
             partnerCount={partnersState.partners.length}
-            accentKey={accentKey}
-            palette={palette}
             onSelectSection={(next) => {
               setEditingDisplayName(false);
               setActiveSection(next);
             }}
-            onSelectAccent={setAccentKey}
             onEditDisplayName={workspaceReady ? openEditDisplayName : undefined}
             onLogout={() => void handleLogout()}
           />
@@ -391,8 +356,6 @@ function PartnerQuestApp() {
       ) : (
         <View style={styles.flexOne}>
           <MobileTopBar
-            user={auth.user}
-            palette={palette}
             onOpenDrawer={workspaceReady ? () => setDrawerOpen(true) : undefined}
             onGoHome={
               workspaceReady
@@ -420,17 +383,13 @@ function PartnerQuestApp() {
               >
                 <AppSidebar
                   isDrawer
-                  user={auth.user}
                   activeSection={activeSection}
                   questCount={favorsState.favors.length}
                   partnerCount={partnersState.partners.length}
-                  accentKey={accentKey}
-                  palette={palette}
                   onSelectSection={(next) => {
                     setEditingDisplayName(false);
                     setActiveSection(next);
                   }}
-                  onSelectAccent={setAccentKey}
                   onEditDisplayName={workspaceReady ? openEditDisplayName : undefined}
                   onLogout={() => void handleLogout()}
                   onCloseDrawer={() => setDrawerOpen(false)}
@@ -451,7 +410,6 @@ function PartnerQuestApp() {
           favors={favorsState.favors}
           lastSyncedAt={lastSyncedAt}
           syncing={syncing || refreshing}
-          palette={palette}
           onSyncNow={() => void runSilentSync()}
           onSelectPartner={(partnerId) => {
             favorsState.setFilterPartnerId(partnerId);
@@ -466,7 +424,11 @@ function PartnerQuestApp() {
 export function App() {
   return (
     <SafeAreaProvider>
-      <PartnerQuestApp />
+      <ThemeProvider>
+        <AuthProvider>
+          <PartnerQuestApp />
+        </AuthProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

@@ -9,7 +9,8 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-import { MONO_FONT, type Palette } from '../theme/palette';
+import { useTheme } from '../context/ThemeContext';
+import { MONO_FONT } from '../theme/palette';
 
 const WEEKS = 13;
 const DAYS_PER_WEEK = 7;
@@ -52,7 +53,6 @@ interface MonthMarker {
 
 interface RecentActivityProps {
   favors: Favor[];
-  palette: Palette;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -83,11 +83,8 @@ function countToLevel(count: number): 0 | 1 | 2 | 3 {
   return 3;
 }
 
-export function RecentActivity({
-  favors,
-  palette,
-  style,
-}: RecentActivityProps) {
+export function RecentActivity({ favors, style }: RecentActivityProps) {
+  const { palette } = useTheme();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [trackWidth, setTrackWidth] = useState(0);

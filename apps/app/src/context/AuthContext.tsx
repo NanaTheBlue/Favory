@@ -1,5 +1,13 @@
 import type { LoginInput, RegisterInput, User } from '@favory/api';
-import { useCallback, useEffect, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   fetchCurrentUser,
   IS_WEB,
@@ -10,11 +18,25 @@ import {
 } from '../services/api';
 import { clearAuthToken, loadAuthToken } from '../services/token-storage';
 
+export interface AuthContextValue {
+  user: User | null;
+  initializing: boolean;
+  submitting: boolean;
+  error: string | null;
+  register: (input: RegisterInput) => Promise<boolean>;
+  login: (input: LoginInput) => Promise<boolean>;
+  logout: () => Promise<void>;
+  updateDisplayName: (displayName: string) => Promise<boolean>;
+  clearError: () => void;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
 function getError(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
 }
 
-export function useAuth() {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [initializing, setInitializing] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -80,31 +102,57 @@ export function useAuth() {
     }
   }, []);
 
-  const updateDisplayName = useCallback(async (displayName: string): Promise<boolean> => {
-    setSubmitting(true);
-    setError(null);
-    try {
-      setUser(await updateProfile({ displayName }));
-      return true;
-    } catch (err) {
-      setError(getError(err, 'Could not update display name'));
-      return false;
-    } finally {
-      setSubmitting(false);
-    }
-  }, []);
+  const updateDisplayName = useCallback(
+    async (displayName: string): Promise<boolean> => {
+      setSubmitting(true);
+      setError(null);
+      try {
+        setUser(await updateProfile({ displayName }));
+        return true;
+      } catch (err) {
+        setError(getError(err, 'Could not update display name'));
+        return false;
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    []
+  );
 
   const clearError = useCallback(() => setError(null), []);
 
-  return {
-    user,
-    initializing,
-    submitting,
-    error,
-    register,
-    login,
-    logout,
-    updateDisplayName,
-    clearError,
-  };
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      initializing,
+      submitting,
+      error,
+      register,
+      login,
+      logout,
+      updateDisplayName,
+      clearError,
+    }),
+    [
+      user,
+      initializing,
+      submitting,
+      error,
+      register,
+      login,
+      logout,
+      updateDisplayName,
+      clearError,
+    ]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used inside an AuthProvider');
+  }
+  return ctx;
 }

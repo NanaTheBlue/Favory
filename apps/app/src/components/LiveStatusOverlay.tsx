@@ -1,14 +1,14 @@
 import type { Favor, Partner } from '@favory/api';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MONO_FONT, type Palette } from '../theme/palette';
+import { useTheme } from '../context/ThemeContext';
+import { MONO_FONT } from '../theme/palette';
 
 interface LiveStatusOverlayProps {
   partners: Partner[];
   favors: Favor[];
   lastSyncedAt: number | null;
   syncing: boolean;
-  palette: Palette;
   onSyncNow: () => void;
   onSelectPartner: (partnerId: string) => void;
 }
@@ -28,10 +28,10 @@ export function LiveStatusOverlay({
   favors,
   lastSyncedAt,
   syncing,
-  palette,
   onSyncNow,
   onSelectPartner,
 }: LiveStatusOverlayProps) {
+  const { palette } = useTheme();
   const [expanded, setExpanded] = useState(true);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
