@@ -38,7 +38,7 @@ import { API_BASE_URL, IS_WEB, isApiUrlConfigured } from './services/api';
 import { MONO_FONT } from './theme/palette';
 
 function PartnerQuestApp() {
-  const { palette, accentKey, setAccentKey } = useTheme();
+  const { palette } = useTheme();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isDesktop = width >= 900;
@@ -377,13 +377,10 @@ function PartnerQuestApp() {
             activeSection={activeSection}
             questCount={favorsState.favors.length}
             partnerCount={partnersState.partners.length}
-            accentKey={accentKey}
-            palette={palette}
             onSelectSection={(next) => {
               setEditingDisplayName(false);
               setActiveSection(next);
             }}
-            onSelectAccent={setAccentKey}
             onEditDisplayName={workspaceReady ? openEditDisplayName : undefined}
             onLogout={() => void handleLogout()}
           />
@@ -393,7 +390,6 @@ function PartnerQuestApp() {
         <View style={styles.flexOne}>
           <MobileTopBar
             user={auth.user}
-            palette={palette}
             onOpenDrawer={workspaceReady ? () => setDrawerOpen(true) : undefined}
             onGoHome={
               workspaceReady
@@ -425,13 +421,10 @@ function PartnerQuestApp() {
                   activeSection={activeSection}
                   questCount={favorsState.favors.length}
                   partnerCount={partnersState.partners.length}
-                  accentKey={accentKey}
-                  palette={palette}
                   onSelectSection={(next) => {
                     setEditingDisplayName(false);
                     setActiveSection(next);
                   }}
-                  onSelectAccent={setAccentKey}
                   onEditDisplayName={workspaceReady ? openEditDisplayName : undefined}
                   onLogout={() => void handleLogout()}
                   onCloseDrawer={() => setDrawerOpen(false)}
@@ -452,7 +445,6 @@ function PartnerQuestApp() {
           favors={favorsState.favors}
           lastSyncedAt={lastSyncedAt}
           syncing={syncing || refreshing}
-          palette={palette}
           onSyncNow={() => void runSilentSync()}
           onSelectPartner={(partnerId) => {
             favorsState.setFilterPartnerId(partnerId);

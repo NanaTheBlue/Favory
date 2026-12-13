@@ -172,7 +172,6 @@ export function QuestBoard({
           >
             <RecentActivity
               favors={favors}
-              palette={palette}
               style={styles.activityCardDesktop}
             />
           </View>
@@ -336,7 +335,7 @@ export function QuestBoard({
         </View>
       </Panel>
 
-      {!isDesktop && <RecentActivity favors={favors} palette={palette} />}
+      {!isDesktop && <RecentActivity favors={favors} />}
     </View>
   );
 }

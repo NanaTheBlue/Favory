@@ -1,12 +1,7 @@
 import type { User } from '@favory/api';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import {
-  ACCENT_KEYS,
-  ACCENT_PRESETS,
-  type AccentKey,
-  MONO_FONT,
-  type Palette,
-} from '../theme/palette';
+import { useTheme } from '../context/ThemeContext';
+import { ACCENT_KEYS, ACCENT_PRESETS, MONO_FONT } from '../theme/palette';
 
 export type AppSection = 'quests' | 'new' | 'partners';
 
@@ -15,11 +10,8 @@ interface AppSidebarProps {
   activeSection: AppSection;
   questCount: number;
   partnerCount: number;
-  accentKey: AccentKey;
-  palette: Palette;
   isDrawer?: boolean;
   onSelectSection: (section: AppSection) => void;
-  onSelectAccent: (accent: AccentKey) => void;
   onEditDisplayName?: () => void;
   onLogout: () => void;
   onCloseDrawer?: () => void;
@@ -30,15 +22,13 @@ export function AppSidebar({
   activeSection,
   questCount,
   partnerCount,
-  accentKey,
-  palette,
   isDrawer = false,
   onSelectSection,
-  onSelectAccent,
   onEditDisplayName,
   onLogout,
   onCloseDrawer,
 }: AppSidebarProps) {
+  const { palette, accentKey, setAccentKey } = useTheme();
   const navItems: Array<{
     key: AppSection;
     glyph: string;
@@ -160,7 +150,7 @@ export function AppSidebar({
                   role="button"
                   aria-label={`${preset.label} accent`}
                   aria-pressed={active}
-                  onPress={() => onSelectAccent(key)}
+                  onPress={() => setAccentKey(key)}
                   style={[
                     styles.swatchBtn,
                     {
@@ -237,7 +227,6 @@ export function AppSidebar({
 
 interface MobileTopBarProps {
   user: User | null;
-  palette: Palette;
   onOpenDrawer?: () => void;
   onGoHome?: () => void;
   onEditDisplayName?: () => void;
@@ -246,12 +235,12 @@ interface MobileTopBarProps {
 
 export function MobileTopBar({
   user,
-  palette,
   onOpenDrawer,
   onGoHome,
   onEditDisplayName,
   onLogout,
 }: MobileTopBarProps) {
+  const { palette } = useTheme();
   const showMenu = Boolean(user && onOpenDrawer);
 
   return (
