@@ -120,16 +120,11 @@ function PartnerQuestApp() {
     await auth.logout();
   }
 
-  async function handleSaveDisplayName(nextName: string): Promise<boolean> {
-    const wasEditing = editingDisplayName && !needsOnboarding;
-    const ok = await auth.updateDisplayName(nextName);
-    if (ok) {
-      setEditingDisplayName(false);
-      if (wasEditing) {
-        void favorsState.reloadFavors({ silent: true });
-      }
+  function handleDisplayNameSaved(wasEditing: boolean) {
+    setEditingDisplayName(false);
+    if (wasEditing) {
+      void favorsState.reloadFavors({ silent: true });
     }
-    return ok;
   }
 
   async function handleRefresh() {
@@ -254,32 +249,15 @@ function PartnerQuestApp() {
               </Text>
             </View>
           ) : !auth.user ? (
-            <AuthView
-              submitting={auth.submitting}
-              error={auth.error}
-              invitePreview={invite.preview}
-              onClearError={auth.clearError}
-              onLogin={auth.login}
-              onRegister={auth.register}
-            />
+            <AuthView invitePreview={invite.preview} />
           ) : showProfileStep ? (
             <DisplayNameOnboarding
               key={needsOnboarding ? 'onboarding' : 'edit'}
               mode={needsOnboarding ? 'onboarding' : 'edit'}
-              initialName={auth.user.displayName}
-              suggestedName={auth.user.displayName}
               invitePreview={invite.preview}
-              submitting={auth.submitting}
-              error={auth.error}
-              onClearError={auth.clearError}
-              onSave={handleSaveDisplayName}
+              onSaved={() => handleDisplayNameSaved(!needsOnboarding)}
               onCancel={
-                needsOnboarding
-                  ? undefined
-                  : () => {
-                      auth.clearError();
-                      setEditingDisplayName(false);
-                    }
+                needsOnboarding ? undefined : () => setEditingDisplayName(false)
               }
             />
           ) : (
