@@ -27,8 +27,8 @@ import { LiveStatusOverlay } from './components/LiveStatusOverlay';
 import { ErrorBanner, NoticeBanner } from './components/Panel';
 import { PartnersView } from './components/PartnersView';
 import { QuestBoard } from './components/QuestBoard';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
-import { useAuth } from './hooks/useAuth';
 import { useFavors } from './hooks/useFavors';
 import { useForegroundSync } from './hooks/useForegroundSync';
 import { useInviteLink } from './hooks/useInviteLink';
@@ -452,7 +452,9 @@ export function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <PartnerQuestApp />
+        <AuthProvider>
+          <PartnerQuestApp />
+        </AuthProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
