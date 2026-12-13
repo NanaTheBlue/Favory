@@ -13,7 +13,6 @@ type StatusFilter = 'all' | 'pending' | 'accepted' | 'done';
 interface QuestBoardProps {
   favors: Favor[];
   partners: Partner[];
-  currentUserId: string;
   filterPartnerId: string;
   loading: boolean;
   refreshing: boolean;
@@ -30,7 +29,6 @@ interface QuestBoardProps {
 export function QuestBoard({
   favors,
   partners,
-  currentUserId,
   filterPartnerId,
   loading,
   refreshing,
@@ -317,7 +315,6 @@ export function QuestBoard({
                 >
                   <FavorTicket
                     favor={favor}
-                    currentUserId={currentUserId}
                     busy={pendingFavorId === favor.id}
                     onUpdateStatus={onUpdateStatus}
                   />

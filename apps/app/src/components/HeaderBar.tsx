@@ -1,12 +1,11 @@
-import type { User } from '@favory/api';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { ACCENT_KEYS, ACCENT_PRESETS, MONO_FONT } from '../theme/palette';
 
 export type AppSection = 'quests' | 'new' | 'partners';
 
 interface AppSidebarProps {
-  user: User | null;
   activeSection: AppSection;
   questCount: number;
   partnerCount: number;
@@ -18,7 +17,6 @@ interface AppSidebarProps {
 }
 
 export function AppSidebar({
-  user,
   activeSection,
   questCount,
   partnerCount,
@@ -28,6 +26,7 @@ export function AppSidebar({
   onLogout,
   onCloseDrawer,
 }: AppSidebarProps) {
+  const { user } = useAuth();
   const { palette, accentKey, setAccentKey } = useTheme();
   const navItems: Array<{
     key: AppSection;
@@ -226,7 +225,6 @@ export function AppSidebar({
 }
 
 interface MobileTopBarProps {
-  user: User | null;
   onOpenDrawer?: () => void;
   onGoHome?: () => void;
   onEditDisplayName?: () => void;
@@ -234,12 +232,12 @@ interface MobileTopBarProps {
 }
 
 export function MobileTopBar({
-  user,
   onOpenDrawer,
   onGoHome,
   onEditDisplayName,
   onLogout,
 }: MobileTopBarProps) {
+  const { user } = useAuth();
   const { palette } = useTheme();
   const showMenu = Boolean(user && onOpenDrawer);
 

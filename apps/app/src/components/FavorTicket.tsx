@@ -1,12 +1,12 @@
 import type { Favor, UpdatableFavorStatus } from '@favory/api';
 import { StyleSheet, Text, View } from 'react-native';
+import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { getCategoryLabel, getStatusStyle, MONO_FONT } from '../theme/palette';
 import { ActionButton } from './Panel';
 
 interface FavorTicketProps {
   favor: Favor;
-  currentUserId: string;
   busy: boolean;
   onUpdateStatus: (favorId: string, status: UpdatableFavorStatus) => Promise<boolean>;
 }
@@ -25,11 +25,12 @@ function formatDirection(favor: Favor, currentUserId: string): string {
 
 export function FavorTicket({
   favor,
-  currentUserId,
   busy,
   onUpdateStatus,
 }: FavorTicketProps) {
+  const { user } = useAuth();
   const { palette } = useTheme();
+  const currentUserId = user?.id ?? '';
   const isRequester = favor.requesterId === currentUserId;
   const isRecipient = favor.recipientId === currentUserId;
   const isFinal =

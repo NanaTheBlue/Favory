@@ -264,7 +264,6 @@ function PartnerQuestApp() {
             <View style={styles.mainStack}>
               {invite.inviteCode && (
                 <InviteAlert
-                  currentUserId={auth.user.id}
                   preview={invite.preview}
                   loading={invite.loadingPreview}
                   accepting={invite.accepting}
@@ -285,7 +284,6 @@ function PartnerQuestApp() {
                 <QuestBoard
                   favors={favorsState.favors}
                   partners={partnersState.partners}
-                  currentUserId={auth.user.id}
                   filterPartnerId={favorsState.filterPartnerId}
                   loading={favorsState.loading}
                   refreshing={refreshing}
@@ -343,7 +341,6 @@ function PartnerQuestApp() {
       {isDesktop ? (
         <View style={styles.desktopShell}>
           <AppSidebar
-            user={auth.user}
             activeSection={activeSection}
             questCount={favorsState.favors.length}
             partnerCount={partnersState.partners.length}
@@ -359,7 +356,6 @@ function PartnerQuestApp() {
       ) : (
         <View style={styles.flexOne}>
           <MobileTopBar
-            user={auth.user}
             onOpenDrawer={workspaceReady ? () => setDrawerOpen(true) : undefined}
             onGoHome={
               workspaceReady
@@ -387,7 +383,6 @@ function PartnerQuestApp() {
               >
                 <AppSidebar
                   isDrawer
-                  user={auth.user}
                   activeSection={activeSection}
                   questCount={favorsState.favors.length}
                   partnerCount={partnersState.partners.length}

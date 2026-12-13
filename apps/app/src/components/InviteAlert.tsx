@@ -1,8 +1,8 @@
 import type { InvitePreview } from '@favory/api';
+import { useAuth } from '../context/AuthContext';
 import { ActionButton, NoticeBanner } from './Panel';
 
 interface InviteAlertProps {
-  currentUserId: string;
   preview: InvitePreview | null;
   loading: boolean;
   accepting: boolean;
@@ -12,7 +12,6 @@ interface InviteAlertProps {
 }
 
 export function InviteAlert({
-  currentUserId,
   preview,
   loading,
   accepting,
@@ -20,6 +19,7 @@ export function InviteAlert({
   onAccept,
   onDismiss,
 }: InviteAlertProps) {
+  const { user } = useAuth();
   if (loading) {
     return (
       <NoticeBanner
@@ -43,7 +43,7 @@ export function InviteAlert({
 
   if (!preview) return null;
 
-  const isOwnInvite = preview.inviterId === currentUserId;
+  const isOwnInvite = preview.inviterId === user?.id;
   const canAccept = !isOwnInvite && preview.status === 'active';
 
   const message = isOwnInvite
