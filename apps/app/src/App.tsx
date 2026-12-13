@@ -27,6 +27,7 @@ import { LiveStatusOverlay } from './components/LiveStatusOverlay';
 import { ErrorBanner, NoticeBanner } from './components/Panel';
 import { PartnersView } from './components/PartnersView';
 import { QuestBoard } from './components/QuestBoard';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { useAuth } from './hooks/useAuth';
 import { useFavors } from './hooks/useFavors';
 import { useForegroundSync } from './hooks/useForegroundSync';
@@ -34,7 +35,7 @@ import { useInviteLink } from './hooks/useInviteLink';
 import { usePartners } from './hooks/usePartners';
 import { usePushNotifications } from './hooks/usePushNotifications';
 import { API_BASE_URL, IS_WEB, isApiUrlConfigured } from './services/api';
-import { MONO_FONT, useTheme } from './theme/palette';
+import { MONO_FONT } from './theme/palette';
 
 function PartnerQuestApp() {
   const { palette, accentKey, setAccentKey } = useTheme();
@@ -466,7 +467,9 @@ function PartnerQuestApp() {
 export function App() {
   return (
     <SafeAreaProvider>
-      <PartnerQuestApp />
+      <ThemeProvider>
+        <PartnerQuestApp />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

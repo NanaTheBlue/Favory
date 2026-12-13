@@ -1,5 +1,4 @@
 import type { FavorCategory, FavorStatus } from '@favory/api';
-import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 export type AccentKey = 'rose' | 'amber' | 'emerald' | 'ice';
@@ -119,47 +118,6 @@ export const MONO_FONT = Platform.select({
   ios: 'Menlo',
   default: 'monospace',
 });
-
-const ACCENT_STORAGE_KEY = 'partnerquest_accent';
-
-function readStoredAccent(): AccentKey {
-  if (Platform.OS !== 'web' || typeof window === 'undefined') return 'rose';
-  try {
-    const saved = window.localStorage.getItem(ACCENT_STORAGE_KEY) as AccentKey | null;
-    return saved && saved in ACCENT_PRESETS ? saved : 'rose';
-  } catch {
-    return 'rose';
-  }
-}
-
-export function useTheme() {
-  const [accentKey, setAccentKeyState] = useState<AccentKey>(readStoredAccent);
-
-  const setAccentKey = useCallback((next: AccentKey) => {
-    setAccentKeyState(next);
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(ACCENT_STORAGE_KEY, next);
-      } catch {
-        // Ignore private browsing storage restrictions
-      }
-    }
-  }, []);
-
-  // Ensure web document background matches dark backdrop with zero flash
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    document.documentElement.style.backgroundColor = '#120d14';
-    document.body.style.backgroundColor = '#120d14';
-    document.body.style.color = '#f2eef7';
-  }, []);
-
-  return {
-    palette: buildPalette(accentKey),
-    accentKey,
-    setAccentKey,
-  };
-}
 
 export function getCategoryLabel(category: FavorCategory): string {
   switch (category) {
