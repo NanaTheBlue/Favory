@@ -1,7 +1,8 @@
 import type { InvitePreview } from '@favory/api';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { MONO_FONT, type Palette } from '../theme/palette';
+import { useTheme } from '../context/ThemeContext';
+import { MONO_FONT } from '../theme/palette';
 import {
   ActionButton,
   ErrorBanner,
@@ -18,7 +19,6 @@ interface DisplayNameOnboardingProps {
   invitePreview: InvitePreview | null;
   submitting: boolean;
   error: string | null;
-  palette: Palette;
   onClearError: () => void;
   onSave: (displayName: string) => Promise<boolean>;
   onCancel?: () => void;
@@ -31,11 +31,11 @@ export function DisplayNameOnboarding({
   invitePreview,
   submitting,
   error,
-  palette,
   onClearError,
   onSave,
   onCancel,
 }: DisplayNameOnboardingProps) {
+  const { palette } = useTheme();
   const [displayName, setDisplayName] = useState(
     mode === 'edit' ? initialName : ''
   );
@@ -55,19 +55,15 @@ export function DisplayNameOnboarding({
           <NoticeBanner
             tag="INVITE"
             tone="accent"
-            palette={palette}
             message={`Choose your display name to finish pairing with ${invitePreview.inviterDisplayName}.`}
           />
         )}
 
-      {error && (
-        <ErrorBanner message={error} palette={palette} onDismiss={onClearError} />
-      )}
+      {error && <ErrorBanner message={error} onDismiss={onClearError} />}
 
       <Panel
         title={mode === 'onboarding' ? 'CHOOSE DISPLAY NAME' : 'EDIT DISPLAY NAME'}
         meta={mode === 'onboarding' ? 'STEP 2 / 2' : 'PROFILE'}
-        palette={palette}
       >
         <Text style={[styles.hint, { color: palette.textMuted }]}>
           {mode === 'onboarding'
@@ -80,7 +76,6 @@ export function DisplayNameOnboarding({
             label="Display name"
             name="name"
             required
-            palette={palette}
             value={displayName}
             onChangeText={setDisplayName}
             placeholder={suggestedName || 'Alex'}
@@ -102,7 +97,6 @@ export function DisplayNameOnboarding({
                 variant="secondary"
                 disabled={submitting}
                 label="CANCEL"
-                palette={palette}
                 style={styles.flexOne}
                 onPress={onCancel}
               />
@@ -112,7 +106,6 @@ export function DisplayNameOnboarding({
                   variant="primary"
                   disabled={submitting || !trimmed}
                   label={submitting ? 'SAVING...' : 'SAVE NAME'}
-                  palette={palette}
                   onPress={() => void handleSubmit()}
                 />
               </View>
@@ -123,7 +116,6 @@ export function DisplayNameOnboarding({
               variant="primary"
               disabled={submitting || !trimmed}
               label={submitting ? 'SAVING...' : 'CONTINUE →'}
-              palette={palette}
               onPress={() => void handleSubmit()}
             />
           )}

@@ -1,5 +1,4 @@
 import type { InvitePreview } from '@favory/api';
-import type { Palette } from '../theme/palette';
 import { ActionButton, NoticeBanner } from './Panel';
 
 interface InviteAlertProps {
@@ -8,7 +7,6 @@ interface InviteAlertProps {
   loading: boolean;
   accepting: boolean;
   error: string | null;
-  palette: Palette;
   onAccept: () => void;
   onDismiss: () => void;
 }
@@ -19,7 +17,6 @@ export function InviteAlert({
   loading,
   accepting,
   error,
-  palette,
   onAccept,
   onDismiss,
 }: InviteAlertProps) {
@@ -28,7 +25,6 @@ export function InviteAlert({
       <NoticeBanner
         tag="INVITE"
         tone="accent"
-        palette={palette}
         message="Checking invite link..."
       />
     );
@@ -39,7 +35,6 @@ export function InviteAlert({
       <NoticeBanner
         tag="INVITE"
         tone="danger"
-        palette={palette}
         message={error}
         onDismiss={onDismiss}
       />
@@ -61,7 +56,6 @@ export function InviteAlert({
     <NoticeBanner
       tag="INVITE"
       tone={canAccept ? 'accent' : 'amber'}
-      palette={palette}
       message={message}
       onDismiss={onDismiss}
       actions={
@@ -76,7 +70,6 @@ export function InviteAlert({
                   ? 'PAIRING...'
                   : `PAIR WITH ${preview.inviterDisplayName.toUpperCase()}`
               }
-              palette={palette}
               onPress={onAccept}
             />
             <ActionButton
@@ -84,7 +77,6 @@ export function InviteAlert({
               variant="secondary"
               disabled={accepting}
               label="DISMISS"
-              palette={palette}
               onPress={onDismiss}
             />
           </>

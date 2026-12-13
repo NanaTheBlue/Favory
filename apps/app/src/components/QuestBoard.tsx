@@ -1,8 +1,9 @@
 import type { Favor, Partner, UpdatableFavorStatus } from '@favory/api';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTheme } from '../context/ThemeContext';
 import { IS_WEB } from '../services/api';
-import { MONO_FONT, type Palette } from '../theme/palette';
+import { MONO_FONT } from '../theme/palette';
 import { FavorTicket } from './FavorTicket';
 import { ActionButton, Panel } from './Panel';
 import { RecentActivity } from './RecentActivity';
@@ -19,7 +20,6 @@ interface QuestBoardProps {
   pendingFavorId: string | null;
   isDesktop: boolean;
   isWideGrid: boolean;
-  palette: Palette;
   onSelectFilterPartner: (partnerId: string) => void;
   onUpdateStatus: (favorId: string, status: UpdatableFavorStatus) => Promise<boolean>;
   onRefresh: () => void;
@@ -37,13 +37,13 @@ export function QuestBoard({
   pendingFavorId,
   isDesktop,
   isWideGrid,
-  palette,
   onSelectFilterPartner,
   onUpdateStatus,
   onRefresh,
   onOpenNewQuest,
   onOpenPartners,
 }: QuestBoardProps) {
+  const { palette } = useTheme();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   const waitingCount = favors.filter((f) => f.status === 'pending').length;
@@ -107,14 +107,12 @@ export function QuestBoard({
                 size="sm"
                 variant="primary"
                 label="+ NEW QUEST"
-                palette={palette}
                 onPress={onOpenNewQuest}
               />
               <ActionButton
                 size="sm"
                 variant="secondary"
                 label={`PARTNERS (${partners.length})`}
-                palette={palette}
                 onPress={onOpenPartners}
               />
               {IS_WEB && (
@@ -123,7 +121,6 @@ export function QuestBoard({
                   variant="secondary"
                   disabled={refreshing}
                   label={refreshing ? 'SYNCING...' : '↻ SYNC'}
-                  palette={palette}
                   onPress={onRefresh}
                 />
               )}
@@ -183,7 +180,6 @@ export function QuestBoard({
           title="PAIR UP FIRST"
           tone="amber"
           dotColor={palette.amber}
-          palette={palette}
         >
           <View style={styles.calloutRow}>
             <Text style={[styles.calloutText, { color: palette.textSecondary }]}>
@@ -194,7 +190,6 @@ export function QuestBoard({
               size="sm"
               variant="primary"
               label="OPEN PARTNERS →"
-              palette={palette}
               onPress={onOpenPartners}
             />
           </View>
@@ -204,7 +199,6 @@ export function QuestBoard({
       <Panel
         title="QUESTS"
         meta={`${visibleFavors.length} ${visibleFavors.length === 1 ? 'LISTING' : 'LISTINGS'}`}
-        palette={palette}
       >
         <View style={styles.boardBody}>
           <View style={styles.filterBar}>
@@ -325,7 +319,6 @@ export function QuestBoard({
                     favor={favor}
                     currentUserId={currentUserId}
                     busy={pendingFavorId === favor.id}
-                    palette={palette}
                     onUpdateStatus={onUpdateStatus}
                   />
                 </View>

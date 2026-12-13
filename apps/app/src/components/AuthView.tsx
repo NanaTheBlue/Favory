@@ -1,8 +1,9 @@
 import type { InvitePreview, LoginInput, RegisterInput } from '@favory/api';
 import { type ComponentRef, useRef, useState } from 'react';
 import { StyleSheet, Text, type TextInput, View } from 'react-native';
+import { useTheme } from '../context/ThemeContext';
 import { IS_WEB } from '../services/api';
-import { MONO_FONT, type Palette } from '../theme/palette';
+import { MONO_FONT } from '../theme/palette';
 import {
   ActionButton,
   ErrorBanner,
@@ -16,7 +17,6 @@ interface AuthViewProps {
   submitting: boolean;
   error: string | null;
   invitePreview: InvitePreview | null;
-  palette: Palette;
   onClearError: () => void;
   onLogin: (input: LoginInput) => Promise<boolean>;
   onRegister: (input: RegisterInput) => Promise<boolean>;
@@ -26,11 +26,11 @@ export function AuthView({
   submitting,
   error,
   invitePreview,
-  palette,
   onClearError,
   onLogin,
   onRegister,
 }: AuthViewProps) {
+  const { palette } = useTheme();
   const [mode, setMode] = useState<'register' | 'login'>('register');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -88,19 +88,15 @@ export function AuthView({
         <NoticeBanner
           tag="INVITE"
           tone="accent"
-          palette={palette}
           message={`${invitePreview.inviterDisplayName} invited you to pair up. Sign in or create an account to continue.`}
         />
       )}
 
-      {error && (
-        <ErrorBanner message={error} palette={palette} onDismiss={onClearError} />
-      )}
+      {error && <ErrorBanner message={error} onDismiss={onClearError} />}
 
       <Panel
         title={mode === 'register' ? 'CREATE ACCOUNT' : 'SIGN IN'}
         meta={mode === 'register' ? 'STEP 1 / 2' : 'EXISTING'}
-        palette={palette}
       >
         <View style={styles.modeRow} role="tablist" aria-label="Account mode">
           <ActionButton
@@ -109,7 +105,6 @@ export function AuthView({
             size="sm"
             variant={mode === 'register' ? 'accentOutline' : 'secondary'}
             label="REGISTER"
-            palette={palette}
             style={styles.flexOne}
             onPress={() => switchMode('register')}
           />
@@ -119,7 +114,6 @@ export function AuthView({
             size="sm"
             variant={mode === 'login' ? 'accentOutline' : 'secondary'}
             label="SIGN IN"
-            palette={palette}
             style={styles.flexOne}
             onPress={() => switchMode('login')}
           />
@@ -130,7 +124,6 @@ export function AuthView({
             label="Email"
             name="email"
             required
-            palette={palette}
             value={email}
             onChangeText={setEmail}
             placeholder="you@example.com"
@@ -155,7 +148,6 @@ export function AuthView({
             name="password"
             required
             showPasswordToggle
-            palette={palette}
             value={password}
             onChangeText={setPassword}
             placeholder={mode === 'register' ? '8+ characters' : 'Enter password'}
@@ -187,7 +179,6 @@ export function AuthView({
                   ? 'CREATE ACCOUNT →'
                   : 'SIGN IN →'
             }
-            palette={palette}
             onPress={() => void handleSubmit()}
           />
         </FormContainer>

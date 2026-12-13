@@ -1,8 +1,9 @@
 import type { FavorCategory, FavorRole, Partner } from '@favory/api';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTheme } from '../context/ThemeContext';
 import type { CreateFavorPayload } from '../services/api';
-import { getCategoryLabel, MONO_FONT, type Palette } from '../theme/palette';
+import { getCategoryLabel, MONO_FONT } from '../theme/palette';
 import { ActionButton, FieldInput, FormContainer, Panel } from './Panel';
 
 const CATEGORIES: readonly FavorCategory[] = [
@@ -18,7 +19,6 @@ interface FavorComposerProps {
   partners: Partner[];
   preferredPartnerId: string;
   submitting: boolean;
-  palette: Palette;
   onCreateFavor: (payload: CreateFavorPayload) => Promise<boolean>;
   onOpenPartnersTab: () => void;
 }
@@ -27,10 +27,10 @@ export function FavorComposer({
   partners,
   preferredPartnerId,
   submitting,
-  palette,
   onCreateFavor,
   onOpenPartnersTab,
 }: FavorComposerProps) {
+  const { palette } = useTheme();
   const [selectedPartnerId, setSelectedPartnerId] = useState(preferredPartnerId);
   const [role, setRole] = useState<FavorRole>('request');
   const [category, setCategory] = useState<FavorCategory>('general');
@@ -45,7 +45,6 @@ export function FavorComposer({
           meta="NO PARTNER"
           tone="amber"
           dotColor={palette.amber}
-          palette={palette}
         >
           <View style={styles.emptyBox}>
             <Text style={[styles.emptyCopy, { color: palette.textSecondary }]}>
@@ -54,7 +53,6 @@ export function FavorComposer({
             <ActionButton
               variant="primary"
               label="OPEN PARTNERS →"
-              palette={palette}
               onPress={onOpenPartnersTab}
             />
           </View>
@@ -94,7 +92,6 @@ export function FavorComposer({
         title="NEW QUEST"
         meta={role === 'offer' ? 'OFFER' : 'REQUEST'}
         dotColor={role === 'offer' ? palette.green : palette.accent}
-        palette={palette}
       >
         <FormContainer onSubmit={() => void handleSubmit()} gap={14}>
           <View
@@ -107,7 +104,6 @@ export function FavorComposer({
               variant={role === 'request' ? 'accentOutline' : 'secondary'}
               selected={role === 'request'}
               label="ASK PARTNER"
-              palette={palette}
               style={styles.flexOne}
               onPress={() => setRole('request')}
             />
@@ -116,7 +112,6 @@ export function FavorComposer({
               variant={role === 'offer' ? 'success' : 'secondary'}
               selected={role === 'offer'}
               label="OFFER QUEST"
-              palette={palette}
               style={styles.flexOne}
               onPress={() => setRole('offer')}
             />
@@ -163,7 +158,6 @@ export function FavorComposer({
             label={role === 'request' ? 'What do you need?' : 'What are you offering?'}
             name="title"
             required
-            palette={palette}
             value={title}
             onChangeText={setTitle}
             maxLength={120}
@@ -217,7 +211,6 @@ export function FavorComposer({
           <FieldInput
             label="Note (optional)"
             name="description"
-            palette={palette}
             value={description}
             onChangeText={setDescription}
             maxLength={1000}
@@ -239,7 +232,6 @@ export function FavorComposer({
                   ? '+ POST QUEST'
                   : '+ POST OFFER'
             }
-            palette={palette}
             onPress={() => void handleSubmit()}
           />
         </FormContainer>

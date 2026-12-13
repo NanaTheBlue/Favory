@@ -237,7 +237,6 @@ function PartnerQuestApp() {
             <NoticeBanner
               tag="DEV"
               tone="amber"
-              palette={palette}
               message={`Set EXPO_PUBLIC_API_URL in apps/app/.env for a physical phone (using ${API_BASE_URL}).`}
             />
           )}
@@ -259,7 +258,6 @@ function PartnerQuestApp() {
               submitting={auth.submitting}
               error={auth.error}
               invitePreview={invite.preview}
-              palette={palette}
               onClearError={auth.clearError}
               onLogin={auth.login}
               onRegister={auth.register}
@@ -273,7 +271,6 @@ function PartnerQuestApp() {
               invitePreview={invite.preview}
               submitting={auth.submitting}
               error={auth.error}
-              palette={palette}
               onClearError={auth.clearError}
               onSave={handleSaveDisplayName}
               onCancel={
@@ -294,7 +291,6 @@ function PartnerQuestApp() {
                   loading={invite.loadingPreview}
                   accepting={invite.accepting}
                   error={invite.inviteError}
-                  palette={palette}
                   onAccept={() => void handleAcceptInvite()}
                   onDismiss={invite.dismissInvite}
                 />
@@ -303,7 +299,6 @@ function PartnerQuestApp() {
               {activeError && (
                 <ErrorBanner
                   message={activeError}
-                  palette={palette}
                   onDismiss={dismissActiveError}
                 />
               )}
@@ -319,7 +314,6 @@ function PartnerQuestApp() {
                   pendingFavorId={favorsState.pendingFavorId}
                   isDesktop={isDesktop}
                   isWideGrid={isWideGrid}
-                  palette={palette}
                   onSelectFilterPartner={favorsState.setFilterPartnerId}
                   onUpdateStatus={favorsState.changeFavorStatus}
                   onRefresh={() => void handleRefresh()}
@@ -333,7 +327,6 @@ function PartnerQuestApp() {
                   partners={partnersState.partners}
                   preferredPartnerId={preferredPartnerId}
                   submitting={favorsState.submitting}
-                  palette={palette}
                   onCreateFavor={handleCreateFavor}
                   onOpenPartnersTab={() => setActiveSection('partners')}
                 />
@@ -348,7 +341,6 @@ function PartnerQuestApp() {
                   creatingInvite={partnersState.creatingInvite}
                   revokingInviteId={partnersState.revokingInviteId}
                   removingPartnerId={partnersState.removingPartnerId}
-                  palette={palette}
                   onCreateInvite={partnersState.generateInvite}
                   onRevokeInvite={partnersState.revokeInvite}
                   onSelectPartnerForFavor={handleSelectPartnerForFavor}
