@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { getCategoryLabel, getStatusStyle, MONO_FONT } from '../theme/palette';
-import { ActionButton } from './Panel';
+import { ActionButton, StatusDot } from './Panel';
 
 interface FavorTicketProps {
   favor: Favor;
@@ -55,10 +55,7 @@ export function FavorTicket({
     >
       <View style={styles.topRow}>
         <View style={styles.titleRow}>
-          <View
-            aria-hidden
-            style={[styles.statusDot, { backgroundColor: status.dot }]}
-          />
+          <StatusDot color={status.dot} />
           <Text style={[styles.title, { color: palette.text }]}>{favor.title}</Text>
         </View>
         <Text style={[styles.statusLabel, { color: status.fg }]}>
@@ -150,11 +147,6 @@ const styles = StyleSheet.create({
     gap: 8,
     flex: 1,
     minWidth: 0,
-  },
-  statusDot: {
-    width: 6,
-    height: 6,
-    flexShrink: 0,
   },
   title: {
     fontSize: 14,

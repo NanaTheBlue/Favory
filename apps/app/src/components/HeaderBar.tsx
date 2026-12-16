@@ -4,6 +4,15 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { MONO_FONT } from '../theme/palette';
+import { StatusDot } from './Panel';
+
+interface NavItem {
+  href: Href;
+  path: string;
+  glyph: string;
+  label: string;
+  count?: number;
+}
 
 interface AppSidebarProps {
   isDrawer?: boolean;
@@ -19,38 +28,36 @@ export function AppSidebar({
   const workspace = useWorkspace();
   const pathname = usePathname();
   const router = useRouter();
-  const navItems: Array<{
-    href: Href;
-    path: string;
-    glyph: string;
-    label: string;
-    count?: number;
-  }> = [
+  const canNavigate = workspace.workspaceReady;
+
+  const navGroups: Array<{ title: string; items: NavItem[] }> = [
     {
-      href: '/',
-      path: '/',
-      glyph: '□',
-      label: 'QUESTS',
-      count: workspace.favors.length,
+      title: '// WORKSPACE',
+      items: [
+        {
+          href: '/',
+          path: '/',
+          glyph: '□',
+          label: 'QUESTS',
+          count: workspace.favors.length,
+        },
+        { href: '/new', path: '/new', glyph: '+', label: 'NEW QUEST' },
+        {
+          href: '/partners',
+          path: '/partners',
+          glyph: '◇',
+          label: 'PARTNERS',
+          count: workspace.partners.length,
+        },
+      ],
     },
-    { href: '/new', path: '/new', glyph: '+', label: 'NEW QUEST' },
     {
-      href: '/partners',
-      path: '/partners',
-      glyph: '◇',
-      label: 'PARTNERS',
-      count: workspace.partners.length,
+      title: '// SYSTEM',
+      items: [
+        { href: '/settings', path: '/settings', glyph: '◎', label: 'SETTINGS' },
+      ],
     },
   ];
-
-  const systemItems: Array<{
-    href: Href;
-    path: string;
-    glyph: string;
-    label: string;
-  }> = [{ href: '/settings', path: '/settings', glyph: '◎', label: 'SETTINGS' }];
-
-  const canNavigate = workspace.workspaceReady;
 
   return (
     <View
@@ -88,114 +95,75 @@ export function AppSidebar({
       </View>
 
       <View style={styles.navBody}>
-        {canNavigate && (
-          <View style={styles.navGroup}>
-            <Text style={[styles.groupLabel, { color: palette.textDim }]}>
-              // WORKSPACE
-            </Text>
-            {navItems.map((item) => {
-              const active =
-                item.path === '/'
-                  ? pathname === '/' || pathname === ''
-                  : pathname === item.path;
-              return (
-                <Pressable
-                  key={item.path}
-                  role="tab"
-                  aria-selected={active}
-                  onPress={() => {
-                    if (!active) router.push(item.href);
-                    onCloseDrawer?.();
-                  }}
-                  style={[
-                    styles.navItem,
-                    {
-                      backgroundColor: active ? palette.accentSoft : 'transparent',
-                      borderColor: active ? palette.accentBorder : 'transparent',
-                    },
-                  ]}
-                >
-                  <View style={styles.navItemLeft}>
-                    <Text
-                      style={[
-                        styles.navGlyph,
-                        { color: active ? palette.accent : palette.textDim },
-                      ]}
-                    >
-                      {item.glyph}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.navLabel,
-                        { color: active ? palette.accent : palette.textSecondary },
-                      ]}
-                    >
-                      {item.label}
-                    </Text>
-                  </View>
-                  {typeof item.count === 'number' && (
-                    <Text
-                      style={[
-                        styles.navCount,
-                        { color: active ? palette.accent : palette.textDim },
-                      ]}
-                    >
-                      {item.count}
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
-
-        {canNavigate && (
-          <View style={styles.navGroup}>
-            <Text style={[styles.groupLabel, { color: palette.textDim }]}>
-              // SYSTEM
-            </Text>
-            {systemItems.map((item) => {
-              const active = pathname === item.path;
-              return (
-                <Pressable
-                  key={item.path}
-                  role="tab"
-                  aria-selected={active}
-                  onPress={() => {
-                    if (!active) router.push(item.href);
-                    onCloseDrawer?.();
-                  }}
-                  style={[
-                    styles.navItem,
-                    {
-                      backgroundColor: active ? palette.accentSoft : 'transparent',
-                      borderColor: active ? palette.accentBorder : 'transparent',
-                    },
-                  ]}
-                >
-                  <View style={styles.navItemLeft}>
-                    <Text
-                      style={[
-                        styles.navGlyph,
-                        { color: active ? palette.accent : palette.textDim },
-                      ]}
-                    >
-                      {item.glyph}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.navLabel,
-                        { color: active ? palette.accent : palette.textSecondary },
-                      ]}
-                    >
-                      {item.label}
-                    </Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
+        {canNavigate &&
+          navGroups.map((group) => (
+            <View key={group.title} style={styles.navGroup}>
+              <Text style={[styles.groupLabel, { color: palette.textDim }]}>
+                {group.title}
+              </Text>
+              {group.items.map((item) => {
+                const active =
+                  item.path === '/'
+                    ? pathname === '/' || pathname === ''
+                    : pathname === item.path;
+                return (
+                  <Pressable
+                    key={item.path}
+                    role="tab"
+                    aria-selected={active}
+                    onPress={() => {
+                      if (!active) router.push(item.href);
+                      onCloseDrawer?.();
+                    }}
+                    style={[
+                      styles.navItem,
+                      {
+                        backgroundColor: active
+                          ? palette.accentSoft
+                          : 'transparent',
+                        borderColor: active
+                          ? palette.accentBorder
+                          : 'transparent',
+                      },
+                    ]}
+                  >
+                    <View style={styles.navItemLeft}>
+                      <Text
+                        style={[
+                          styles.navGlyph,
+                          { color: active ? palette.accent : palette.textDim },
+                        ]}
+                      >
+                        {item.glyph}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.navLabel,
+                          {
+                            color: active
+                              ? palette.accent
+                              : palette.textSecondary,
+                          },
+                        ]}
+                      >
+                        {item.label}
+                      </Text>
+                    </View>
+                    {typeof item.count === 'number' && (
+                      <Text
+                        style={[
+                          styles.navCount,
+                          { color: active ? palette.accent : palette.textDim },
+                        ]}
+                      >
+                        {item.count}
+                      </Text>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
       </View>
 
       {user && (
@@ -217,7 +185,7 @@ export function AppSidebar({
                 },
               ]}
             >
-              <View style={[styles.playerDot, { backgroundColor: palette.green }]} />
+              <StatusDot color={palette.green} />
               <Text
                 numberOfLines={1}
                 style={[styles.playerName, { color: palette.text }]}
@@ -293,23 +261,14 @@ export function MobileTopBar({ onOpenDrawer }: MobileTopBarProps) {
       </View>
 
       <View style={styles.mobileCenter}>
-        {canGoHome ? (
-          <Pressable
-            role="button"
-            aria-label="Go to quest board"
-            onPress={() => {
-              if (pathname !== '/') router.push('/');
-            }}
-          >
-            <Text
-              role="heading"
-              aria-level={1}
-              style={[styles.mobileBrand, { color: palette.text }]}
-            >
-              PARTNERQUEST
-            </Text>
-          </Pressable>
-        ) : (
+        <Pressable
+          role={canGoHome ? 'button' : undefined}
+          aria-label={canGoHome ? 'Go to quest board' : undefined}
+          disabled={!canGoHome}
+          onPress={() => {
+            if (pathname !== '/') router.push('/');
+          }}
+        >
           <Text
             role="heading"
             aria-level={1}
@@ -317,7 +276,7 @@ export function MobileTopBar({ onOpenDrawer }: MobileTopBarProps) {
           >
             PARTNERQUEST
           </Text>
-        )}
+        </Pressable>
       </View>
 
       <View style={[styles.mobileSide, styles.mobileSideRight]}>
@@ -340,7 +299,7 @@ export function MobileTopBar({ onOpenDrawer }: MobileTopBarProps) {
                 },
               ]}
             >
-              <View style={[styles.playerDot, { backgroundColor: palette.green }]} />
+              <StatusDot color={palette.green} />
               <Text
                 numberOfLines={1}
                 style={[styles.mobileActionText, { color: palette.text }]}
@@ -469,10 +428,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 8,
     borderWidth: 1,
-  },
-  playerDot: {
-    width: 6,
-    height: 6,
   },
   playerName: {
     flex: 1,

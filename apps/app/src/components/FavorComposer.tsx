@@ -1,10 +1,10 @@
 import type { FavorCategory, FavorRole, Partner } from '@favory/api';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import type { CreateFavorPayload } from '../services/api';
 import { getCategoryLabel, MONO_FONT } from '../theme/palette';
-import { ActionButton, FieldInput, FormContainer, Panel } from './Panel';
+import { ActionButton, Chip, FieldInput, FormContainer, Panel } from './Panel';
 
 const CATEGORIES: readonly FavorCategory[] = [
   'general',
@@ -120,37 +120,15 @@ export function FavorComposer({
           <View style={styles.field}>
             <Text style={[styles.label, { color: palette.textMuted }]}>PARTNER</Text>
             <View role="group" aria-label="Choose partner" style={styles.chips}>
-              {partners.map((partner) => {
-                const selected = partner.id === effectivePartnerId;
-                return (
-                  <Pressable
-                    key={partner.id}
-                    role="button"
-                    aria-pressed={selected}
-                    onPress={() => setSelectedPartnerId(partner.id)}
-                    style={[
-                      styles.chip,
-                      {
-                        borderColor: selected
-                          ? palette.accentBorder
-                          : palette.border,
-                        backgroundColor: selected
-                          ? palette.accentSoft
-                          : palette.surfaceInset,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        { color: selected ? palette.accent : palette.textSecondary },
-                      ]}
-                    >
-                      {partner.displayName.toUpperCase()}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              {partners.map((partner) => (
+                <Chip
+                  key={partner.id}
+                  label={partner.displayName.toUpperCase()}
+                  tone="accent"
+                  selected={partner.id === effectivePartnerId}
+                  onPress={() => setSelectedPartnerId(partner.id)}
+                />
+              ))}
             </View>
           </View>
 
@@ -173,38 +151,16 @@ export function FavorComposer({
           <View style={styles.field}>
             <Text style={[styles.label, { color: palette.textMuted }]}>CATEGORY</Text>
             <View role="group" aria-label="Quest category" style={styles.chips}>
-              {CATEGORIES.map((catKey) => {
-                const selected = category === catKey;
-                return (
-                  <Pressable
-                    key={catKey}
-                    role="button"
-                    aria-pressed={selected}
-                    disabled={submitting}
-                    onPress={() => setCategory(catKey)}
-                    style={[
-                      styles.chip,
-                      {
-                        borderColor: selected
-                          ? palette.greenBorder
-                          : palette.border,
-                        backgroundColor: selected
-                          ? palette.greenSoft
-                          : palette.surfaceInset,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        { color: selected ? palette.green : palette.textMuted },
-                      ]}
-                    >
-                      {getCategoryLabel(catKey)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              {CATEGORIES.map((catKey) => (
+                <Chip
+                  key={catKey}
+                  label={getCategoryLabel(catKey)}
+                  tone="green"
+                  selected={category === catKey}
+                  disabled={submitting}
+                  onPress={() => setCategory(catKey)}
+                />
+              ))}
             </View>
           </View>
 
@@ -276,16 +232,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-  },
-  chip: {
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  chipText: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.6,
   },
 });

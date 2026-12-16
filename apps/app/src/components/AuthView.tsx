@@ -12,6 +12,7 @@ import {
   FormContainer,
   NoticeBanner,
   Panel,
+  StatusDot,
 } from './Panel';
 
 interface AuthViewProps {
@@ -60,7 +61,7 @@ export function AuthView({ invitePreview }: AuthViewProps) {
         ]}
       >
         <View style={styles.eyebrowRow}>
-          <View style={[styles.liveDot, { backgroundColor: palette.accent }]} />
+          <StatusDot color={palette.accent} />
           <Text style={[styles.eyebrow, { color: palette.textMuted }]}>
             PARTNERQUEST · SHARED LOG
           </Text>
@@ -194,10 +195,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-  },
-  liveDot: {
-    width: 6,
-    height: 6,
   },
   eyebrow: {
     fontFamily: MONO_FONT,

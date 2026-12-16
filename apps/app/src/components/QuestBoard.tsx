@@ -1,11 +1,11 @@
 import type { Favor, Partner, UpdatableFavorStatus } from '@favory/api';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { IS_WEB } from '../services/api';
 import { MONO_FONT } from '../theme/palette';
 import { FavorTicket } from './FavorTicket';
-import { ActionButton, Panel } from './Panel';
+import { ActionButton, Chip, Panel, StatusDot } from './Panel';
 import { RecentActivity } from './RecentActivity';
 
 type StatusFilter = 'all' | 'pending' | 'accepted' | 'done';
@@ -80,14 +80,8 @@ export function QuestBoard({
         >
           <View style={styles.heroLeft}>
             <View style={styles.liveRow}>
-              <View
-                style={[
-                  styles.liveDot,
-                  {
-                    backgroundColor:
-                      partners.length > 0 ? palette.green : palette.amber,
-                  },
-                ]}
+              <StatusDot
+                color={partners.length > 0 ? palette.green : palette.amber}
               />
               <Text style={[styles.liveText, { color: palette.textMuted }]}>
                 {partners.length > 0
@@ -201,43 +195,16 @@ export function QuestBoard({
         <View style={styles.boardBody}>
           <View style={styles.filterBar}>
             <View role="group" aria-label="Filter by status" style={styles.filterRow}>
-              {statusTabs.map((tab) => {
-                const selected = statusFilter === tab.key;
-                return (
-                  <Pressable
-                    key={tab.key}
-                    role="button"
-                    aria-pressed={selected}
-                    onPress={() => setStatusFilter(tab.key)}
-                    style={[
-                      styles.filterChip,
-                      {
-                        borderColor: selected ? palette.greenBorder : palette.border,
-                        backgroundColor: selected
-                          ? palette.greenSoft
-                          : palette.surfaceInset,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.filterLabel,
-                        { color: selected ? palette.green : palette.textMuted },
-                      ]}
-                    >
-                      {tab.label}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.filterCount,
-                        { color: selected ? palette.green : palette.textDim },
-                      ]}
-                    >
-                      {tab.count}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              {statusTabs.map((tab) => (
+                <Chip
+                  key={tab.key}
+                  label={tab.label}
+                  count={tab.count}
+                  tone="green"
+                  selected={statusFilter === tab.key}
+                  onPress={() => setStatusFilter(tab.key)}
+                />
+              ))}
             </View>
 
             {partners.length > 1 && (
@@ -248,37 +215,15 @@ export function QuestBoard({
                     id: p.id,
                     label: p.displayName.toUpperCase(),
                   })),
-                ].map((item) => {
-                  const selected = filterPartnerId === item.id;
-                  return (
-                    <Pressable
-                      key={item.id || 'all'}
-                      role="button"
-                      aria-pressed={selected}
-                      onPress={() => onSelectFilterPartner(item.id)}
-                      style={[
-                        styles.filterChip,
-                        {
-                          borderColor: selected
-                            ? palette.accentBorder
-                            : palette.border,
-                          backgroundColor: selected
-                            ? palette.accentSoft
-                            : 'transparent',
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.filterLabel,
-                          { color: selected ? palette.accent : palette.textMuted },
-                        ]}
-                      >
-                        {item.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                ].map((item) => (
+                  <Chip
+                    key={item.id || 'all'}
+                    label={item.label}
+                    tone="accent"
+                    selected={filterPartnerId === item.id}
+                    onPress={() => onSelectFilterPartner(item.id)}
+                  />
+                ))}
               </View>
             )}
           </View>
@@ -369,10 +314,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
   },
-  liveDot: {
-    width: 6,
-    height: 6,
-  },
   liveText: {
     fontFamily: MONO_FONT,
     fontSize: 10,
@@ -436,25 +377,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-  },
-  filterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-  },
-  filterLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
-  filterCount: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
   },
   emptyBox: {
     borderWidth: 1,

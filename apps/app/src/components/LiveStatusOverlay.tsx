@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { MONO_FONT } from '../theme/palette';
+import { StatusDot } from './Panel';
 
 interface LiveStatusOverlayProps {
   partners: Partner[];
@@ -63,12 +64,7 @@ export function LiveStatusOverlay({
             },
           ]}
         >
-          <View
-            style={[
-              styles.dot,
-              { backgroundColor: syncing ? palette.amber : palette.accent },
-            ]}
-          />
+          <StatusDot color={syncing ? palette.amber : palette.accent} />
           <Text style={[styles.pillTitle, { color: palette.text }]}>LIVE</Text>
           <Text style={[styles.pillMeta, { color: palette.green }]}>
             {openFavors.length} OPEN
@@ -93,12 +89,7 @@ export function LiveStatusOverlay({
       >
         <View style={[styles.header, { borderBottomColor: palette.border }]}>
           <View style={styles.headerLeft}>
-            <View
-              style={[
-                styles.dot,
-                { backgroundColor: syncing ? palette.amber : palette.accent },
-              ]}
-            />
+            <StatusDot color={syncing ? palette.amber : palette.accent} />
             <Text style={[styles.headerTitle, { color: palette.text }]}>LIVE</Text>
           </View>
           <View style={styles.headerActions}>
@@ -271,10 +262,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-  },
-  dot: {
-    width: 6,
-    height: 6,
   },
   headerTitle: {
     fontFamily: MONO_FONT,

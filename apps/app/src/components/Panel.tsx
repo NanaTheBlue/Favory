@@ -25,6 +25,75 @@ const IS_WEB = Platform.OS === 'web';
 
 export type PanelTone = 'default' | 'accent' | 'amber' | 'danger';
 
+export function StatusDot({ color, size = 6 }: { color: string; size?: number }) {
+  return (
+    <View
+      aria-hidden
+      style={{ width: size, height: size, backgroundColor: color, flexShrink: 0 }}
+    />
+  );
+}
+
+interface ChipProps {
+  label: string;
+  count?: number;
+  selected: boolean;
+  tone?: 'accent' | 'green';
+  disabled?: boolean;
+  onPress: () => void;
+}
+
+export function Chip({
+  label,
+  count,
+  selected,
+  tone = 'accent',
+  disabled = false,
+  onPress,
+}: ChipProps) {
+  const { palette } = useTheme();
+  const activeBorder =
+    tone === 'green' ? palette.greenBorder : palette.accentBorder;
+  const activeBg = tone === 'green' ? palette.greenSoft : palette.accentSoft;
+  const activeFg = tone === 'green' ? palette.green : palette.accent;
+
+  return (
+    <Pressable
+      role="button"
+      aria-pressed={selected}
+      disabled={disabled}
+      onPress={onPress}
+      style={[
+        styles.chip,
+        {
+          borderColor: selected ? activeBorder : palette.border,
+          backgroundColor: selected ? activeBg : palette.surfaceInset,
+          opacity: disabled ? 0.55 : 1,
+        },
+      ]}
+    >
+      <Text
+        style={[
+          styles.chipLabel,
+          { color: selected ? activeFg : palette.textMuted },
+        ]}
+      >
+        {label}
+      </Text>
+      {typeof count === 'number' && (
+        <Text
+          style={[
+            styles.chipCount,
+            { color: selected ? activeFg : palette.textDim },
+          ]}
+        >
+          {count}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
 interface PanelProps {
   title?: string;
   meta?: string;
@@ -89,10 +158,7 @@ export function Panel({
           ]}
         >
           <View style={styles.headerLeft}>
-            <View
-              aria-hidden
-              style={[styles.dot, { backgroundColor: indicatorColor }]}
-            />
+            <StatusDot color={indicatorColor} />
             <Text style={[styles.slash, { color: palette.textDim }]}>//</Text>
             <Text
               nativeID={headingId}
@@ -211,6 +277,33 @@ function getButtonColors(variant: ButtonVariant, palette: Palette) {
   }
 }
 
+const BUTTON_SIZES = {
+  xs: {
+    minHeight: 28,
+    padX: 9,
+    padY: 4,
+    fontSize: 10,
+    fontWeight: '700' as const,
+    letterSpacing: 0.5,
+  },
+  sm: {
+    minHeight: 32,
+    padX: 11,
+    padY: 6,
+    fontSize: 11,
+    fontWeight: '700' as const,
+    letterSpacing: 0.6,
+  },
+  md: {
+    minHeight: 42,
+    padX: 14,
+    padY: 9,
+    fontSize: 12,
+    fontWeight: '800' as const,
+    letterSpacing: 0.7,
+  },
+};
+
 export function ActionButton({
   label,
   variant = 'secondary',
@@ -226,6 +319,7 @@ export function ActionButton({
   const { palette } = useTheme();
   const [focused, setFocused] = useState(false);
   const colors = getButtonColors(variant, palette);
+  const metrics = BUTTON_SIZES[size];
 
   if (IS_WEB && submit) {
     return (
@@ -236,20 +330,20 @@ export function ActionButton({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={{
-          minHeight: size === 'xs' ? 28 : size === 'sm' ? 32 : 42,
+          minHeight: metrics.minHeight,
           borderWidth: 1,
           borderStyle: 'solid',
           borderColor: focused ? palette.accent : colors.border,
           backgroundColor: colors.bg,
           color: colors.fg,
-          paddingLeft: size === 'xs' ? 9 : size === 'sm' ? 11 : 14,
-          paddingRight: size === 'xs' ? 9 : size === 'sm' ? 11 : 14,
-          paddingTop: size === 'xs' ? 5 : size === 'sm' ? 6 : 9,
-          paddingBottom: size === 'xs' ? 5 : size === 'sm' ? 6 : 9,
+          paddingLeft: metrics.padX,
+          paddingRight: metrics.padX,
+          paddingTop: metrics.padY,
+          paddingBottom: metrics.padY,
           fontFamily: MONO_FONT,
-          fontSize: size === 'xs' ? 10 : size === 'sm' ? 11 : 12,
-          fontWeight: 700,
-          letterSpacing: '0.06em',
+          fontSize: metrics.fontSize,
+          fontWeight: Number(metrics.fontWeight),
+          letterSpacing: `${metrics.letterSpacing}px`,
           opacity: disabled ? 0.45 : 1,
           cursor: disabled ? 'not-allowed' : 'pointer',
           outline: focused ? `2px solid ${palette.accentBorder}` : 'none',
@@ -263,15 +357,6 @@ export function ActionButton({
     );
   }
 
-  const sizeStyle =
-    size === 'xs' ? styles.btnXs : size === 'sm' ? styles.btnSm : styles.btnMd;
-  const textStyle =
-    size === 'xs'
-      ? styles.btnTextXs
-      : size === 'sm'
-        ? styles.btnTextSm
-        : styles.btnTextMd;
-
   return (
     <Pressable
       role={role}
@@ -283,8 +368,11 @@ export function ActionButton({
       onBlur={() => setFocused(false)}
       onPress={onPress}
       style={({ pressed }) => [
-        sizeStyle,
+        styles.btnBase,
         {
+          minHeight: metrics.minHeight,
+          paddingHorizontal: metrics.padX,
+          paddingVertical: metrics.padY,
           backgroundColor: colors.bg,
           borderColor: focused ? palette.accent : colors.border,
           opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
@@ -292,7 +380,18 @@ export function ActionButton({
         style,
       ]}
     >
-      <Text numberOfLines={1} style={[textStyle, { color: colors.fg }]}>
+      <Text
+        numberOfLines={1}
+        style={[
+          styles.btnText,
+          {
+            fontSize: metrics.fontSize,
+            fontWeight: metrics.fontWeight,
+            letterSpacing: metrics.letterSpacing,
+            color: colors.fg,
+          },
+        ]}
+      >
         {label}
       </Text>
     </Pressable>
@@ -492,10 +591,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  dot: {
-    width: 6,
-    height: 6,
-  },
   slash: {
     fontFamily: MONO_FONT,
     fontSize: 11,
@@ -517,49 +612,33 @@ const styles = StyleSheet.create({
   body: {
     padding: 14,
   },
-  btnMd: {
-    minHeight: 42,
-    borderWidth: 1,
-    borderRadius: 1,
-    paddingHorizontal: 14,
+  chip: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnSm: {
-    minHeight: 32,
+    gap: 6,
     borderWidth: 1,
-    borderRadius: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnXs: {
-    minHeight: 28,
-    borderWidth: 1,
-    borderRadius: 1,
     paddingHorizontal: 9,
-    paddingVertical: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingVertical: 5,
   },
-  btnTextMd: {
-    fontFamily: MONO_FONT,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.7,
-  },
-  btnTextSm: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
-  btnTextXs: {
+  chipLabel: {
     fontFamily: MONO_FONT,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
+  },
+  chipCount: {
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  btnBase: {
+    borderWidth: 1,
+    borderRadius: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnText: {
+    fontFamily: MONO_FONT,
   },
   field: {
     gap: 6,
