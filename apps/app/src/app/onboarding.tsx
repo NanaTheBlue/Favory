@@ -19,7 +19,6 @@ export default function OnboardingScreen() {
   return (
     <AppShell centered>
       <DisplayNameOnboarding
-        mode="onboarding"
         invitePreview={invite.preview}
         onSaved={() => router.replace('/')}
       />

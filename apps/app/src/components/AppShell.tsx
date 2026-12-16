@@ -24,7 +24,6 @@ interface AppShellProps {
   allowDrawer?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
-  onEditDisplayName?: () => void;
   overlay?: ReactNode;
   children: ReactNode;
 }
@@ -34,7 +33,6 @@ export function AppShell({
   allowDrawer = false,
   refreshing = false,
   onRefresh,
-  onEditDisplayName,
   overlay,
   children,
 }: AppShellProps) {
@@ -98,14 +96,13 @@ export function AppShell({
     >
       {isDesktop ? (
         <View style={styles.desktopShell}>
-          <AppSidebar onEditDisplayName={onEditDisplayName} />
+          <AppSidebar />
           <View style={styles.flexOne}>{mainScroll}</View>
         </View>
       ) : (
         <View style={styles.flexOne}>
           <MobileTopBar
             onOpenDrawer={allowDrawer ? () => setDrawerOpen(true) : undefined}
-            onEditDisplayName={onEditDisplayName}
           />
           {mainScroll}
 
@@ -123,7 +120,6 @@ export function AppShell({
                 >
                   <AppSidebar
                     isDrawer
-                    onEditDisplayName={onEditDisplayName}
                     onCloseDrawer={() => setDrawerOpen(false)}
                   />
                 </SafeAreaView>

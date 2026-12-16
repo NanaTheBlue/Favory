@@ -14,24 +14,18 @@ import {
 } from './Panel';
 
 interface DisplayNameOnboardingProps {
-  mode: 'onboarding' | 'edit';
   invitePreview: InvitePreview | null;
   onSaved: () => void;
-  onCancel?: () => void;
 }
 
 export function DisplayNameOnboarding({
-  mode,
   invitePreview,
   onSaved,
-  onCancel,
 }: DisplayNameOnboardingProps) {
   const { palette } = useTheme();
   const { user, submitting, error, clearError, updateDisplayName } = useAuth();
-  const currentName = user?.displayName ?? '';
-  const [displayName, setDisplayName] = useState(
-    mode === 'edit' ? currentName : ''
-  );
+  const suggestedName = user?.displayName ?? '';
+  const [displayName, setDisplayName] = useState('');
 
   const trimmed = displayName.trim();
 
@@ -44,26 +38,19 @@ export function DisplayNameOnboarding({
 
   return (
     <View style={styles.container}>
-      {mode === 'onboarding' &&
-        invitePreview &&
-        invitePreview.status === 'active' && (
-          <NoticeBanner
-            tag="INVITE"
-            tone="accent"
-            message={`Choose your display name to finish pairing with ${invitePreview.inviterDisplayName}.`}
-          />
-        )}
+      {invitePreview && invitePreview.status === 'active' && (
+        <NoticeBanner
+          tag="INVITE"
+          tone="accent"
+          message={`Choose your display name to finish pairing with ${invitePreview.inviterDisplayName}.`}
+        />
+      )}
 
       {error && <ErrorBanner message={error} onDismiss={clearError} />}
 
-      <Panel
-        title={mode === 'onboarding' ? 'CHOOSE DISPLAY NAME' : 'EDIT DISPLAY NAME'}
-        meta={mode === 'onboarding' ? 'STEP 2 / 2' : 'PROFILE'}
-      >
+      <Panel title="CHOOSE DISPLAY NAME" meta="STEP 2 / 2">
         <Text style={[styles.hint, { color: palette.textMuted }]}>
-          {mode === 'onboarding'
-            ? 'this is the name your partner sees on quests and notifications.'
-            : 'updates your name across all shared quests.'}
+          this is the name your partner sees on quests and notifications.
         </Text>
 
         <FormContainer gap={12} onSubmit={() => void handleSubmit()}>
@@ -73,7 +60,7 @@ export function DisplayNameOnboarding({
             required
             value={displayName}
             onChangeText={setDisplayName}
-            placeholder={currentName || 'Alex'}
+            placeholder={suggestedName || 'Alex'}
             accessibilityHint="The name your partner will see on quests and alerts"
             maxLength={60}
             autoFocus
@@ -86,37 +73,13 @@ export function DisplayNameOnboarding({
             onSubmitEditing={() => void handleSubmit()}
           />
 
-          {mode === 'edit' && onCancel ? (
-            <View style={styles.actions}>
-              <ActionButton
-                variant="secondary"
-                disabled={submitting}
-                label="CANCEL"
-                style={styles.flexOne}
-                onPress={() => {
-                  clearError();
-                  onCancel();
-                }}
-              />
-              <View style={styles.flexOne}>
-                <ActionButton
-                  submit
-                  variant="primary"
-                  disabled={submitting || !trimmed}
-                  label={submitting ? 'SAVING...' : 'SAVE NAME'}
-                  onPress={() => void handleSubmit()}
-                />
-              </View>
-            </View>
-          ) : (
-            <ActionButton
-              submit
-              variant="primary"
-              disabled={submitting || !trimmed}
-              label={submitting ? 'SAVING...' : 'CONTINUE →'}
-              onPress={() => void handleSubmit()}
-            />
-          )}
+          <ActionButton
+            submit
+            variant="primary"
+            disabled={submitting || !trimmed}
+            label={submitting ? 'SAVING...' : 'CONTINUE →'}
+            onPress={() => void handleSubmit()}
+          />
         </FormContainer>
       </Panel>
     </View>
@@ -135,12 +98,5 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 17,
     marginBottom: 12,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  flexOne: {
-    flex: 1,
   },
 });

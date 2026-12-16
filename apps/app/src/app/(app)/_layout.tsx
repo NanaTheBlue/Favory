@@ -1,8 +1,6 @@
 import { Redirect, Slot, useRouter } from 'expo-router';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppShell } from '../../components/AppShell';
-import { DisplayNameOnboarding } from '../../components/DisplayNameOnboarding';
 import { InviteAlert } from '../../components/InviteAlert';
 import { LiveStatusOverlay } from '../../components/LiveStatusOverlay';
 import { ErrorBanner } from '../../components/Panel';
@@ -13,18 +11,12 @@ export default function WorkspaceLayout() {
   const auth = useAuth();
   const workspace = useWorkspace();
   const router = useRouter();
-  const [editingDisplayName, setEditingDisplayName] = useState(false);
 
   if (!auth.user) {
     return <Redirect href="/login" />;
   }
   if (auth.user.needsDisplayName) {
     return <Redirect href="/onboarding" />;
-  }
-
-  function openEditDisplayName() {
-    auth.clearError();
-    setEditingDisplayName(true);
   }
 
   async function onAcceptInvite() {
@@ -34,28 +26,11 @@ export default function WorkspaceLayout() {
     }
   }
 
-  if (editingDisplayName) {
-    return (
-      <AppShell centered allowDrawer onEditDisplayName={openEditDisplayName}>
-        <DisplayNameOnboarding
-          mode="edit"
-          invitePreview={workspace.invite.preview}
-          onSaved={() => {
-            setEditingDisplayName(false);
-            workspace.reloadFavorsSilent();
-          }}
-          onCancel={() => setEditingDisplayName(false)}
-        />
-      </AppShell>
-    );
-  }
-
   return (
     <AppShell
       allowDrawer
       refreshing={workspace.refreshing}
       onRefresh={() => void workspace.handleRefresh()}
-      onEditDisplayName={openEditDisplayName}
       overlay={
         <LiveStatusOverlay
           partners={workspace.partners}

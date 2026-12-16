@@ -3,21 +3,19 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { ACCENT_KEYS, ACCENT_PRESETS, MONO_FONT } from '../theme/palette';
+import { MONO_FONT } from '../theme/palette';
 
 interface AppSidebarProps {
   isDrawer?: boolean;
-  onEditDisplayName?: () => void;
   onCloseDrawer?: () => void;
 }
 
 export function AppSidebar({
   isDrawer = false,
-  onEditDisplayName,
   onCloseDrawer,
 }: AppSidebarProps) {
   const { user } = useAuth();
-  const { palette, accentKey, setAccentKey } = useTheme();
+  const { palette } = useTheme();
   const workspace = useWorkspace();
   const pathname = usePathname();
   const router = useRouter();
@@ -44,6 +42,13 @@ export function AppSidebar({
       count: workspace.partners.length,
     },
   ];
+
+  const systemItems: Array<{
+    href: Href;
+    path: string;
+    glyph: string;
+    label: string;
+  }> = [{ href: '/settings', path: '/settings', glyph: '◎', label: 'SETTINGS' }];
 
   const canNavigate = workspace.workspaceReady;
 
@@ -144,62 +149,71 @@ export function AppSidebar({
           </View>
         )}
 
-        <View style={styles.navGroup}>
-          <Text style={[styles.groupLabel, { color: palette.textDim }]}>
-            // ACCENT THEME
-          </Text>
-          <View style={styles.swatchRow}>
-            {ACCENT_KEYS.map((key) => {
-              const preset = ACCENT_PRESETS[key];
-              const active = accentKey === key;
+        {canNavigate && (
+          <View style={styles.navGroup}>
+            <Text style={[styles.groupLabel, { color: palette.textDim }]}>
+              // SYSTEM
+            </Text>
+            {systemItems.map((item) => {
+              const active = pathname === item.path;
               return (
                 <Pressable
-                  key={key}
-                  role="button"
-                  aria-label={`${preset.label} accent`}
-                  aria-pressed={active}
-                  onPress={() => setAccentKey(key)}
+                  key={item.path}
+                  role="tab"
+                  aria-selected={active}
+                  onPress={() => {
+                    if (!active) router.push(item.href);
+                    onCloseDrawer?.();
+                  }}
                   style={[
-                    styles.swatchBtn,
+                    styles.navItem,
                     {
-                      borderColor: active ? palette.text : palette.border,
-                      backgroundColor: active ? palette.surfaceElevated : 'transparent',
+                      backgroundColor: active ? palette.accentSoft : 'transparent',
+                      borderColor: active ? palette.accentBorder : 'transparent',
                     },
                   ]}
                 >
-                  <View
-                    style={[styles.swatchDot, { backgroundColor: preset.solid }]}
-                  />
-                  <Text
-                    style={[
-                      styles.swatchLabel,
-                      { color: active ? palette.text : palette.textMuted },
-                    ]}
-                  >
-                    {preset.label}
-                  </Text>
+                  <View style={styles.navItemLeft}>
+                    <Text
+                      style={[
+                        styles.navGlyph,
+                        { color: active ? palette.accent : palette.textDim },
+                      ]}
+                    >
+                      {item.glyph}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.navLabel,
+                        { color: active ? palette.accent : palette.textSecondary },
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                  </View>
                 </Pressable>
               );
             })}
           </View>
-        </View>
+        )}
       </View>
 
       {user && (
         <View style={[styles.footer, { borderTopColor: palette.border }]}>
-          {!user.needsDisplayName && onEditDisplayName && (
+          {canNavigate && (
             <Pressable
               role="button"
-              aria-label="Edit display name"
+              aria-label="Open settings"
               onPress={() => {
-                onEditDisplayName();
+                if (pathname !== '/settings') router.push('/settings');
                 onCloseDrawer?.();
               }}
               style={[
                 styles.playerBtn,
                 {
                   backgroundColor: palette.surfaceElevated,
-                  borderColor: palette.border,
+                  borderColor:
+                    pathname === '/settings' ? palette.accentBorder : palette.border,
                 },
               ]}
             >
@@ -210,7 +224,6 @@ export function AppSidebar({
               >
                 {user.displayName}
               </Text>
-              <Text style={[styles.editHint, { color: palette.textDim }]}>EDIT</Text>
             </Pressable>
           )}
 
@@ -235,13 +248,9 @@ export function AppSidebar({
 
 interface MobileTopBarProps {
   onOpenDrawer?: () => void;
-  onEditDisplayName?: () => void;
 }
 
-export function MobileTopBar({
-  onOpenDrawer,
-  onEditDisplayName,
-}: MobileTopBarProps) {
+export function MobileTopBar({ onOpenDrawer }: MobileTopBarProps) {
   const { user } = useAuth();
   const { palette } = useTheme();
   const workspace = useWorkspace();
@@ -313,16 +322,21 @@ export function MobileTopBar({
 
       <View style={[styles.mobileSide, styles.mobileSideRight]}>
         {user ? (
-          !user.needsDisplayName && onEditDisplayName ? (
+          workspace.workspaceReady ? (
             <Pressable
               role="button"
-              aria-label="Edit display name"
-              onPress={onEditDisplayName}
+              aria-label="Open settings"
+              onPress={() => {
+                if (pathname !== '/settings') router.push('/settings');
+              }}
               style={[
                 styles.mobileActionBtn,
                 {
                   backgroundColor: palette.surfaceElevated,
-                  borderColor: palette.borderStrong,
+                  borderColor:
+                    pathname === '/settings'
+                      ? palette.accentBorder
+                      : palette.borderStrong,
                 },
               ]}
             >
@@ -443,29 +457,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
   },
-  swatchRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  swatchBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderWidth: 1,
-    paddingHorizontal: 7,
-    paddingVertical: 5,
-  },
-  swatchDot: {
-    width: 7,
-    height: 7,
-  },
-  swatchLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
   footer: {
     padding: 12,
     borderTopWidth: 1,
@@ -488,12 +479,6 @@ const styles = StyleSheet.create({
     fontFamily: MONO_FONT,
     fontSize: 11,
     fontWeight: '700',
-  },
-  editHint: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 0.6,
   },
   logoutBtn: {
     borderWidth: 1,
