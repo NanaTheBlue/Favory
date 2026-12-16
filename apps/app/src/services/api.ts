@@ -44,7 +44,7 @@ export const WEB_APP_URL =
     ? rawWebUrl
     : 'https://partnerquest.app';
 
-const BEARER_HEADERS = { 'X-Auth-Transport': 'bearer' } as const;
+const BEARER_OPT = IS_WEB ? undefined : { headers: { 'X-Auth-Transport': 'bearer' } };
 
 export const rpc = hc<AppType>(API_BASE_URL, {
   fetch: (input: RequestInfo | URL, init?: RequestInit) => {
@@ -53,9 +53,7 @@ export const rpc = hc<AppType>(API_BASE_URL, {
         new Error('Production builds require an https:// EXPO_PUBLIC_API_URL')
       );
     }
-    if (IS_WEB) {
-      return fetch(input, { ...init, credentials: 'include' });
-    }
+    if (IS_WEB) return fetch(input, { ...init, credentials: 'include' });
     const headers = new Headers(init?.headers);
     const token = getCachedAuthToken();
     if (token && !headers.has('Authorization')) {
@@ -82,6 +80,32 @@ async function throwApiError(
   throw new Error(message);
 }
 
+type OkJson<R> = R extends { status: infer S; json(): Promise<infer T> }
+  ? Extract<S, 200 | 201> extends never
+    ? never
+    : T
+  : never;
+
+async function unwrap<R extends { ok: boolean; json(): Promise<unknown> }>(
+  req: Promise<R>,
+  fallback: string
+): Promise<OkJson<R>> {
+  const res = await req;
+  if (!res.ok) return throwApiError(res, fallback);
+  return (await res.json()) as OkJson<R>;
+}
+
+async function authenticate(
+  sessionPromise: Promise<{ user: User; token?: string }>
+): Promise<User> {
+  const data = await sessionPromise;
+  if (!IS_WEB) {
+    if (!data.token) throw new Error('Server did not return a mobile session token');
+    await saveAuthToken(data.token);
+  }
+  return data.user;
+}
+
 export function createIdempotencyKey(): string {
   if (typeof globalThis.crypto?.randomUUID === 'function') {
     return globalThis.crypto.randomUUID();
@@ -93,36 +117,22 @@ export function createIdempotencyKey(): string {
   throw new Error('Secure random generator is unavailable');
 }
 
-export async function registerAccount(input: RegisterInput): Promise<User> {
-  const res = IS_WEB
-    ? await rpc.api.auth.register.$post({ json: input })
-    : await rpc.api.auth.register.$post({ json: input }, { headers: BEARER_HEADERS });
-  if (!res.ok) return throwApiError(res, 'Failed to create account');
-  const data = await res.json();
-  if (!IS_WEB) {
-    if (!data.token) throw new Error('Server did not return a mobile session token');
-    await saveAuthToken(data.token);
-  }
-  return data.user;
-}
+export const registerAccount = (input: RegisterInput): Promise<User> =>
+  authenticate(
+    unwrap(
+      rpc.api.auth.register.$post({ json: input }, BEARER_OPT),
+      'Failed to create account'
+    )
+  );
 
-export async function loginAccount(input: LoginInput): Promise<User> {
-  const res = IS_WEB
-    ? await rpc.api.auth.login.$post({ json: input })
-    : await rpc.api.auth.login.$post({ json: input }, { headers: BEARER_HEADERS });
-  if (!res.ok) return throwApiError(res, 'Failed to sign in');
-  const data = await res.json();
-  if (!IS_WEB) {
-    if (!data.token) throw new Error('Server did not return a mobile session token');
-    await saveAuthToken(data.token);
-  }
-  return data.user;
-}
+export const loginAccount = (input: LoginInput): Promise<User> =>
+  authenticate(
+    unwrap(rpc.api.auth.login.$post({ json: input }, BEARER_OPT), 'Failed to sign in')
+  );
 
 export async function logoutAccount(): Promise<void> {
   if (IS_WEB) {
-    const res = await rpc.api.auth.logout.$post();
-    if (!res.ok) return throwApiError(res, 'Failed to sign out');
+    await unwrap(rpc.api.auth.logout.$post(), 'Failed to sign out');
     return;
   }
   try {
@@ -134,94 +144,82 @@ export async function logoutAccount(): Promise<void> {
   }
 }
 
-export async function fetchCurrentUser(): Promise<User> {
-  const res = await rpc.api.auth.me.$get();
-  if (!res.ok) return throwApiError(res, 'Session expired');
-  return (await res.json()).user;
-}
+export const fetchCurrentUser = async (): Promise<User> =>
+  (await unwrap(rpc.api.auth.me.$get(), 'Session expired')).user;
 
-export async function updateProfile(input: UpdateProfileInput): Promise<User> {
-  const res = await rpc.api.auth.me.$patch({ json: input });
-  if (!res.ok) return throwApiError(res, 'Could not update display name');
-  return (await res.json()).user;
-}
+export const updateProfile = async (input: UpdateProfileInput): Promise<User> =>
+  (await unwrap(rpc.api.auth.me.$patch({ json: input }), 'Could not update display name'))
+    .user;
 
-export async function fetchPartnersOverview(): Promise<PartnersOverview> {
-  const res = await rpc.api.partners.$get();
-  if (!res.ok) return throwApiError(res, 'Failed to load partners');
-  return res.json();
-}
+export const fetchPartnersOverview = (): Promise<PartnersOverview> =>
+  unwrap(rpc.api.partners.$get(), 'Failed to load partners');
 
-export async function createPartnerInvite(): Promise<PartnerInvite> {
-  const res = await rpc.api.invites.$post();
-  if (!res.ok) return throwApiError(res, 'Failed to create invite link');
-  return (await res.json()).invite;
-}
+export const createPartnerInvite = async (): Promise<PartnerInvite> =>
+  (await unwrap(rpc.api.invites.$post(), 'Failed to create invite link')).invite;
 
-export async function revokePartnerInvite(inviteId: string): Promise<void> {
-  const res = await rpc.api.invites[':id'].$delete({ param: { id: inviteId } });
-  if (!res.ok) return throwApiError(res, 'Failed to revoke invite link');
-}
+export const revokePartnerInvite = async (id: string): Promise<void> => {
+  await unwrap(rpc.api.invites[':id'].$delete({ param: { id } }), 'Failed to revoke invite link');
+};
 
-export async function fetchInvitePreview(code: string): Promise<InvitePreview> {
-  const res = await rpc.api.invites[':code'].$get({ param: { code } });
-  if (!res.ok) return throwApiError(res, 'Invite link is invalid or expired');
-  return (await res.json()).invite;
-}
+export const fetchInvitePreview = async (code: string): Promise<InvitePreview> =>
+  (await unwrap(rpc.api.invites[':code'].$get({ param: { code } }), 'Invite link is invalid or expired'))
+    .invite;
 
-export async function acceptPartnerInvite(
+export const acceptPartnerInvite = (
   code: string
-): Promise<{ partner: Partner; alreadyPaired: boolean }> {
-  const res = await rpc.api.invites[':code'].accept.$post({ param: { code } });
-  if (!res.ok) return throwApiError(res, 'Could not accept invite link');
-  return res.json();
-}
+): Promise<{ partner: Partner; alreadyPaired: boolean }> =>
+  unwrap(rpc.api.invites[':code'].accept.$post({ param: { code } }), 'Could not accept invite link');
 
-export async function removePartner(partnerId: string): Promise<void> {
-  const res = await rpc.api.partners[':partnerId'].$delete({ param: { partnerId } });
-  if (!res.ok) return throwApiError(res, 'Failed to remove partner');
-}
-
-export async function fetchFavors(partnerId?: string): Promise<Favor[]> {
-  const res = await rpc.api.favors.$get({ query: partnerId ? { partnerId } : {} });
-  if (!res.ok) return throwApiError(res, 'Failed to load favors');
-  return (await res.json()).favors;
-}
-
-export async function createFavor(payload: CreateFavorPayload): Promise<Favor> {
-  const res = await rpc.api.favors.$post(
-    { json: payload },
-    { headers: { 'Idempotency-Key': createIdempotencyKey() } }
+export const removePartner = async (partnerId: string): Promise<void> => {
+  await unwrap(
+    rpc.api.partners[':partnerId'].$delete({ param: { partnerId } }),
+    'Failed to remove partner'
   );
-  if (!res.ok) return throwApiError(res, 'Failed to add favor');
-  return (await res.json()).favor;
-}
+};
 
-export async function updateFavorStatus(
+export const fetchFavors = async (partnerId?: string): Promise<Favor[]> =>
+  (
+    await unwrap(
+      rpc.api.favors.$get({ query: partnerId ? { partnerId } : {} }),
+      'Failed to load favors'
+    )
+  ).favors;
+
+export const createFavor = async (payload: CreateFavorPayload): Promise<Favor> =>
+  (
+    await unwrap(
+      rpc.api.favors.$post(
+        { json: payload },
+        { headers: { 'Idempotency-Key': createIdempotencyKey() } }
+      ),
+      'Failed to add favor'
+    )
+  ).favor;
+
+export const updateFavorStatus = async (
   id: string,
   status: UpdatableFavorStatus
-): Promise<Favor> {
-  const res = await rpc.api.favors[':id'].status.$patch({
-    param: { id },
-    json: { status },
-  });
-  if (!res.ok) return throwApiError(res, 'Failed to update favor');
-  return (await res.json()).favor;
-}
+): Promise<Favor> =>
+  (
+    await unwrap(
+      rpc.api.favors[':id'].status.$patch({ param: { id }, json: { status } }),
+      'Failed to update favor'
+    )
+  ).favor;
 
-export async function registerPushToken(
+export const registerPushToken = async (
   token: string,
   platform: PushPlatform
-): Promise<void> {
-  const res = await rpc.api['push-tokens'].$post({
-    json: { token, platform },
-  });
-  if (!res.ok) return throwApiError(res, 'Failed to register push token');
-}
+): Promise<void> => {
+  await unwrap(
+    rpc.api['push-tokens'].$post({ json: { token, platform } }),
+    'Failed to register push token'
+  );
+};
 
-export async function unregisterPushToken(token: string): Promise<void> {
-  const res = await rpc.api['push-tokens'].$delete({
-    json: { token },
-  });
-  if (!res.ok) return throwApiError(res, 'Failed to unregister push token');
-}
+export const unregisterPushToken = async (token: string): Promise<void> => {
+  await unwrap(
+    rpc.api['push-tokens'].$delete({ json: { token } }),
+    'Failed to unregister push token'
+  );
+};

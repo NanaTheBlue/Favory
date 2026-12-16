@@ -1,10 +1,4 @@
-import type {
-  Favor,
-  InvitePreview,
-  Partner,
-  PartnerInvite,
-  UpdatableFavorStatus,
-} from '@favory/api';
+import type { Partner } from '@favory/api';
 import {
   createContext,
   type ReactNode,
@@ -19,72 +13,9 @@ import { useForegroundSync } from '../hooks/useForegroundSync';
 import { useInviteLink } from '../hooks/useInviteLink';
 import { usePartners } from '../hooks/usePartners';
 import { usePushNotifications } from '../hooks/usePushNotifications';
-import type { CreateFavorPayload } from '../services/api';
 import { useAuth } from './AuthContext';
 
-export interface WorkspaceInviteState {
-  inviteCode: string | null;
-  preview: InvitePreview | null;
-  loadingPreview: boolean;
-  accepting: boolean;
-  inviteError: string | null;
-  inspectInviteInput: (rawInput: string) => boolean;
-  dismissInvite: () => void;
-}
-
-export interface WorkspaceContextValue {
-  workspaceReady: boolean;
-  partners: Partner[];
-  activeInvites: PartnerInvite[];
-  maxActiveInvites: number;
-  partnersLoading: boolean;
-  creatingInvite: boolean;
-  revokingInviteId: string | null;
-  removingPartnerId: string | null;
-  generateInvite: () => Promise<PartnerInvite | null>;
-  revokeInvite: (inviteId: string) => Promise<boolean>;
-
-  favors: Favor[];
-  filterPartnerId: string;
-  setFilterPartnerId: (partnerId: string) => void;
-  favorsLoading: boolean;
-  submittingFavor: boolean;
-  pendingFavorId: string | null;
-  changeFavorStatus: (
-    favorId: string,
-    status: UpdatableFavorStatus
-  ) => Promise<boolean>;
-  reloadFavorsSilent: () => void;
-
-  invite: WorkspaceInviteState;
-  preferredPartnerId: string;
-  setPreferredPartnerId: (partnerId: string) => void;
-
-  refreshing: boolean;
-  syncing: boolean;
-  lastSyncedAt: number | null;
-  activeError: string | null;
-  dismissActiveError: () => void;
-
-  runSilentSync: () => Promise<void>;
-  handleRefresh: () => Promise<void>;
-  handleLogout: () => Promise<void>;
-  handleAcceptInvite: () => Promise<Partner | null>;
-  handleRemovePartner: (partnerId: string) => Promise<boolean>;
-  handleCreateFavor: (payload: CreateFavorPayload) => Promise<boolean>;
-}
-
-const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
-
-interface WorkspaceProviderProps {
-  onOpenSection?: (section: 'quests' | 'partners') => void;
-  children: ReactNode;
-}
-
-export function WorkspaceProvider({
-  onOpenSection,
-  children,
-}: WorkspaceProviderProps) {
+function useWorkspaceValue(onOpenSection?: (section: 'quests' | 'partners') => void) {
   const auth = useAuth();
   const invite = useInviteLink();
   const workspaceReady = Boolean(auth.user && !auth.user.needsDisplayName);
@@ -141,9 +72,7 @@ export function WorkspaceProvider({
 
   const push = usePushNotifications({
     enabled: workspaceReady,
-    onSyncNeeded: () => {
-      void runSilentSync();
-    },
+    onSyncNeeded: () => void runSilentSync(),
     onOpenSection,
   });
 
@@ -152,10 +81,7 @@ export function WorkspaceProvider({
     setRefreshing(true);
     setSyncing(true);
     try {
-      await Promise.all([
-        partnersState.reloadPartners(),
-        favorsState.reloadFavors(),
-      ]);
+      await Promise.all([partnersState.reloadPartners(), favorsState.reloadFavors()]);
       setLastSyncedAt(Date.now());
     } finally {
       setRefreshing(false);
@@ -181,9 +107,7 @@ export function WorkspaceProvider({
     async (partnerId: string): Promise<boolean> => {
       const removed = await partnersState.unpairPartner(partnerId);
       if (removed) {
-        setPreferredPartnerId((current) =>
-          current === partnerId ? '' : current
-        );
+        setPreferredPartnerId((cur) => (cur === partnerId ? '' : cur));
         if (favorsState.filterPartnerId === partnerId) {
           favorsState.setFilterPartnerId('');
         } else {
@@ -200,13 +124,6 @@ export function WorkspaceProvider({
     ]
   );
 
-  const handleCreateFavor = useCallback(
-    async (payload: CreateFavorPayload): Promise<boolean> => {
-      return favorsState.addFavor(payload);
-    },
-    [favorsState.addFavor]
-  );
-
   const reloadFavorsSilent = useCallback(() => {
     void favorsState.reloadFavors({ silent: true });
   }, [favorsState.reloadFavors]);
@@ -218,28 +135,7 @@ export function WorkspaceProvider({
     favorsState.clearError();
   }, [auth.clearError, partnersState.clearError, favorsState.clearError]);
 
-  const inviteState = useMemo<WorkspaceInviteState>(
-    () => ({
-      inviteCode: invite.inviteCode,
-      preview: invite.preview,
-      loadingPreview: invite.loadingPreview,
-      accepting: invite.accepting,
-      inviteError: invite.inviteError,
-      inspectInviteInput: invite.inspectInviteInput,
-      dismissInvite: invite.dismissInvite,
-    }),
-    [
-      invite.inviteCode,
-      invite.preview,
-      invite.loadingPreview,
-      invite.accepting,
-      invite.inviteError,
-      invite.inspectInviteInput,
-      invite.dismissInvite,
-    ]
-  );
-
-  const value = useMemo<WorkspaceContextValue>(
+  return useMemo(
     () => ({
       workspaceReady,
       partners: partnersState.partners,
@@ -259,9 +155,10 @@ export function WorkspaceProvider({
       submittingFavor: favorsState.submitting,
       pendingFavorId: favorsState.pendingFavorId,
       changeFavorStatus: favorsState.changeFavorStatus,
+      handleCreateFavor: favorsState.addFavor,
       reloadFavorsSilent,
 
-      invite: inviteState,
+      invite,
       preferredPartnerId,
       setPreferredPartnerId,
 
@@ -276,43 +173,28 @@ export function WorkspaceProvider({
       handleLogout,
       handleAcceptInvite,
       handleRemovePartner,
-      handleCreateFavor,
     }),
     [
-      workspaceReady,
-      partnersState.partners,
-      partnersState.activeInvites,
-      partnersState.maxActiveInvites,
-      partnersState.loading,
-      partnersState.creatingInvite,
-      partnersState.revokingInviteId,
-      partnersState.removingPartnerId,
-      partnersState.generateInvite,
-      partnersState.revokeInvite,
-      favorsState.favors,
-      favorsState.filterPartnerId,
-      favorsState.setFilterPartnerId,
-      favorsState.loading,
-      favorsState.submitting,
-      favorsState.pendingFavorId,
-      favorsState.changeFavorStatus,
-      reloadFavorsSilent,
-      inviteState,
-      preferredPartnerId,
-      refreshing,
-      syncing,
-      lastSyncedAt,
-      activeError,
-      dismissActiveError,
-      runSilentSync,
-      handleRefresh,
-      handleLogout,
-      handleAcceptInvite,
-      handleRemovePartner,
-      handleCreateFavor,
+      workspaceReady, partnersState, favorsState, reloadFavorsSilent, invite,
+      preferredPartnerId, refreshing, syncing, lastSyncedAt, activeError,
+      dismissActiveError, runSilentSync, handleRefresh, handleLogout,
+      handleAcceptInvite, handleRemovePartner,
     ]
   );
+}
 
+export type WorkspaceContextValue = ReturnType<typeof useWorkspaceValue>;
+
+const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
+
+export function WorkspaceProvider({
+  onOpenSection,
+  children,
+}: {
+  onOpenSection?: (section: 'quests' | 'partners') => void;
+  children: ReactNode;
+}) {
+  const value = useWorkspaceValue(onOpenSection);
   return (
     <WorkspaceContext.Provider value={value}>
       {children}
@@ -322,8 +204,6 @@ export function WorkspaceProvider({
 
 export function useWorkspace(): WorkspaceContextValue {
   const ctx = useContext(WorkspaceContext);
-  if (!ctx) {
-    throw new Error('useWorkspace must be used inside a WorkspaceProvider');
-  }
+  if (!ctx) throw new Error('useWorkspace must be used inside a WorkspaceProvider');
   return ctx;
 }

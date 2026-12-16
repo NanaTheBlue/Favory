@@ -1,5 +1,5 @@
 import type { Favor, UpdatableFavorStatus } from '@favory/api';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type CreateFavorPayload,
   createFavor,
@@ -91,9 +91,7 @@ export function useFavors(enabled: boolean) {
         );
         return true;
       } catch (err) {
-        setError(
-          err instanceof Error ? err.message : 'Could not update favor status'
-        );
+        setError(err instanceof Error ? err.message : 'Could not update favor status');
         return false;
       } finally {
         setPendingFavorId(null);
@@ -104,17 +102,23 @@ export function useFavors(enabled: boolean) {
 
   const clearError = useCallback(() => setError(null), []);
 
-  return {
-    favors,
-    filterPartnerId,
-    setFilterPartnerId,
-    loading,
-    submitting,
-    pendingFavorId,
-    error,
-    reloadFavors,
-    addFavor,
-    changeFavorStatus,
-    clearError,
-  };
+  return useMemo(
+    () => ({
+      favors,
+      filterPartnerId,
+      setFilterPartnerId,
+      loading,
+      submitting,
+      pendingFavorId,
+      error,
+      reloadFavors,
+      addFavor,
+      changeFavorStatus,
+      clearError,
+    }),
+    [
+      favors, filterPartnerId, loading, submitting, pendingFavorId,
+      error, reloadFavors, addFavor, changeFavorStatus, clearError,
+    ]
+  );
 }

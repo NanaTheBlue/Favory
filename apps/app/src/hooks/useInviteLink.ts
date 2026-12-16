@@ -1,6 +1,6 @@
 import type { InvitePreview, Partner } from '@favory/api';
 import * as Linking from 'expo-linking';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   acceptPartnerInvite,
   fetchInvitePreview,
@@ -12,42 +12,27 @@ export function extractInviteCode(rawInput: string): string | null {
   if (!trimmed) return null;
 
   try {
-    const parsed = Linking.parse(trimmed);
-    const param = parsed.queryParams?.invite;
-    if (typeof param === 'string' && param.trim()) {
-      return param.trim();
-    }
+    const param = Linking.parse(trimmed).queryParams?.invite;
+    if (typeof param === 'string' && param.trim()) return param.trim();
   } catch {
-    // Fall through to query regex / raw code check
+    // Fall through to regex / raw code checks
   }
 
-  const queryMatch = trimmed.match(/[?&]invite=([A-Za-z0-9_-]+)/);
-  if (queryMatch?.[1]) {
-    return queryMatch[1];
-  }
-
-  const pathMatch = trimmed.match(/\/invite\/([A-Za-z0-9_-]{8,64})(?:[/?#]|$)/);
-  if (pathMatch?.[1]) {
-    return pathMatch[1];
-  }
-
-  if (/^[A-Za-z0-9_-]{8,64}$/.test(trimmed)) {
-    return trimmed;
-  }
-
-  return null;
+  return (
+    trimmed.match(/[?&]invite=([A-Za-z0-9_-]+)/)?.[1] ??
+    trimmed.match(/\/invite\/([A-Za-z0-9_-]{8,64})(?:[/?#]|$)/)?.[1] ??
+    (/^[A-Za-z0-9_-]{8,64}$/.test(trimmed) ? trimmed : null)
+  );
 }
 
 function readWebInviteCode(): string | null {
   if (!IS_WEB || typeof window === 'undefined') return null;
-  const params = new URLSearchParams(window.location.search);
-  const queryCode = params.get('invite')?.trim();
+  const queryCode = new URLSearchParams(window.location.search).get('invite')?.trim();
   if (queryCode) return queryCode;
-
-  const pathMatch = window.location.pathname.match(
-    /^\/invite\/([A-Za-z0-9_-]{8,64})\/?$/
+  return (
+    window.location.pathname.match(/^\/invite\/([A-Za-z0-9_-]{8,64})\/?$/)?.[1] ??
+    null
   );
-  return pathMatch?.[1] ?? null;
 }
 
 function clearWebInviteParam(): void {
@@ -60,9 +45,7 @@ function clearWebInviteParam(): void {
 
 export function useInviteLink() {
   const incomingUrl = Linking.useURL();
-  const [inviteCode, setInviteCode] = useState<string | null>(() =>
-    readWebInviteCode()
-  );
+  const [inviteCode, setInviteCode] = useState<string | null>(readWebInviteCode);
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [loadingPreview, setLoadingPreview] = useState<boolean>(() =>
     Boolean(readWebInviteCode())
@@ -73,9 +56,7 @@ export function useInviteLink() {
   useEffect(() => {
     if (!incomingUrl) return;
     const code = extractInviteCode(incomingUrl);
-    if (code) {
-      setInviteCode(code);
-    }
+    if (code) setInviteCode(code);
   }, [incomingUrl]);
 
   useEffect(() => {
@@ -91,9 +72,7 @@ export function useInviteLink() {
 
     fetchInvitePreview(inviteCode)
       .then((info) => {
-        if (!cancelled) {
-          setPreview(info);
-        }
+        if (!cancelled) setPreview(info);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -103,9 +82,7 @@ export function useInviteLink() {
         }
       })
       .finally(() => {
-        if (!cancelled) {
-          setLoadingPreview(false);
-        }
+        if (!cancelled) setLoadingPreview(false);
       });
 
     return () => {
@@ -142,23 +119,27 @@ export function useInviteLink() {
       setPreview(null);
       return result.partner;
     } catch (err) {
-      setInviteError(
-        err instanceof Error ? err.message : 'Could not accept invite'
-      );
+      setInviteError(err instanceof Error ? err.message : 'Could not accept invite');
       return null;
     } finally {
       setAccepting(false);
     }
   }, [inviteCode]);
 
-  return {
-    inviteCode,
-    preview,
-    loadingPreview,
-    accepting,
-    inviteError,
-    inspectInviteInput,
-    acceptCurrentInvite,
-    dismissInvite,
-  };
+  return useMemo(
+    () => ({
+      inviteCode,
+      preview,
+      loadingPreview,
+      accepting,
+      inviteError,
+      inspectInviteInput,
+      acceptCurrentInvite,
+      dismissInvite,
+    }),
+    [
+      inviteCode, preview, loadingPreview, accepting, inviteError,
+      inspectInviteInput, acceptCurrentInvite, dismissInvite,
+    ]
+  );
 }
