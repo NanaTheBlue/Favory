@@ -1,45 +1,51 @@
+import { type Href, usePathname, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { ACCENT_KEYS, ACCENT_PRESETS, MONO_FONT } from '../theme/palette';
 
-export type AppSection = 'quests' | 'new' | 'partners';
-
 interface AppSidebarProps {
-  activeSection: AppSection;
-  questCount: number;
-  partnerCount: number;
   isDrawer?: boolean;
-  onSelectSection: (section: AppSection) => void;
   onEditDisplayName?: () => void;
-  onLogout: () => void;
   onCloseDrawer?: () => void;
 }
 
 export function AppSidebar({
-  activeSection,
-  questCount,
-  partnerCount,
   isDrawer = false,
-  onSelectSection,
   onEditDisplayName,
-  onLogout,
   onCloseDrawer,
 }: AppSidebarProps) {
   const { user } = useAuth();
   const { palette, accentKey, setAccentKey } = useTheme();
+  const workspace = useWorkspace();
+  const pathname = usePathname();
+  const router = useRouter();
   const navItems: Array<{
-    key: AppSection;
+    href: Href;
+    path: string;
     glyph: string;
     label: string;
     count?: number;
   }> = [
-    { key: 'quests', glyph: '□', label: 'QUESTS', count: questCount },
-    { key: 'new', glyph: '+', label: 'NEW QUEST' },
-    { key: 'partners', glyph: '◇', label: 'PARTNERS', count: partnerCount },
+    {
+      href: '/',
+      path: '/',
+      glyph: '□',
+      label: 'QUESTS',
+      count: workspace.favors.length,
+    },
+    { href: '/new', path: '/new', glyph: '+', label: 'NEW QUEST' },
+    {
+      href: '/partners',
+      path: '/partners',
+      glyph: '◇',
+      label: 'PARTNERS',
+      count: workspace.partners.length,
+    },
   ];
 
-  const canNavigate = Boolean(user && !user.needsDisplayName);
+  const canNavigate = workspace.workspaceReady;
 
   return (
     <View
@@ -83,14 +89,17 @@ export function AppSidebar({
               // WORKSPACE
             </Text>
             {navItems.map((item) => {
-              const active = activeSection === item.key;
+              const active =
+                item.path === '/'
+                  ? pathname === '/' || pathname === ''
+                  : pathname === item.path;
               return (
                 <Pressable
-                  key={item.key}
+                  key={item.path}
                   role="tab"
                   aria-selected={active}
                   onPress={() => {
-                    onSelectSection(item.key);
+                    if (!active) router.push(item.href);
                     onCloseDrawer?.();
                   }}
                   style={[
@@ -210,7 +219,7 @@ export function AppSidebar({
             aria-label="Log out"
             onPress={() => {
               onCloseDrawer?.();
-              onLogout();
+              void workspace.handleLogout();
             }}
             style={[styles.logoutBtn, { borderColor: palette.borderStrong }]}
           >
@@ -226,20 +235,20 @@ export function AppSidebar({
 
 interface MobileTopBarProps {
   onOpenDrawer?: () => void;
-  onGoHome?: () => void;
   onEditDisplayName?: () => void;
-  onLogout: () => void;
 }
 
 export function MobileTopBar({
   onOpenDrawer,
-  onGoHome,
   onEditDisplayName,
-  onLogout,
 }: MobileTopBarProps) {
   const { user } = useAuth();
   const { palette } = useTheme();
-  const showMenu = Boolean(user && onOpenDrawer);
+  const workspace = useWorkspace();
+  const pathname = usePathname();
+  const router = useRouter();
+  const showMenu = Boolean(workspace.workspaceReady && onOpenDrawer);
+  const canGoHome = workspace.workspaceReady;
 
   return (
     <View
@@ -275,8 +284,14 @@ export function MobileTopBar({
       </View>
 
       <View style={styles.mobileCenter}>
-        {onGoHome ? (
-          <Pressable role="button" aria-label="Go to quest board" onPress={onGoHome}>
+        {canGoHome ? (
+          <Pressable
+            role="button"
+            aria-label="Go to quest board"
+            onPress={() => {
+              if (pathname !== '/') router.push('/');
+            }}
+          >
             <Text
               role="heading"
               aria-level={1}
@@ -323,7 +338,7 @@ export function MobileTopBar({
             <Pressable
               role="button"
               aria-label="Log out"
-              onPress={onLogout}
+              onPress={() => void workspace.handleLogout()}
               style={[
                 styles.mobileActionBtn,
                 {
