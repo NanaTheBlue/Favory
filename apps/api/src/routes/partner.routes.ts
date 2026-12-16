@@ -1,6 +1,5 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { authMiddleware } from '../middleware/auth.middleware';
 import { FavorRepository } from '../repositories/favor.repository';
 import { PartnerRepository } from '../repositories/partner.repository';
 import { PushTokenRepository } from '../repositories/push-token.repository';
@@ -37,7 +36,7 @@ export const inviteRoutes = new Hono<AppEnv>()
     const invite = await createPartnerService(c.env.DB).getInvitePreview(code);
     return c.json({ invite });
   })
-  .post('/', authMiddleware, async (c) => {
+  .post('/', async (c) => {
     const invite = await createPartnerService(c.env.DB).createInvite(
       c.get('authUser').id
     );
@@ -45,7 +44,6 @@ export const inviteRoutes = new Hono<AppEnv>()
   })
   .post(
     '/:code/accept',
-    authMiddleware,
     validate('param', inviteCodeParamSchema),
     async (c) => {
       const actorUserId = c.get('authUser').id;
@@ -72,7 +70,7 @@ export const inviteRoutes = new Hono<AppEnv>()
       return c.json(result, result.alreadyPaired ? 200 : 201);
     }
   )
-  .delete('/:id', authMiddleware, validate('param', idParamSchema), async (c) => {
+  .delete('/:id', validate('param', idParamSchema), async (c) => {
     const result = await createPartnerService(c.env.DB).revokeInvite(
       c.get('authUser').id,
       c.req.valid('param').id
@@ -81,7 +79,6 @@ export const inviteRoutes = new Hono<AppEnv>()
   });
 
 export const partnerRoutes = new Hono<AppEnv>()
-  .use('*', authMiddleware)
   .get('/', async (c) =>
     c.json(await createPartnerService(c.env.DB).getOverview(c.get('authUser').id))
   )

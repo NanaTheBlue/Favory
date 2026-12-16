@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { BadRequestError } from '../errors/app-error';
-import { authMiddleware } from '../middleware/auth.middleware';
 import { FavorRepository } from '../repositories/favor.repository';
 import { PartnerRepository } from '../repositories/partner.repository';
 import { PushTokenRepository } from '../repositories/push-token.repository';
@@ -59,7 +58,6 @@ function parseOptionalIdempotencyKey(rawHeader: string | undefined): string | un
 }
 
 export const favorRoutes = new Hono<AppEnv>()
-  .use('*', authMiddleware)
   .get('/', validate('query', listFavorsQuerySchema), async (c) => {
     const favors = await createFavorService(c.env.DB).listFavors(
       c.get('authUser').id,

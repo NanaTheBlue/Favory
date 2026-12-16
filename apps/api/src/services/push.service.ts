@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 import type { PushTokenRepository } from '../repositories/push-token.repository';
 import type { AppEnv, Bindings } from '../types/env';
 import type { Favor } from '../types/favor';
-import { toBase64Url } from '../utils/crypto';
+import { fromBase64Url, toBase64Url } from '../utils/crypto';
 
 interface FirebaseServiceAccount {
   project_id: string;
@@ -38,12 +38,11 @@ function pemToDer(pem: string): Uint8Array<ArrayBuffer> {
     .replace(/-----BEGIN PRIVATE KEY-----/g, '')
     .replace(/-----END PRIVATE KEY-----/g, '')
     .replace(/\s+/g, '');
-  const binary = atob(normalized);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
+  const decoded = fromBase64Url(normalized);
+  if (!decoded) {
+    throw new Error('Invalid Firebase service account private key');
   }
-  return bytes;
+  return decoded;
 }
 
 function resolveGoogleTokenUri(raw: unknown): string {

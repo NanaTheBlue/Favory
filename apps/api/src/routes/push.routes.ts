@@ -1,6 +1,5 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { authMiddleware } from '../middleware/auth.middleware';
 import {
   PUSH_PLATFORMS,
   PushTokenRepository,
@@ -18,7 +17,6 @@ const removePushTokenSchema = z.object({
 });
 
 export const pushRoutes = new Hono<AppEnv>()
-  .use('*', authMiddleware)
   .post('/', validate('json', registerPushTokenSchema), async (c) => {
     const { token, platform } = c.req.valid('json');
     await new PushTokenRepository(c.env.DB).upsert(

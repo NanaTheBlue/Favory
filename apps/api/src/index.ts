@@ -30,6 +30,7 @@ const PROTECTED_PATHS = [
   '/api/favors',
   '/api/favors/*',
   '/api/push-tokens',
+  '/api/push-tokens/*',
 ] as const;
 
 function applyErrorCorsHeaders(c: Context<AppEnv>): void {
