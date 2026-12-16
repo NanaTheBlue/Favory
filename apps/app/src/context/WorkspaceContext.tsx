@@ -78,13 +78,11 @@ const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
 interface WorkspaceProviderProps {
   onOpenSection?: (section: 'quests' | 'partners') => void;
-  pauseBackgroundSync?: boolean;
   children: ReactNode;
 }
 
 export function WorkspaceProvider({
   onOpenSection,
-  pauseBackgroundSync = false,
   children,
 }: WorkspaceProviderProps) {
   const auth = useAuth();
@@ -128,7 +126,6 @@ export function WorkspaceProvider({
     async () => {
       if (
         refreshing ||
-        pauseBackgroundSync ||
         favorsState.submitting ||
         Boolean(favorsState.pendingFavorId) ||
         partnersState.creatingInvite ||

@@ -1,8 +1,9 @@
-import type { FavorCategory, FavorRole, Partner } from '@favory/api';
+import type { FavorCategory, FavorRole } from '@favory/api';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
-import type { CreateFavorPayload } from '../services/api';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { getCategoryLabel, MONO_FONT } from '../theme/palette';
 import { ActionButton, Chip, FieldInput, FormContainer, Panel } from './Panel';
 
@@ -15,22 +16,15 @@ const CATEGORIES: readonly FavorCategory[] = [
   'other',
 ];
 
-interface FavorComposerProps {
-  partners: Partner[];
-  preferredPartnerId: string;
-  submitting: boolean;
-  onCreateFavor: (payload: CreateFavorPayload) => Promise<boolean>;
-  onOpenPartnersTab: () => void;
-}
-
-export function FavorComposer({
-  partners,
-  preferredPartnerId,
-  submitting,
-  onCreateFavor,
-  onOpenPartnersTab,
-}: FavorComposerProps) {
+export function FavorComposer() {
   const { palette } = useTheme();
+  const {
+    partners,
+    preferredPartnerId,
+    submittingFavor: submitting,
+    handleCreateFavor,
+  } = useWorkspace();
+  const router = useRouter();
   const [selectedPartnerId, setSelectedPartnerId] = useState(preferredPartnerId);
   const [role, setRole] = useState<FavorRole>('request');
   const [category, setCategory] = useState<FavorCategory>('general');
@@ -53,7 +47,7 @@ export function FavorComposer({
             <ActionButton
               variant="primary"
               label="OPEN PARTNERS →"
-              onPress={onOpenPartnersTab}
+              onPress={() => router.push('/partners')}
             />
           </View>
         </Panel>
@@ -71,7 +65,7 @@ export function FavorComposer({
     const trimmedTitle = title.trim();
     if (!trimmedTitle || !effectivePartnerId || submitting) return;
 
-    const ok = await onCreateFavor({
+    const ok = await handleCreateFavor({
       partnerId: effectivePartnerId,
       role,
       category,
@@ -83,6 +77,7 @@ export function FavorComposer({
       setTitle('');
       setDescription('');
       setCategory('general');
+      router.push('/');
     }
   }
 

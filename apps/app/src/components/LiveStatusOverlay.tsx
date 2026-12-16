@@ -1,18 +1,10 @@
-import type { Favor, Partner } from '@favory/api';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { MONO_FONT } from '../theme/palette';
 import { StatusDot } from './Panel';
-
-interface LiveStatusOverlayProps {
-  partners: Partner[];
-  favors: Favor[];
-  lastSyncedAt: number | null;
-  syncing: boolean;
-  onSyncNow: () => void;
-  onSelectPartner: (partnerId: string) => void;
-}
 
 function formatAge(timestamp: number | null, nowMs: number): string {
   if (!timestamp) return '--';
@@ -24,15 +16,19 @@ function formatAge(timestamp: number | null, nowMs: number): string {
   return `${Math.floor(mins / 60)}h`;
 }
 
-export function LiveStatusOverlay({
-  partners,
-  favors,
-  lastSyncedAt,
-  syncing,
-  onSyncNow,
-  onSelectPartner,
-}: LiveStatusOverlayProps) {
+export function LiveStatusOverlay() {
   const { palette } = useTheme();
+  const {
+    partners,
+    favors,
+    lastSyncedAt,
+    syncing: silentSyncing,
+    refreshing,
+    runSilentSync,
+    setFilterPartnerId,
+  } = useWorkspace();
+  const router = useRouter();
+  const syncing = silentSyncing || refreshing;
   const [expanded, setExpanded] = useState(true);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -97,7 +93,7 @@ export function LiveStatusOverlay({
               role="button"
               aria-label="Sync now"
               disabled={syncing}
-              onPress={onSyncNow}
+              onPress={() => void runSilentSync()}
               style={styles.iconBtn}
             >
               <Text
@@ -146,7 +142,10 @@ export function LiveStatusOverlay({
                   key={partner.partnershipId}
                   role="button"
                   aria-label={`Filter quests for ${partner.displayName}`}
-                  onPress={() => onSelectPartner(partner.id)}
+                  onPress={() => {
+                    setFilterPartnerId(partner.id);
+                    router.push('/');
+                  }}
                   style={[
                     styles.row,
                     { borderBottomColor: palette.borderSubtle },

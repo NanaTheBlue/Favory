@@ -1,13 +1,10 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { AppShell } from '../components/AppShell';
 import { DisplayNameOnboarding } from '../components/DisplayNameOnboarding';
 import { useAuth } from '../context/AuthContext';
-import { useWorkspace } from '../context/WorkspaceContext';
 
 export default function OnboardingScreen() {
   const { user } = useAuth();
-  const { invite } = useWorkspace();
-  const router = useRouter();
 
   if (!user) {
     return <Redirect href="/login" />;
@@ -18,10 +15,7 @@ export default function OnboardingScreen() {
 
   return (
     <AppShell centered>
-      <DisplayNameOnboarding
-        invitePreview={invite.preview}
-        onSaved={() => router.replace('/')}
-      />
+      <DisplayNameOnboarding />
     </AppShell>
   );
 }

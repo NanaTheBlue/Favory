@@ -1,7 +1,8 @@
-import type { Favor, Partner, UpdatableFavorStatus } from '@favory/api';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { IS_WEB } from '../services/api';
 import { MONO_FONT } from '../theme/palette';
 import { FavorTicket } from './FavorTicket';
@@ -10,38 +11,23 @@ import { RecentActivity } from './RecentActivity';
 
 type StatusFilter = 'all' | 'pending' | 'accepted' | 'done';
 
-interface QuestBoardProps {
-  favors: Favor[];
-  partners: Partner[];
-  filterPartnerId: string;
-  loading: boolean;
-  refreshing: boolean;
-  pendingFavorId: string | null;
-  isDesktop: boolean;
-  isWideGrid: boolean;
-  onSelectFilterPartner: (partnerId: string) => void;
-  onUpdateStatus: (favorId: string, status: UpdatableFavorStatus) => Promise<boolean>;
-  onRefresh: () => void;
-  onOpenNewQuest: () => void;
-  onOpenPartners: () => void;
-}
-
-export function QuestBoard({
-  favors,
-  partners,
-  filterPartnerId,
-  loading,
-  refreshing,
-  pendingFavorId,
-  isDesktop,
-  isWideGrid,
-  onSelectFilterPartner,
-  onUpdateStatus,
-  onRefresh,
-  onOpenNewQuest,
-  onOpenPartners,
-}: QuestBoardProps) {
+export function QuestBoard() {
   const { palette } = useTheme();
+  const {
+    favors,
+    partners,
+    filterPartnerId,
+    favorsLoading: loading,
+    refreshing,
+    pendingFavorId,
+    setFilterPartnerId,
+    changeFavorStatus,
+    handleRefresh,
+  } = useWorkspace();
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
+  const isWideGrid = width >= 1080;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   const waitingCount = favors.filter((f) => f.status === 'pending').length;
@@ -99,13 +85,13 @@ export function QuestBoard({
                 size="sm"
                 variant="primary"
                 label="+ NEW QUEST"
-                onPress={onOpenNewQuest}
+                onPress={() => router.push('/new')}
               />
               <ActionButton
                 size="sm"
                 variant="secondary"
                 label={`PARTNERS (${partners.length})`}
-                onPress={onOpenPartners}
+                onPress={() => router.push('/partners')}
               />
               {IS_WEB && (
                 <ActionButton
@@ -113,7 +99,7 @@ export function QuestBoard({
                   variant="secondary"
                   disabled={refreshing}
                   label={refreshing ? 'SYNCING...' : '↻ SYNC'}
-                  onPress={onRefresh}
+                  onPress={() => void handleRefresh()}
                 />
               )}
             </View>
@@ -182,7 +168,7 @@ export function QuestBoard({
               size="sm"
               variant="primary"
               label="OPEN PARTNERS →"
-              onPress={onOpenPartners}
+              onPress={() => router.push('/partners')}
             />
           </View>
         </Panel>
@@ -221,7 +207,7 @@ export function QuestBoard({
                     label={item.label}
                     tone="accent"
                     selected={filterPartnerId === item.id}
-                    onPress={() => onSelectFilterPartner(item.id)}
+                    onPress={() => setFilterPartnerId(item.id)}
                   />
                 ))}
               </View>
@@ -261,7 +247,7 @@ export function QuestBoard({
                   <FavorTicket
                     favor={favor}
                     busy={pendingFavorId === favor.id}
-                    onUpdateStatus={onUpdateStatus}
+                    onUpdateStatus={changeFavorStatus}
                   />
                 </View>
               ))}

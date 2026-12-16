@@ -1,26 +1,16 @@
-import type { InvitePreview } from '@favory/api';
+import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { ActionButton, NoticeBanner } from './Panel';
 
-interface InviteAlertProps {
-  preview: InvitePreview | null;
-  loading: boolean;
-  accepting: boolean;
-  error: string | null;
-  onAccept: () => void;
-  onDismiss: () => void;
-}
-
-export function InviteAlert({
-  preview,
-  loading,
-  accepting,
-  error,
-  onAccept,
-  onDismiss,
-}: InviteAlertProps) {
+export function InviteAlert() {
   const { user } = useAuth();
-  if (loading) {
+  const { invite, handleAcceptInvite } = useWorkspace();
+  const router = useRouter();
+
+  if (!invite.inviteCode) return null;
+
+  if (invite.loadingPreview) {
     return (
       <NoticeBanner
         tag="INVITE"
@@ -30,54 +20,60 @@ export function InviteAlert({
     );
   }
 
-  if (error) {
+  if (invite.inviteError) {
     return (
       <NoticeBanner
         tag="INVITE"
         tone="danger"
-        message={error}
-        onDismiss={onDismiss}
+        message={invite.inviteError}
+        onDismiss={invite.dismissInvite}
       />
     );
   }
 
-  if (!preview) return null;
+  if (!invite.preview) return null;
 
-  const isOwnInvite = preview.inviterId === user?.id;
-  const canAccept = !isOwnInvite && preview.status === 'active';
+  const isOwnInvite = invite.preview.inviterId === user?.id;
+  const canAccept = !isOwnInvite && invite.preview.status === 'active';
 
   const message = isOwnInvite
     ? 'This is your own invite link. Send it to your partner so they can pair up.'
-    : preview.status !== 'active'
-      ? `This invite from ${preview.inviterDisplayName} is already ${preview.status}.`
-      : `${preview.inviterDisplayName} sent you a partner invite.`;
+    : invite.preview.status !== 'active'
+      ? `This invite from ${invite.preview.inviterDisplayName} is already ${invite.preview.status}.`
+      : `${invite.preview.inviterDisplayName} sent you a partner invite.`;
+
+  async function onAccept() {
+    if (await handleAcceptInvite()) {
+      router.push('/');
+    }
+  }
 
   return (
     <NoticeBanner
       tag="INVITE"
       tone={canAccept ? 'accent' : 'amber'}
       message={message}
-      onDismiss={onDismiss}
+      onDismiss={invite.dismissInvite}
       actions={
         canAccept ? (
           <>
             <ActionButton
               size="sm"
               variant="primary"
-              disabled={accepting}
+              disabled={invite.accepting}
               label={
-                accepting
+                invite.accepting
                   ? 'PAIRING...'
-                  : `PAIR WITH ${preview.inviterDisplayName.toUpperCase()}`
+                  : `PAIR WITH ${invite.preview.inviterDisplayName.toUpperCase()}`
               }
-              onPress={onAccept}
+              onPress={() => void onAccept()}
             />
             <ActionButton
               size="sm"
               variant="secondary"
-              disabled={accepting}
+              disabled={invite.accepting}
               label="DISMISS"
-              onPress={onDismiss}
+              onPress={invite.dismissInvite}
             />
           </>
         ) : undefined

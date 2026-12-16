@@ -1,43 +1,32 @@
-import type { Partner, PartnerInvite } from '@favory/api';
+import type { PartnerInvite } from '@favory/api';
 import * as Clipboard from 'expo-clipboard';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { buildInviteUrl } from '../hooks/usePartners';
 import { IS_WEB } from '../services/api';
 import { MONO_FONT } from '../theme/palette';
 import { ActionButton, Panel } from './Panel';
 
-interface PartnersViewProps {
-  partners: Partner[];
-  activeInvites: PartnerInvite[];
-  maxActiveInvites: number;
-  loading: boolean;
-  creatingInvite: boolean;
-  revokingInviteId: string | null;
-  removingPartnerId: string | null;
-  onCreateInvite: () => Promise<PartnerInvite | null>;
-  onRevokeInvite: (inviteId: string) => Promise<boolean>;
-  onSelectPartnerForFavor: (partnerId: string) => void;
-  onRemovePartner: (partnerId: string) => Promise<boolean>;
-  onSubmitInviteCode: (rawInput: string) => boolean;
-}
-
-export function PartnersView({
-  partners,
-  activeInvites,
-  maxActiveInvites,
-  loading,
-  creatingInvite,
-  revokingInviteId,
-  removingPartnerId,
-  onCreateInvite,
-  onRevokeInvite,
-  onSelectPartnerForFavor,
-  onRemovePartner,
-  onSubmitInviteCode,
-}: PartnersViewProps) {
+export function PartnersView() {
   const { palette } = useTheme();
+  const {
+    partners,
+    activeInvites,
+    maxActiveInvites,
+    partnersLoading: loading,
+    creatingInvite,
+    revokingInviteId,
+    removingPartnerId,
+    generateInvite,
+    revokeInvite,
+    setPreferredPartnerId,
+    handleRemovePartner,
+    invite,
+  } = useWorkspace();
+  const router = useRouter();
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [pasteInput, setPasteInput] = useState('');
@@ -69,7 +58,7 @@ export function PartnersView({
   }
 
   async function handleConfirmRemove(partnerId: string) {
-    if (await onRemovePartner(partnerId)) {
+    if (await handleRemovePartner(partnerId)) {
       setConfirmingId(null);
     }
   }
@@ -152,7 +141,10 @@ export function PartnersView({
                           disabled={anyRemoving}
                           accessibilityLabel={`Send quest to ${partner.displayName}`}
                           label="+ QUEST"
-                          onPress={() => onSelectPartnerForFavor(partner.id)}
+                          onPress={() => {
+                            setPreferredPartnerId(partner.id);
+                            router.push('/new');
+                          }}
                         />
                         <ActionButton
                           size="xs"
@@ -194,7 +186,7 @@ export function PartnersView({
                     ? `LIMIT (${activeInvites.length}/${maxActiveInvites})`
                     : '+ CREATE INVITE LINK'
               }
-              onPress={() => void onCreateInvite()}
+              onPress={() => void generateInvite()}
             />
           </View>
 
@@ -236,7 +228,7 @@ export function PartnersView({
                     variant="danger"
                     disabled={revokingInviteId !== null}
                     label={revokingInviteId === invite.id ? 'REVOKING...' : 'REVOKE'}
-                    onPress={() => void onRevokeInvite(invite.id)}
+                    onPress={() => void revokeInvite(invite.id)}
                   />
                 </View>
               </View>
@@ -258,7 +250,7 @@ export function PartnersView({
                 autoCorrect={false}
                 enterKeyHint="go"
                 onSubmitEditing={() => {
-                  if (pasteInput.trim() && onSubmitInviteCode(pasteInput)) {
+                  if (pasteInput.trim() && invite.inspectInviteInput(pasteInput)) {
                     setPasteInput('');
                   }
                 }}
@@ -277,7 +269,7 @@ export function PartnersView({
                 disabled={!pasteInput.trim()}
                 label="OPEN"
                 onPress={() => {
-                  if (onSubmitInviteCode(pasteInput)) setPasteInput('');
+                  if (invite.inspectInviteInput(pasteInput)) setPasteInput('');
                 }}
               />
             </View>

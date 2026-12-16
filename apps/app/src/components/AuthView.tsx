@@ -1,8 +1,8 @@
-import type { InvitePreview } from '@favory/api';
 import { type ComponentRef, useRef, useState } from 'react';
 import { StyleSheet, Text, type TextInput, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { IS_WEB } from '../services/api';
 import { MONO_FONT } from '../theme/palette';
 import {
@@ -15,13 +15,11 @@ import {
   StatusDot,
 } from './Panel';
 
-interface AuthViewProps {
-  invitePreview: InvitePreview | null;
-}
-
-export function AuthView({ invitePreview }: AuthViewProps) {
+export function AuthView() {
   const { palette } = useTheme();
   const { submitting, error, clearError, login, register } = useAuth();
+  const { invite } = useWorkspace();
+  const invitePreview = invite.preview;
   const [mode, setMode] = useState<'register' | 'login'>('register');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

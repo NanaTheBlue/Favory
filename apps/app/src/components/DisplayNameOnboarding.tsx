@@ -1,8 +1,9 @@
-import type { InvitePreview } from '@favory/api';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { MONO_FONT } from '../theme/palette';
 import {
   ActionButton,
@@ -13,17 +14,12 @@ import {
   Panel,
 } from './Panel';
 
-interface DisplayNameOnboardingProps {
-  invitePreview: InvitePreview | null;
-  onSaved: () => void;
-}
-
-export function DisplayNameOnboarding({
-  invitePreview,
-  onSaved,
-}: DisplayNameOnboardingProps) {
+export function DisplayNameOnboarding() {
   const { palette } = useTheme();
   const { user, submitting, error, clearError, updateDisplayName } = useAuth();
+  const { invite } = useWorkspace();
+  const router = useRouter();
+  const invitePreview = invite.preview;
   const suggestedName = user?.displayName ?? '';
   const [displayName, setDisplayName] = useState('');
 
@@ -32,7 +28,7 @@ export function DisplayNameOnboarding({
   async function handleSubmit() {
     if (submitting || !trimmed) return;
     if (await updateDisplayName(trimmed)) {
-      onSaved();
+      router.replace('/');
     }
   }
 
