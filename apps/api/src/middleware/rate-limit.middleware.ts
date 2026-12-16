@@ -10,16 +10,8 @@ function getClientIp(c: Context<AppEnv>): string {
   return cfIp || 'local-dev';
 }
 
-function getRateLimitKey(c: Context<AppEnv>): string {
-  const authUser = c.get('authUser') as AuthUser | undefined;
-  if (authUser?.id) {
-    return `user:${authUser.id}`;
-  }
-  return `ip:${getClientIp(c)}`;
-}
-
-/** Global Cloudflare RateLimit middleware protecting all routes. */
-export const rateLimitMiddleware = createMiddleware<AppEnv>(async (c, next) => {
+/** Pre-auth per-IP rate limit so unauthenticated floods cannot bypass throttling. */
+export const ipRateLimitMiddleware = createMiddleware<AppEnv>(async (c, next) => {
   if (c.req.method === 'OPTIONS') {
     return next();
   }
@@ -29,7 +21,30 @@ export const rateLimitMiddleware = createMiddleware<AppEnv>(async (c, next) => {
     return next();
   }
 
-  const { success } = await limiter.limit({ key: getRateLimitKey(c) });
+  const { success } = await limiter.limit({ key: `ip:${getClientIp(c)}` });
+  if (!success) {
+    throw new TooManyRequestsError(
+      'Rate limit exceeded. Please wait before retrying.',
+      RETRY_AFTER_SECONDS
+    );
+  }
+
+  await next();
+});
+
+/** Post-auth per-user rate limit protecting against multi-IP abuse on a single account. */
+export const userRateLimitMiddleware = createMiddleware<AppEnv>(async (c, next) => {
+  if (c.req.method === 'OPTIONS') {
+    return next();
+  }
+
+  const limiter = c.env.API_RATE_LIMITER;
+  const authUser = c.get('authUser') as AuthUser | undefined;
+  if (!limiter || !authUser?.id) {
+    return next();
+  }
+
+  const { success } = await limiter.limit({ key: `user:${authUser.id}` });
   if (!success) {
     throw new TooManyRequestsError(
       'Rate limit exceeded. Please wait before retrying.',

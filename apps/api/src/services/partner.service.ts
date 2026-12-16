@@ -91,34 +91,41 @@ export class PartnerService {
       );
     }
 
-    const alreadyPaired = await this.partnerRepo.arePaired(
-      actorUserId,
-      invite.inviter_id
-    );
-
-    if (invite.accepted_by_id && invite.accepted_by_id !== actorUserId) {
+    if (invite.accepted_by_id) {
+      if (invite.accepted_by_id === actorUserId) {
+        const existingPartner = await this.partnerRepo.findPartner(
+          actorUserId,
+          invite.inviter_id
+        );
+        if (existingPartner) {
+          return { partner: existingPartner, alreadyPaired: true };
+        }
+      }
       throw new ConflictError(
         'This invite link has already been used',
         'INVITE_ALREADY_USED'
       );
     }
 
-    if (!invite.accepted_by_id) {
-      if (Date.parse(invite.expires_at) <= Date.now()) {
-        throw new BadRequestError('This invite link has expired', 'INVITE_EXPIRED');
-      }
+    if (Date.parse(invite.expires_at) <= Date.now()) {
+      throw new BadRequestError('This invite link has expired', 'INVITE_EXPIRED');
+    }
 
-      const claimed = await this.partnerRepo.claimInvite(
-        invite.code,
-        actorUserId,
-        new Date().toISOString()
+    const alreadyPaired = await this.partnerRepo.arePaired(
+      actorUserId,
+      invite.inviter_id
+    );
+
+    const claimed = await this.partnerRepo.claimInvite(
+      invite.code,
+      actorUserId,
+      new Date().toISOString()
+    );
+    if (!claimed) {
+      throw new ConflictError(
+        'This invite link is no longer available',
+        'INVITE_ALREADY_USED'
       );
-      if (!claimed) {
-        throw new ConflictError(
-          'This invite link is no longer available',
-          'INVITE_ALREADY_USED'
-        );
-      }
     }
 
     const partner = await this.partnerRepo.ensurePartnership(

@@ -46,6 +46,22 @@ function pemToDer(pem: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
+function resolveGoogleTokenUri(raw: unknown): string {
+  if (typeof raw !== 'string') return DEFAULT_TOKEN_URI;
+  try {
+    const parsed = new URL(raw);
+    if (
+      parsed.protocol === 'https:' &&
+      parsed.hostname.toLowerCase() === 'oauth2.googleapis.com'
+    ) {
+      return parsed.toString();
+    }
+  } catch {
+    // Fall back to default Google OAuth token endpoint
+  }
+  return DEFAULT_TOKEN_URI;
+}
+
 function parseServiceAccount(raw: string | undefined): FirebaseServiceAccount | null {
   const trimmed = raw?.trim();
   if (!trimmed) return null;
@@ -64,10 +80,7 @@ function parseServiceAccount(raw: string | undefined): FirebaseServiceAccount | 
         project_id: parsed.project_id.trim(),
         client_email: parsed.client_email.trim(),
         private_key: parsed.private_key,
-        token_uri:
-          typeof parsed.token_uri === 'string' && parsed.token_uri.startsWith('https://')
-            ? parsed.token_uri
-            : DEFAULT_TOKEN_URI,
+        token_uri: resolveGoogleTokenUri(parsed.token_uri),
       };
     }
   } catch {

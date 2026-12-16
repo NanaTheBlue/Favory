@@ -9,7 +9,10 @@ import {
   UnauthorizedError,
 } from './errors/app-error';
 import { authMiddleware } from './middleware/auth.middleware';
-import { rateLimitMiddleware } from './middleware/rate-limit.middleware';
+import {
+  ipRateLimitMiddleware,
+  userRateLimitMiddleware,
+} from './middleware/rate-limit.middleware';
 import { authRoutes } from './routes/auth.routes';
 import { favorRoutes } from './routes/favor.routes';
 import { inviteRoutes, partnerRoutes } from './routes/partner.routes';
@@ -70,6 +73,8 @@ app.use('/api/*', async (c, next) => {
   await next();
 });
 
+app.use('*', ipRateLimitMiddleware);
+
 for (const path of PROTECTED_PATHS) {
   app.use(path, authMiddleware);
 }
@@ -81,7 +86,7 @@ app.use('/api/invites/*', async (c, next) =>
     : authMiddleware(c, next)
 );
 
-app.use('*', rateLimitMiddleware);
+app.use('*', userRateLimitMiddleware);
 
 const routes = app
   .get('/', (c) => c.json({ service: 'favory-api', status: 'ok' }))
