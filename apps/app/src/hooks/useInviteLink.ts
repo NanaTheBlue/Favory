@@ -26,6 +26,11 @@ export function extractInviteCode(rawInput: string): string | null {
     return queryMatch[1];
   }
 
+  const pathMatch = trimmed.match(/\/invite\/([A-Za-z0-9_-]{8,64})(?:[/?#]|$)/);
+  if (pathMatch?.[1]) {
+    return pathMatch[1];
+  }
+
   if (/^[A-Za-z0-9_-]{8,64}$/.test(trimmed)) {
     return trimmed;
   }
@@ -36,7 +41,13 @@ export function extractInviteCode(rawInput: string): string | null {
 function readWebInviteCode(): string | null {
   if (!IS_WEB || typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
-  return params.get('invite')?.trim() || null;
+  const queryCode = params.get('invite')?.trim();
+  if (queryCode) return queryCode;
+
+  const pathMatch = window.location.pathname.match(
+    /^\/invite\/([A-Za-z0-9_-]{8,64})\/?$/
+  );
+  return pathMatch?.[1] ?? null;
 }
 
 function clearWebInviteParam(): void {
