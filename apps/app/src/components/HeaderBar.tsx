@@ -1,45 +1,63 @@
+import { type Href, usePathname, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { ACCENT_KEYS, ACCENT_PRESETS, MONO_FONT } from '../theme/palette';
+import { useWorkspace } from '../context/WorkspaceContext';
+import { mono } from '../theme/palette';
+import { StatusDot } from './Panel';
 
-export type AppSection = 'quests' | 'new' | 'partners';
+interface NavItem {
+  href: Href;
+  path: string;
+  glyph: string;
+  label: string;
+  count?: number;
+}
 
 interface AppSidebarProps {
-  activeSection: AppSection;
-  questCount: number;
-  partnerCount: number;
   isDrawer?: boolean;
-  onSelectSection: (section: AppSection) => void;
-  onEditDisplayName?: () => void;
-  onLogout: () => void;
   onCloseDrawer?: () => void;
 }
 
 export function AppSidebar({
-  activeSection,
-  questCount,
-  partnerCount,
   isDrawer = false,
-  onSelectSection,
-  onEditDisplayName,
-  onLogout,
   onCloseDrawer,
 }: AppSidebarProps) {
   const { user } = useAuth();
-  const { palette, accentKey, setAccentKey } = useTheme();
-  const navItems: Array<{
-    key: AppSection;
-    glyph: string;
-    label: string;
-    count?: number;
-  }> = [
-    { key: 'quests', glyph: '□', label: 'QUESTS', count: questCount },
-    { key: 'new', glyph: '+', label: 'NEW QUEST' },
-    { key: 'partners', glyph: '◇', label: 'PARTNERS', count: partnerCount },
-  ];
+  const { palette } = useTheme();
+  const workspace = useWorkspace();
+  const pathname = usePathname();
+  const router = useRouter();
+  const canNavigate = workspace.workspaceReady;
 
-  const canNavigate = Boolean(user && !user.needsDisplayName);
+  const navGroups: Array<{ title: string; items: NavItem[] }> = [
+    {
+      title: '// WORKSPACE',
+      items: [
+        {
+          href: '/',
+          path: '/',
+          glyph: '□',
+          label: 'QUESTS',
+          count: workspace.favors.length,
+        },
+        { href: '/new', path: '/new', glyph: '+', label: 'NEW QUEST' },
+        {
+          href: '/partners',
+          path: '/partners',
+          glyph: '◇',
+          label: 'PARTNERS',
+          count: workspace.partners.length,
+        },
+      ],
+    },
+    {
+      title: '// SYSTEM',
+      items: [
+        { href: '/settings', path: '/settings', glyph: '◎', label: 'SETTINGS' },
+      ],
+    },
+  ];
 
   return (
     <View
@@ -77,131 +95,103 @@ export function AppSidebar({
       </View>
 
       <View style={styles.navBody}>
-        {canNavigate && (
-          <View style={styles.navGroup}>
-            <Text style={[styles.groupLabel, { color: palette.textDim }]}>
-              // WORKSPACE
-            </Text>
-            {navItems.map((item) => {
-              const active = activeSection === item.key;
-              return (
-                <Pressable
-                  key={item.key}
-                  role="tab"
-                  aria-selected={active}
-                  onPress={() => {
-                    onSelectSection(item.key);
-                    onCloseDrawer?.();
-                  }}
-                  style={[
-                    styles.navItem,
-                    {
-                      backgroundColor: active ? palette.accentSoft : 'transparent',
-                      borderColor: active ? palette.accentBorder : 'transparent',
-                    },
-                  ]}
-                >
-                  <View style={styles.navItemLeft}>
-                    <Text
-                      style={[
-                        styles.navGlyph,
-                        { color: active ? palette.accent : palette.textDim },
-                      ]}
-                    >
-                      {item.glyph}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.navLabel,
-                        { color: active ? palette.accent : palette.textSecondary },
-                      ]}
-                    >
-                      {item.label}
-                    </Text>
-                  </View>
-                  {typeof item.count === 'number' && (
-                    <Text
-                      style={[
-                        styles.navCount,
-                        { color: active ? palette.accent : palette.textDim },
-                      ]}
-                    >
-                      {item.count}
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
-
-        <View style={styles.navGroup}>
-          <Text style={[styles.groupLabel, { color: palette.textDim }]}>
-            // ACCENT THEME
-          </Text>
-          <View style={styles.swatchRow}>
-            {ACCENT_KEYS.map((key) => {
-              const preset = ACCENT_PRESETS[key];
-              const active = accentKey === key;
-              return (
-                <Pressable
-                  key={key}
-                  role="button"
-                  aria-label={`${preset.label} accent`}
-                  aria-pressed={active}
-                  onPress={() => setAccentKey(key)}
-                  style={[
-                    styles.swatchBtn,
-                    {
-                      borderColor: active ? palette.text : palette.border,
-                      backgroundColor: active ? palette.surfaceElevated : 'transparent',
-                    },
-                  ]}
-                >
-                  <View
-                    style={[styles.swatchDot, { backgroundColor: preset.solid }]}
-                  />
-                  <Text
+        {canNavigate &&
+          navGroups.map((group) => (
+            <View key={group.title} style={styles.navGroup}>
+              <Text style={[styles.groupLabel, { color: palette.textDim }]}>
+                {group.title}
+              </Text>
+              {group.items.map((item) => {
+                const active =
+                  item.path === '/'
+                    ? pathname === '/' || pathname === ''
+                    : pathname === item.path;
+                return (
+                  <Pressable
+                    key={item.path}
+                    role="tab"
+                    aria-selected={active}
+                    onPress={() => {
+                      if (!active) router.push(item.href);
+                      onCloseDrawer?.();
+                    }}
                     style={[
-                      styles.swatchLabel,
-                      { color: active ? palette.text : palette.textMuted },
+                      styles.navItem,
+                      {
+                        backgroundColor: active
+                          ? palette.accentSoft
+                          : 'transparent',
+                        borderColor: active
+                          ? palette.accentBorder
+                          : 'transparent',
+                      },
                     ]}
                   >
-                    {preset.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+                    <View style={styles.navItemLeft}>
+                      <Text
+                        style={[
+                          styles.navGlyph,
+                          { color: active ? palette.accent : palette.textDim },
+                        ]}
+                      >
+                        {item.glyph}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.navLabel,
+                          {
+                            color: active
+                              ? palette.accent
+                              : palette.textSecondary,
+                          },
+                        ]}
+                      >
+                        {item.label}
+                      </Text>
+                    </View>
+                    {typeof item.count === 'number' && (
+                      <Text
+                        style={[
+                          styles.navCount,
+                          { color: active ? palette.accent : palette.textDim },
+                        ]}
+                      >
+                        {item.count}
+                      </Text>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
       </View>
 
       {user && (
         <View style={[styles.footer, { borderTopColor: palette.border }]}>
-          {!user.needsDisplayName && onEditDisplayName && (
+          {canNavigate && (
             <Pressable
               role="button"
-              aria-label="Edit display name"
+              aria-label="Open settings"
               onPress={() => {
-                onEditDisplayName();
+                if (pathname !== '/settings') router.push('/settings');
                 onCloseDrawer?.();
               }}
               style={[
                 styles.playerBtn,
                 {
                   backgroundColor: palette.surfaceElevated,
-                  borderColor: palette.border,
+                  borderColor:
+                    pathname === '/settings' ? palette.accentBorder : palette.border,
                 },
               ]}
             >
-              <View style={[styles.playerDot, { backgroundColor: palette.green }]} />
+              <StatusDot color={palette.green} />
               <Text
                 numberOfLines={1}
                 style={[styles.playerName, { color: palette.text }]}
               >
                 {user.displayName}
               </Text>
-              <Text style={[styles.editHint, { color: palette.textDim }]}>EDIT</Text>
             </Pressable>
           )}
 
@@ -210,7 +200,7 @@ export function AppSidebar({
             aria-label="Log out"
             onPress={() => {
               onCloseDrawer?.();
-              onLogout();
+              void workspace.handleLogout();
             }}
             style={[styles.logoutBtn, { borderColor: palette.borderStrong }]}
           >
@@ -226,20 +216,16 @@ export function AppSidebar({
 
 interface MobileTopBarProps {
   onOpenDrawer?: () => void;
-  onGoHome?: () => void;
-  onEditDisplayName?: () => void;
-  onLogout: () => void;
 }
 
-export function MobileTopBar({
-  onOpenDrawer,
-  onGoHome,
-  onEditDisplayName,
-  onLogout,
-}: MobileTopBarProps) {
+export function MobileTopBar({ onOpenDrawer }: MobileTopBarProps) {
   const { user } = useAuth();
   const { palette } = useTheme();
-  const showMenu = Boolean(user && onOpenDrawer);
+  const workspace = useWorkspace();
+  const pathname = usePathname();
+  const router = useRouter();
+  const showMenu = Boolean(workspace.workspaceReady && onOpenDrawer);
+  const canGoHome = workspace.workspaceReady;
 
   return (
     <View
@@ -275,17 +261,14 @@ export function MobileTopBar({
       </View>
 
       <View style={styles.mobileCenter}>
-        {onGoHome ? (
-          <Pressable role="button" aria-label="Go to quest board" onPress={onGoHome}>
-            <Text
-              role="heading"
-              aria-level={1}
-              style={[styles.mobileBrand, { color: palette.text }]}
-            >
-              PARTNERQUEST
-            </Text>
-          </Pressable>
-        ) : (
+        <Pressable
+          role={canGoHome ? 'button' : undefined}
+          aria-label={canGoHome ? 'Go to quest board' : undefined}
+          disabled={!canGoHome}
+          onPress={() => {
+            if (pathname !== '/') router.push('/');
+          }}
+        >
           <Text
             role="heading"
             aria-level={1}
@@ -293,25 +276,30 @@ export function MobileTopBar({
           >
             PARTNERQUEST
           </Text>
-        )}
+        </Pressable>
       </View>
 
       <View style={[styles.mobileSide, styles.mobileSideRight]}>
         {user ? (
-          !user.needsDisplayName && onEditDisplayName ? (
+          workspace.workspaceReady ? (
             <Pressable
               role="button"
-              aria-label="Edit display name"
-              onPress={onEditDisplayName}
+              aria-label="Open settings"
+              onPress={() => {
+                if (pathname !== '/settings') router.push('/settings');
+              }}
               style={[
                 styles.mobileActionBtn,
                 {
                   backgroundColor: palette.surfaceElevated,
-                  borderColor: palette.borderStrong,
+                  borderColor:
+                    pathname === '/settings'
+                      ? palette.accentBorder
+                      : palette.borderStrong,
                 },
               ]}
             >
-              <View style={[styles.playerDot, { backgroundColor: palette.green }]} />
+              <StatusDot color={palette.green} />
               <Text
                 numberOfLines={1}
                 style={[styles.mobileActionText, { color: palette.text }]}
@@ -323,7 +311,7 @@ export function MobileTopBar({
             <Pressable
               role="button"
               aria-label="Log out"
-              onPress={onLogout}
+              onPress={() => void workspace.handleLogout()}
               style={[
                 styles.mobileActionBtn,
                 {
@@ -346,15 +334,8 @@ export function MobileTopBar({
 }
 
 const styles = StyleSheet.create({
-  sidebar: {
-    width: 224,
-    borderRightWidth: 1,
-    justifyContent: 'space-between',
-  },
-  drawer: {
-    width: 256,
-    height: '100%',
-  },
+  sidebar: { width: 224, borderRightWidth: 1, justifyContent: 'space-between' },
+  drawer: { width: 256, height: '100%' },
   brandHeader: {
     height: 52,
     paddingHorizontal: 14,
@@ -364,38 +345,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  brandTitle: {
-    fontFamily: MONO_FONT,
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-  },
-  closeBtn: {
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-  },
-  closeGlyph: {
-    fontFamily: MONO_FONT,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  navBody: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 14,
-    gap: 20,
-  },
-  navGroup: {
-    gap: 6,
-  },
-  groupLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1,
-    paddingHorizontal: 6,
-    marginBottom: 2,
-  },
+  brandTitle: mono(13, '900', 1.2),
+  closeBtn: { paddingHorizontal: 4, paddingVertical: 2 },
+  closeGlyph: mono(18, '700'),
+  navBody: { flex: 1, paddingHorizontal: 12, paddingVertical: 14, gap: 20 },
+  navGroup: { gap: 6 },
+  groupLabel: mono(10, '700', 1, { paddingHorizontal: 6, marginBottom: 2 }),
   navItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -405,57 +360,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 1,
   },
-  navItemLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-  },
-  navGlyph: {
-    fontFamily: MONO_FONT,
-    fontSize: 12,
-    fontWeight: '700',
-    width: 14,
-    textAlign: 'center',
-  },
-  navLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.9,
-  },
-  navCount: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  swatchRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  swatchBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderWidth: 1,
-    paddingHorizontal: 7,
-    paddingVertical: 5,
-  },
-  swatchDot: {
-    width: 7,
-    height: 7,
-  },
-  swatchLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
-  footer: {
-    padding: 12,
-    borderTopWidth: 1,
-    gap: 8,
-  },
+  navItemLeft: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  navGlyph: mono(12, '700', undefined, { width: 14, textAlign: 'center' }),
+  navLabel: mono(11, '700', 0.9),
+  navCount: mono(10, '700'),
+  footer: { padding: 12, borderTopWidth: 1, gap: 8 },
   playerBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -464,34 +373,14 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderWidth: 1,
   },
-  playerDot: {
-    width: 6,
-    height: 6,
-  },
-  playerName: {
-    flex: 1,
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  editHint: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
+  playerName: mono(11, '700', undefined, { flex: 1 }),
   logoutBtn: {
     borderWidth: 1,
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoutText: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
+  logoutText: mono(10, '700', 1),
   mobileBar: {
     height: 52,
     borderBottomWidth: 1,
@@ -501,17 +390,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  mobileSide: {
-    minWidth: 72,
-    alignItems: 'flex-start',
-  },
-  mobileSideRight: {
-    alignItems: 'flex-end',
-  },
-  mobilePlaceholder: {
-    width: 34,
-    height: 34,
-  },
+  mobileSide: { minWidth: 72, alignItems: 'flex-start' },
+  mobileSideRight: { alignItems: 'flex-end' },
+  mobilePlaceholder: { width: 34, height: 34 },
   menuBtn: {
     width: 34,
     height: 34,
@@ -525,21 +406,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  hamburgerBar: {
-    width: 14,
-    height: 1.5,
-  },
-  mobileCenter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  mobileBrand: {
-    fontFamily: MONO_FONT,
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-  },
+  hamburgerBar: { width: 14, height: 1.5 },
+  mobileCenter: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  mobileBrand: mono(13, '900', 1.2),
   mobileActionBtn: {
     maxWidth: 112,
     height: 32,
@@ -549,11 +418,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  mobileActionText: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    flexShrink: 1,
-  },
+  mobileActionText: mono(10, '700', 0.6, { flexShrink: 1 }),
 });

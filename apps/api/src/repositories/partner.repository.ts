@@ -117,19 +117,12 @@ export class PartnerRepository {
     return (result.meta.changes ?? 0) > 0;
   }
 
-  async ensurePartnership(
+  async findPartner(
     actorUserId: string,
     partnerUserId: string
   ): Promise<Partner | null> {
+    if (actorUserId === partnerUserId) return null;
     const [userAId, userBId] = canonicalPair(actorUserId, partnerUserId);
-
-    await this.db
-      .prepare(
-        `INSERT OR IGNORE INTO partnerships (id, user_a_id, user_b_id)
-         VALUES (?, ?, ?)`
-      )
-      .bind(crypto.randomUUID(), userAId, userBId)
-      .run();
 
     const row = await this.db
       .prepare(
@@ -147,6 +140,23 @@ export class PartnerRepository {
       .first<PartnerRow>();
 
     return row ? mapPartnerRow(row) : null;
+  }
+
+  async ensurePartnership(
+    actorUserId: string,
+    partnerUserId: string
+  ): Promise<Partner | null> {
+    const [userAId, userBId] = canonicalPair(actorUserId, partnerUserId);
+
+    await this.db
+      .prepare(
+        `INSERT OR IGNORE INTO partnerships (id, user_a_id, user_b_id)
+         VALUES (?, ?, ?)`
+      )
+      .bind(crypto.randomUUID(), userAId, userBId)
+      .run();
+
+    return this.findPartner(actorUserId, partnerUserId);
   }
 
   async removePartnership(user1Id: string, user2Id: string): Promise<boolean> {

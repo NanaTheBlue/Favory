@@ -2,8 +2,8 @@ import type { Favor, UpdatableFavorStatus } from '@favory/api';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { getCategoryLabel, getStatusStyle, MONO_FONT } from '../theme/palette';
-import { ActionButton } from './Panel';
+import { getCategoryLabel, getStatusStyle, mono } from '../theme/palette';
+import { ActionButton, StatusDot } from './Panel';
 
 interface FavorTicketProps {
   favor: Favor;
@@ -55,10 +55,7 @@ export function FavorTicket({
     >
       <View style={styles.topRow}>
         <View style={styles.titleRow}>
-          <View
-            aria-hidden
-            style={[styles.statusDot, { backgroundColor: status.dot }]}
-          />
+          <StatusDot color={status.dot} />
           <Text style={[styles.title, { color: palette.text }]}>{favor.title}</Text>
         </View>
         <Text style={[styles.statusLabel, { color: status.fg }]}>
@@ -132,12 +129,7 @@ export function FavorTicket({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderWidth: 1,
-    borderRadius: 1,
-    padding: 12,
-    gap: 7,
-  },
+  card: { borderWidth: 1, borderRadius: 1, padding: 12, gap: 7 },
   topRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -151,24 +143,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  statusDot: {
-    width: 6,
-    height: 6,
-    flexShrink: 0,
-  },
-  title: {
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 19,
-    flex: 1,
-  },
-  statusLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.7,
-    paddingTop: 2,
-  },
+  title: { fontSize: 14, fontWeight: '700', lineHeight: 19, flex: 1 },
+  statusLabel: mono(10, '800', 0.7, { paddingTop: 2 }),
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -176,33 +152,11 @@ const styles = StyleSheet.create({
     gap: 7,
     paddingLeft: 14,
   },
-  direction: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.4,
-  },
-  catBadge: {
-    borderWidth: 1,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
-  catText: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-  dateText: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '500',
-  },
-  description: {
-    fontSize: 13,
-    lineHeight: 18,
-    paddingLeft: 14,
-  },
+  direction: mono(10, '700', 0.4),
+  catBadge: { borderWidth: 1, paddingHorizontal: 5, paddingVertical: 1 },
+  catText: mono(9, '700', 0.5),
+  dateText: mono(10, '500'),
+  description: { fontSize: 13, lineHeight: 18, paddingLeft: 14 },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -1,10 +1,18 @@
-import type { FavorCategory, FavorRole, Partner } from '@favory/api';
+import type { FavorCategory, FavorRole } from '@favory/api';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
-import type { CreateFavorPayload } from '../services/api';
-import { getCategoryLabel, MONO_FONT } from '../theme/palette';
-import { ActionButton, FieldInput, FormContainer, Panel } from './Panel';
+import { useWorkspace } from '../context/WorkspaceContext';
+import { getCategoryLabel, mono } from '../theme/palette';
+import {
+  ActionButton,
+  Chip,
+  FieldInput,
+  FormContainer,
+  NoPartnerPanel,
+  Panel,
+} from './Panel';
 
 const CATEGORIES: readonly FavorCategory[] = [
   'general',
@@ -15,22 +23,15 @@ const CATEGORIES: readonly FavorCategory[] = [
   'other',
 ];
 
-interface FavorComposerProps {
-  partners: Partner[];
-  preferredPartnerId: string;
-  submitting: boolean;
-  onCreateFavor: (payload: CreateFavorPayload) => Promise<boolean>;
-  onOpenPartnersTab: () => void;
-}
-
-export function FavorComposer({
-  partners,
-  preferredPartnerId,
-  submitting,
-  onCreateFavor,
-  onOpenPartnersTab,
-}: FavorComposerProps) {
+export function FavorComposer() {
   const { palette } = useTheme();
+  const {
+    partners,
+    preferredPartnerId,
+    submittingFavor: submitting,
+    handleCreateFavor,
+  } = useWorkspace();
+  const router = useRouter();
   const [selectedPartnerId, setSelectedPartnerId] = useState(preferredPartnerId);
   const [role, setRole] = useState<FavorRole>('request');
   const [category, setCategory] = useState<FavorCategory>('general');
@@ -40,23 +41,12 @@ export function FavorComposer({
   if (partners.length === 0) {
     return (
       <View style={styles.wrap}>
-        <Panel
+        <NoPartnerPanel
           title="NEW QUEST"
           meta="NO PARTNER"
-          tone="amber"
-          dotColor={palette.amber}
-        >
-          <View style={styles.emptyBox}>
-            <Text style={[styles.emptyCopy, { color: palette.textSecondary }]}>
-              Pair up with a partner using an invite link before posting a quest.
-            </Text>
-            <ActionButton
-              variant="primary"
-              label="OPEN PARTNERS →"
-              onPress={onOpenPartnersTab}
-            />
-          </View>
-        </Panel>
+          message="Pair up with a partner using an invite link before posting a quest."
+          onOpenPartners={() => router.push('/partners')}
+        />
       </View>
     );
   }
@@ -71,7 +61,7 @@ export function FavorComposer({
     const trimmedTitle = title.trim();
     if (!trimmedTitle || !effectivePartnerId || submitting) return;
 
-    const ok = await onCreateFavor({
+    const ok = await handleCreateFavor({
       partnerId: effectivePartnerId,
       role,
       category,
@@ -83,6 +73,7 @@ export function FavorComposer({
       setTitle('');
       setDescription('');
       setCategory('general');
+      router.push('/');
     }
   }
 
@@ -120,37 +111,15 @@ export function FavorComposer({
           <View style={styles.field}>
             <Text style={[styles.label, { color: palette.textMuted }]}>PARTNER</Text>
             <View role="group" aria-label="Choose partner" style={styles.chips}>
-              {partners.map((partner) => {
-                const selected = partner.id === effectivePartnerId;
-                return (
-                  <Pressable
-                    key={partner.id}
-                    role="button"
-                    aria-pressed={selected}
-                    onPress={() => setSelectedPartnerId(partner.id)}
-                    style={[
-                      styles.chip,
-                      {
-                        borderColor: selected
-                          ? palette.accentBorder
-                          : palette.border,
-                        backgroundColor: selected
-                          ? palette.accentSoft
-                          : palette.surfaceInset,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        { color: selected ? palette.accent : palette.textSecondary },
-                      ]}
-                    >
-                      {partner.displayName.toUpperCase()}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              {partners.map((partner) => (
+                <Chip
+                  key={partner.id}
+                  label={partner.displayName.toUpperCase()}
+                  tone="accent"
+                  selected={partner.id === effectivePartnerId}
+                  onPress={() => setSelectedPartnerId(partner.id)}
+                />
+              ))}
             </View>
           </View>
 
@@ -173,38 +142,16 @@ export function FavorComposer({
           <View style={styles.field}>
             <Text style={[styles.label, { color: palette.textMuted }]}>CATEGORY</Text>
             <View role="group" aria-label="Quest category" style={styles.chips}>
-              {CATEGORIES.map((catKey) => {
-                const selected = category === catKey;
-                return (
-                  <Pressable
-                    key={catKey}
-                    role="button"
-                    aria-pressed={selected}
-                    disabled={submitting}
-                    onPress={() => setCategory(catKey)}
-                    style={[
-                      styles.chip,
-                      {
-                        borderColor: selected
-                          ? palette.greenBorder
-                          : palette.border,
-                        backgroundColor: selected
-                          ? palette.greenSoft
-                          : palette.surfaceInset,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        { color: selected ? palette.green : palette.textMuted },
-                      ]}
-                    >
-                      {getCategoryLabel(catKey)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              {CATEGORIES.map((catKey) => (
+                <Chip
+                  key={catKey}
+                  label={getCategoryLabel(catKey)}
+                  tone="green"
+                  selected={category === catKey}
+                  disabled={submitting}
+                  onPress={() => setCategory(catKey)}
+                />
+              ))}
             </View>
           </View>
 
@@ -241,51 +188,11 @@ export function FavorComposer({
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    width: '100%',
-    maxWidth: 640,
-  },
-  emptyBox: {
-    gap: 12,
-  },
-  emptyCopy: {
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  roleRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  flexOne: {
-    flex: 1,
-  },
-  field: {
-    gap: 6,
-  },
-  label: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.9,
-  },
-  textarea: {
-    minHeight: 76,
-    textAlignVertical: 'top',
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  chip: {
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  chipText: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
+  wrap: { width: '100%', maxWidth: 640 },
+  roleRow: { flexDirection: 'row', gap: 8 },
+  flexOne: { flex: 1 },
+  field: { gap: 6 },
+  label: mono(10, '700', 0.9),
+  textarea: { minHeight: 76, textAlignVertical: 'top' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

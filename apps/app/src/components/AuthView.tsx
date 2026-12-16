@@ -1,10 +1,10 @@
-import type { InvitePreview } from '@favory/api';
 import { type ComponentRef, useRef, useState } from 'react';
 import { StyleSheet, Text, type TextInput, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { IS_WEB } from '../services/api';
-import { MONO_FONT } from '../theme/palette';
+import { mono } from '../theme/palette';
 import {
   ActionButton,
   ErrorBanner,
@@ -12,15 +12,14 @@ import {
   FormContainer,
   NoticeBanner,
   Panel,
+  StatusDot,
 } from './Panel';
 
-interface AuthViewProps {
-  invitePreview: InvitePreview | null;
-}
-
-export function AuthView({ invitePreview }: AuthViewProps) {
+export function AuthView() {
   const { palette } = useTheme();
   const { submitting, error, clearError, login, register } = useAuth();
+  const { invite } = useWorkspace();
+  const invitePreview = invite.preview;
   const [mode, setMode] = useState<'register' | 'login'>('register');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -60,7 +59,7 @@ export function AuthView({ invitePreview }: AuthViewProps) {
         ]}
       >
         <View style={styles.eyebrowRow}>
-          <View style={[styles.liveDot, { backgroundColor: palette.accent }]} />
+          <StatusDot color={palette.accent} />
           <Text style={[styles.eyebrow, { color: palette.textMuted }]}>
             PARTNERQUEST · SHARED LOG
           </Text>
@@ -178,50 +177,12 @@ export function AuthView({ invitePreview }: AuthViewProps) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-    maxWidth: 420,
-    alignSelf: 'center',
-    gap: 12,
-  },
-  hero: {
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 6,
-  },
-  eyebrowRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  liveDot: {
-    width: 6,
-    height: 6,
-  },
-  eyebrow: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.1,
-  },
-  headline: {
-    fontFamily: MONO_FONT,
-    fontSize: 22,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-  subcopy: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    lineHeight: 17,
-  },
-  modeRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 14,
-  },
-  flexOne: {
-    flex: 1,
-  },
+  container: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: 12 },
+  hero: { borderWidth: 1, paddingHorizontal: 16, paddingVertical: 14, gap: 6 },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  eyebrow: mono(10, '700', 1.1),
+  headline: mono(22, '900', 1),
+  subcopy: mono(11, '400', undefined, { lineHeight: 17 }),
+  modeRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  flexOne: { flex: 1 },
 });

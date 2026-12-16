@@ -1,17 +1,10 @@
-import type { Favor, Partner } from '@favory/api';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
-import { MONO_FONT } from '../theme/palette';
-
-interface LiveStatusOverlayProps {
-  partners: Partner[];
-  favors: Favor[];
-  lastSyncedAt: number | null;
-  syncing: boolean;
-  onSyncNow: () => void;
-  onSelectPartner: (partnerId: string) => void;
-}
+import { useWorkspace } from '../context/WorkspaceContext';
+import { mono } from '../theme/palette';
+import { StatusDot } from './Panel';
 
 function formatAge(timestamp: number | null, nowMs: number): string {
   if (!timestamp) return '--';
@@ -23,15 +16,19 @@ function formatAge(timestamp: number | null, nowMs: number): string {
   return `${Math.floor(mins / 60)}h`;
 }
 
-export function LiveStatusOverlay({
-  partners,
-  favors,
-  lastSyncedAt,
-  syncing,
-  onSyncNow,
-  onSelectPartner,
-}: LiveStatusOverlayProps) {
+export function LiveStatusOverlay() {
   const { palette } = useTheme();
+  const {
+    partners,
+    favors,
+    lastSyncedAt,
+    syncing: silentSyncing,
+    refreshing,
+    runSilentSync,
+    setFilterPartnerId,
+  } = useWorkspace();
+  const router = useRouter();
+  const syncing = silentSyncing || refreshing;
   const [expanded, setExpanded] = useState(true);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -63,12 +60,7 @@ export function LiveStatusOverlay({
             },
           ]}
         >
-          <View
-            style={[
-              styles.dot,
-              { backgroundColor: syncing ? palette.amber : palette.accent },
-            ]}
-          />
+          <StatusDot color={syncing ? palette.amber : palette.accent} />
           <Text style={[styles.pillTitle, { color: palette.text }]}>LIVE</Text>
           <Text style={[styles.pillMeta, { color: palette.green }]}>
             {openFavors.length} OPEN
@@ -93,12 +85,7 @@ export function LiveStatusOverlay({
       >
         <View style={[styles.header, { borderBottomColor: palette.border }]}>
           <View style={styles.headerLeft}>
-            <View
-              style={[
-                styles.dot,
-                { backgroundColor: syncing ? palette.amber : palette.accent },
-              ]}
-            />
+            <StatusDot color={syncing ? palette.amber : palette.accent} />
             <Text style={[styles.headerTitle, { color: palette.text }]}>LIVE</Text>
           </View>
           <View style={styles.headerActions}>
@@ -106,7 +93,7 @@ export function LiveStatusOverlay({
               role="button"
               aria-label="Sync now"
               disabled={syncing}
-              onPress={onSyncNow}
+              onPress={() => void runSilentSync()}
               style={styles.iconBtn}
             >
               <Text
@@ -155,7 +142,10 @@ export function LiveStatusOverlay({
                   key={partner.partnershipId}
                   role="button"
                   aria-label={`Filter quests for ${partner.displayName}`}
-                  onPress={() => onSelectPartner(partner.id)}
+                  onPress={() => {
+                    setFilterPartnerId(partner.id);
+                    router.push('/');
+                  }}
                   style={[
                     styles.row,
                     { borderBottomColor: palette.borderSubtle },
@@ -194,7 +184,7 @@ export function LiveStatusOverlay({
             })
           )}
 
-          <View style={styles.footerRow}>
+          <View style={styles.rowBase}>
             <View style={styles.rowLeft}>
               <Text
                 style={[
@@ -229,12 +219,7 @@ export function LiveStatusOverlay({
 }
 
 const styles = StyleSheet.create({
-  anchor: {
-    position: 'absolute',
-    right: 14,
-    bottom: 16,
-    zIndex: 30,
-  },
+  anchor: { position: 'absolute', right: 14, bottom: 16, zIndex: 30 },
   collapsedPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -243,22 +228,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  pillTitle: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-  pillMeta: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
-  panel: {
-    width: 264,
-    borderWidth: 1,
-  },
+  pillTitle: mono(10, '800', 1),
+  pillMeta: mono(10, '700', 0.6),
+  panel: { width: 264, borderWidth: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -267,34 +239,18 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderBottomWidth: 1,
   },
-  headerLeft: {
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  headerTitle: mono(10, '800', 1.1),
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  iconBtn: { paddingHorizontal: 4, paddingVertical: 1 },
+  iconGlyph: mono(13, '700'),
+  rowBase: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-  },
-  headerTitle: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.1,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  iconBtn: {
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-  },
-  iconGlyph: {
-    fontFamily: MONO_FONT,
-    fontSize: 13,
-    fontWeight: '700',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
   },
   row: {
     flexDirection: 'row',
@@ -305,62 +261,12 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderBottomWidth: 1,
   },
-  footerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
-  rowLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    flex: 1,
-    minWidth: 0,
-  },
-  glyph: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    fontWeight: '800',
-    width: 11,
-    textAlign: 'center',
-  },
-  rowName: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    flexShrink: 1,
-  },
-  footerLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 0.6,
-  },
-  rowRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  rowCount: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  rowStatus: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
-  rowAge: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    fontWeight: '600',
-    minWidth: 22,
-    textAlign: 'right',
-  },
+  rowLeft: { flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1, minWidth: 0 },
+  glyph: mono(11, '800', undefined, { width: 11, textAlign: 'center' }),
+  rowName: mono(10, '700', 0.6, { flexShrink: 1 }),
+  footerLabel: mono(10, '600', 0.6),
+  rowRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rowCount: mono(10, '800'),
+  rowStatus: mono(9, '700', 0.6),
+  rowAge: mono(9, '600', undefined, { minWidth: 22, textAlign: 'right' }),
 });

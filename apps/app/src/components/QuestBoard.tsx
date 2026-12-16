@@ -1,47 +1,33 @@
-import type { Favor, Partner, UpdatableFavorStatus } from '@favory/api';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { IS_WEB } from '../services/api';
-import { MONO_FONT } from '../theme/palette';
+import { mono } from '../theme/palette';
 import { FavorTicket } from './FavorTicket';
-import { ActionButton, Panel } from './Panel';
+import { ActionButton, Chip, NoPartnerPanel, Panel, StatusDot } from './Panel';
 import { RecentActivity } from './RecentActivity';
 
 type StatusFilter = 'all' | 'pending' | 'accepted' | 'done';
 
-interface QuestBoardProps {
-  favors: Favor[];
-  partners: Partner[];
-  filterPartnerId: string;
-  loading: boolean;
-  refreshing: boolean;
-  pendingFavorId: string | null;
-  isDesktop: boolean;
-  isWideGrid: boolean;
-  onSelectFilterPartner: (partnerId: string) => void;
-  onUpdateStatus: (favorId: string, status: UpdatableFavorStatus) => Promise<boolean>;
-  onRefresh: () => void;
-  onOpenNewQuest: () => void;
-  onOpenPartners: () => void;
-}
-
-export function QuestBoard({
-  favors,
-  partners,
-  filterPartnerId,
-  loading,
-  refreshing,
-  pendingFavorId,
-  isDesktop,
-  isWideGrid,
-  onSelectFilterPartner,
-  onUpdateStatus,
-  onRefresh,
-  onOpenNewQuest,
-  onOpenPartners,
-}: QuestBoardProps) {
+export function QuestBoard() {
   const { palette } = useTheme();
+  const {
+    favors,
+    partners,
+    filterPartnerId,
+    favorsLoading: loading,
+    refreshing,
+    pendingFavorId,
+    setFilterPartnerId,
+    changeFavorStatus,
+    handleRefresh,
+  } = useWorkspace();
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
+  const isWideGrid = width >= 1080;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
   const waitingCount = favors.filter((f) => f.status === 'pending').length;
@@ -80,14 +66,8 @@ export function QuestBoard({
         >
           <View style={styles.heroLeft}>
             <View style={styles.liveRow}>
-              <View
-                style={[
-                  styles.liveDot,
-                  {
-                    backgroundColor:
-                      partners.length > 0 ? palette.green : palette.amber,
-                  },
-                ]}
+              <StatusDot
+                color={partners.length > 0 ? palette.green : palette.amber}
               />
               <Text style={[styles.liveText, { color: palette.textMuted }]}>
                 {partners.length > 0
@@ -105,13 +85,13 @@ export function QuestBoard({
                 size="sm"
                 variant="primary"
                 label="+ NEW QUEST"
-                onPress={onOpenNewQuest}
+                onPress={() => router.push('/new')}
               />
               <ActionButton
                 size="sm"
                 variant="secondary"
                 label={`PARTNERS (${partners.length})`}
-                onPress={onOpenPartners}
+                onPress={() => router.push('/partners')}
               />
               {IS_WEB && (
                 <ActionButton
@@ -119,7 +99,7 @@ export function QuestBoard({
                   variant="secondary"
                   disabled={refreshing}
                   label={refreshing ? 'SYNCING...' : '↻ SYNC'}
-                  onPress={onRefresh}
+                  onPress={() => void handleRefresh()}
                 />
               )}
             </View>
@@ -131,30 +111,20 @@ export function QuestBoard({
               { borderTopColor: palette.borderSubtle },
             ]}
           >
-            <View style={styles.statBlock}>
-              <Text style={[styles.statNum, { color: palette.amber }]}>
-                {waitingCount}
-              </Text>
-              <Text style={[styles.statLabel, { color: palette.textMuted }]}>
-                WAITING
-              </Text>
-            </View>
-            <View style={styles.statBlock}>
-              <Text style={[styles.statNum, { color: palette.green }]}>
-                {activeCount}
-              </Text>
-              <Text style={[styles.statLabel, { color: palette.textMuted }]}>
-                ACTIVE
-              </Text>
-            </View>
-            <View style={styles.statBlock}>
-              <Text style={[styles.statNum, { color: palette.textSecondary }]}>
-                {doneCount}
-              </Text>
-              <Text style={[styles.statLabel, { color: palette.textMuted }]}>
-                DONE
-              </Text>
-            </View>
+            {[
+              { num: waitingCount, label: 'WAITING', color: palette.amber },
+              { num: activeCount, label: 'ACTIVE', color: palette.green },
+              { num: doneCount, label: 'DONE', color: palette.textSecondary },
+            ].map((stat) => (
+              <View key={stat.label} style={styles.statBlock}>
+                <Text style={[styles.statNum, { color: stat.color }]}>
+                  {stat.num}
+                </Text>
+                <Text style={[styles.statLabel, { color: palette.textMuted }]}>
+                  {stat.label}
+                </Text>
+              </View>
+            ))}
           </View>
         </View>
 
@@ -174,24 +144,11 @@ export function QuestBoard({
       </View>
 
       {partners.length === 0 && !loading && (
-        <Panel
+        <NoPartnerPanel
           title="PAIR UP FIRST"
-          tone="amber"
-          dotColor={palette.amber}
-        >
-          <View style={styles.calloutRow}>
-            <Text style={[styles.calloutText, { color: palette.textSecondary }]}>
-              Generate a single-use invite link in Partners (or paste a code from
-              your partner) to start trading quests together.
-            </Text>
-            <ActionButton
-              size="sm"
-              variant="primary"
-              label="OPEN PARTNERS →"
-              onPress={onOpenPartners}
-            />
-          </View>
-        </Panel>
+          message="Generate a single-use invite link in Partners (or paste a code from your partner) to start trading quests together."
+          onOpenPartners={() => router.push('/partners')}
+        />
       )}
 
       <Panel
@@ -201,43 +158,16 @@ export function QuestBoard({
         <View style={styles.boardBody}>
           <View style={styles.filterBar}>
             <View role="group" aria-label="Filter by status" style={styles.filterRow}>
-              {statusTabs.map((tab) => {
-                const selected = statusFilter === tab.key;
-                return (
-                  <Pressable
-                    key={tab.key}
-                    role="button"
-                    aria-pressed={selected}
-                    onPress={() => setStatusFilter(tab.key)}
-                    style={[
-                      styles.filterChip,
-                      {
-                        borderColor: selected ? palette.greenBorder : palette.border,
-                        backgroundColor: selected
-                          ? palette.greenSoft
-                          : palette.surfaceInset,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.filterLabel,
-                        { color: selected ? palette.green : palette.textMuted },
-                      ]}
-                    >
-                      {tab.label}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.filterCount,
-                        { color: selected ? palette.green : palette.textDim },
-                      ]}
-                    >
-                      {tab.count}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              {statusTabs.map((tab) => (
+                <Chip
+                  key={tab.key}
+                  label={tab.label}
+                  count={tab.count}
+                  tone="green"
+                  selected={statusFilter === tab.key}
+                  onPress={() => setStatusFilter(tab.key)}
+                />
+              ))}
             </View>
 
             {partners.length > 1 && (
@@ -248,37 +178,15 @@ export function QuestBoard({
                     id: p.id,
                     label: p.displayName.toUpperCase(),
                   })),
-                ].map((item) => {
-                  const selected = filterPartnerId === item.id;
-                  return (
-                    <Pressable
-                      key={item.id || 'all'}
-                      role="button"
-                      aria-pressed={selected}
-                      onPress={() => onSelectFilterPartner(item.id)}
-                      style={[
-                        styles.filterChip,
-                        {
-                          borderColor: selected
-                            ? palette.accentBorder
-                            : palette.border,
-                          backgroundColor: selected
-                            ? palette.accentSoft
-                            : 'transparent',
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.filterLabel,
-                          { color: selected ? palette.accent : palette.textMuted },
-                        ]}
-                      >
-                        {item.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                ].map((item) => (
+                  <Chip
+                    key={item.id || 'all'}
+                    label={item.label}
+                    tone="accent"
+                    selected={filterPartnerId === item.id}
+                    onPress={() => setFilterPartnerId(item.id)}
+                  />
+                ))}
               </View>
             )}
           </View>
@@ -316,7 +224,7 @@ export function QuestBoard({
                   <FavorTicket
                     favor={favor}
                     busy={pendingFavorId === favor.id}
-                    onUpdateStatus={onUpdateStatus}
+                    onUpdateStatus={changeFavorStatus}
                   />
                 </View>
               ))}
@@ -331,66 +239,24 @@ export function QuestBoard({
 }
 
 const styles = StyleSheet.create({
-  pageStack: {
-    gap: 14,
-  },
-  topSection: {
-    gap: 14,
-  },
-  topSectionDesktop: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-  },
-  heroPanel: {
-    borderWidth: 1,
-    padding: 16,
-    gap: 14,
-  },
+  pageStack: { gap: 14 },
+  topSection: { gap: 14 },
+  topSectionDesktop: { flexDirection: 'row', alignItems: 'stretch' },
+  heroPanel: { borderWidth: 1, padding: 16, gap: 14 },
   heroPanelDesktop: {
     flex: 1,
     justifyContent: 'space-between',
     padding: 20,
     gap: 18,
   },
-  activityDesktopWrap: {
-    width: 318,
-  },
-  activityDesktopWide: {
-    width: 356,
-  },
-  activityCardDesktop: {
-    flex: 1,
-  },
-  heroLeft: {
-    gap: 10,
-  },
-  liveRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  liveDot: {
-    width: 6,
-    height: 6,
-  },
-  liveText: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  heroHeadline: {
-    fontFamily: MONO_FONT,
-    fontSize: 20,
-    fontWeight: '900',
-    letterSpacing: 0.9,
-  },
-  heroActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 2,
-  },
+  activityDesktopWrap: { width: 318 },
+  activityDesktopWide: { width: 356 },
+  activityCardDesktop: { flex: 1 },
+  heroLeft: { gap: 10 },
+  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  liveText: mono(10, '700', 1),
+  heroHeadline: mono(20, '900', 0.9),
+  heroActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   statsRow: {
     flexDirection: 'row',
     borderTopWidth: 1,
@@ -398,91 +264,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     gap: 18,
   },
-  statBlock: {
-    alignItems: 'center',
-    gap: 2,
-  },
-  statNum: {
-    fontFamily: MONO_FONT,
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  statLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-  },
-  calloutRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  calloutText: {
-    flex: 1,
-    minWidth: 200,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  boardBody: {
-    gap: 12,
-  },
-  filterBar: {
-    gap: 8,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  filterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-  },
-  filterLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
-  filterCount: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  emptyBox: {
-    borderWidth: 1,
-    padding: 24,
-    alignItems: 'center',
-    gap: 5,
-  },
-  emptyTitle: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.9,
-  },
-  emptyCopy: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    textAlign: 'center',
-    lineHeight: 17,
-  },
-  grid: {
-    gap: 10,
-  },
-  gridWide: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  gridCellWide: {
-    width: '49%',
-  },
+  statBlock: { alignItems: 'center', gap: 2 },
+  statNum: mono(18, '900'),
+  statLabel: mono(9, '700', 0.8),
+  boardBody: { gap: 12 },
+  filterBar: { gap: 8 },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  emptyBox: { borderWidth: 1, padding: 24, alignItems: 'center', gap: 5 },
+  emptyTitle: mono(11, '800', 0.9),
+  emptyCopy: mono(11, '400', undefined, { textAlign: 'center', lineHeight: 17 }),
+  grid: { gap: 10 },
+  gridWide: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  gridCellWide: { width: '49%' },
 });

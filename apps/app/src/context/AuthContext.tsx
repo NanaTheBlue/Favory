@@ -32,9 +32,8 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function getError(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback;
-}
+const getError = (err: unknown, fallback: string): string =>
+  err instanceof Error && err.message ? err.message : fallback;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -64,33 +63,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const register = useCallback(async (input: RegisterInput): Promise<boolean> => {
-    setSubmitting(true);
-    setError(null);
-    try {
-      setUser(await registerAccount(input));
-      return true;
-    } catch (err) {
-      setError(getError(err, 'Could not register account'));
-      return false;
-    } finally {
-      setSubmitting(false);
-    }
-  }, []);
+  const runAuthMutation = useCallback(
+    async (action: () => Promise<User>, fallback: string): Promise<boolean> => {
+      setSubmitting(true);
+      setError(null);
+      try {
+        setUser(await action());
+        return true;
+      } catch (err) {
+        setError(getError(err, fallback));
+        return false;
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    []
+  );
 
-  const login = useCallback(async (input: LoginInput): Promise<boolean> => {
-    setSubmitting(true);
-    setError(null);
-    try {
-      setUser(await loginAccount(input));
-      return true;
-    } catch (err) {
-      setError(getError(err, 'Could not sign in'));
-      return false;
-    } finally {
-      setSubmitting(false);
-    }
-  }, []);
+  const register = useCallback(
+    (input: RegisterInput) =>
+      runAuthMutation(() => registerAccount(input), 'Could not register account'),
+    [runAuthMutation]
+  );
+
+  const login = useCallback(
+    (input: LoginInput) =>
+      runAuthMutation(() => loginAccount(input), 'Could not sign in'),
+    [runAuthMutation]
+  );
+
+  const updateDisplayName = useCallback(
+    (displayName: string) =>
+      runAuthMutation(
+        () => updateProfile({ displayName }),
+        'Could not update display name'
+      ),
+    [runAuthMutation]
+  );
 
   const logout = useCallback(async () => {
     try {
@@ -101,23 +110,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError(getError(err, 'Could not sign out — check your connection'));
     }
   }, []);
-
-  const updateDisplayName = useCallback(
-    async (displayName: string): Promise<boolean> => {
-      setSubmitting(true);
-      setError(null);
-      try {
-        setUser(await updateProfile({ displayName }));
-        return true;
-      } catch (err) {
-        setError(getError(err, 'Could not update display name'));
-        return false;
-      } finally {
-        setSubmitting(false);
-      }
-    },
-    []
-  );
 
   const clearError = useCallback(() => setError(null), []);
 
@@ -133,17 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateDisplayName,
       clearError,
     }),
-    [
-      user,
-      initializing,
-      submitting,
-      error,
-      register,
-      login,
-      logout,
-      updateDisplayName,
-      clearError,
-    ]
+    [user, initializing, submitting, error, register, login, logout, updateDisplayName, clearError]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -151,8 +133,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth must be used inside an AuthProvider');
-  }
+  if (!ctx) throw new Error('useAuth must be used inside an AuthProvider');
   return ctx;
 }

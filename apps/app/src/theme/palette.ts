@@ -1,5 +1,5 @@
 import type { FavorCategory, FavorStatus } from '@favory/api';
-import { Platform } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
 
 export type AccentKey = 'rose' | 'amber' | 'emerald' | 'ice';
 
@@ -119,22 +119,32 @@ export const MONO_FONT = Platform.select({
   default: 'monospace',
 });
 
+export function mono(
+  fontSize: number,
+  fontWeight: TextStyle['fontWeight'] = '700',
+  letterSpacing?: number,
+  extra?: TextStyle
+): TextStyle {
+  return {
+    fontFamily: MONO_FONT,
+    fontSize,
+    fontWeight,
+    ...(letterSpacing !== undefined ? { letterSpacing } : {}),
+    ...extra,
+  };
+}
+
+const CATEGORY_LABELS: Record<FavorCategory, string> = {
+  general: 'GENERAL',
+  errand: 'ERRAND',
+  chore: 'CHORE',
+  ride: 'RIDE',
+  food: 'FOOD',
+  other: 'OTHER',
+};
+
 export function getCategoryLabel(category: FavorCategory): string {
-  switch (category) {
-    case 'errand':
-      return 'ERRAND';
-    case 'chore':
-      return 'CHORE';
-    case 'ride':
-      return 'RIDE';
-    case 'food':
-      return 'FOOD';
-    case 'other':
-      return 'OTHER';
-    case 'general':
-    default:
-      return 'GENERAL';
-  }
+  return CATEGORY_LABELS[category] ?? 'GENERAL';
 }
 
 export function getStatusStyle(

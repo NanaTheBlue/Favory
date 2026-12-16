@@ -1,10 +1,7 @@
 import { type Context, Hono } from 'hono';
 import { z } from 'zod';
 import { ForbiddenError } from '../errors/app-error';
-import {
-  authMiddleware,
-  tryResolveSessionUserId,
-} from '../middleware/auth.middleware';
+import { tryResolveSessionUserId } from '../middleware/auth.middleware';
 import {
   authRateLimitMiddleware,
   enforceAuthEmailRateLimit,
@@ -119,21 +116,16 @@ export const authRoutes = new Hono<AppEnv>()
     clearSessionCookie(c);
     return c.json({ ok: true });
   })
-  .get('/me', authMiddleware, async (c) => {
+  .get('/me', async (c) => {
     const user = await createAuthService(c.env.DB).getCurrentUser(
       c.get('authUser').id
     );
     return c.json({ user });
   })
-  .patch(
-    '/me',
-    authMiddleware,
-    validate('json', updateProfileSchema),
-    async (c) => {
-      const user = await createAuthService(c.env.DB).updateDisplayName(
-        c.get('authUser').id,
-        c.req.valid('json').displayName
-      );
-      return c.json({ user });
-    }
-  );
+  .patch('/me', validate('json', updateProfileSchema), async (c) => {
+    const user = await createAuthService(c.env.DB).updateDisplayName(
+      c.get('authUser').id,
+      c.req.valid('json').displayName
+    );
+    return c.json({ user });
+  });
