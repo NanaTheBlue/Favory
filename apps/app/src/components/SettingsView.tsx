@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { ACCENT_KEYS, ACCENT_PRESETS, MONO_FONT } from '../theme/palette';
+import { ACCENT_KEYS, ACCENT_PRESETS, mono } from '../theme/palette';
 import { ActionButton, FieldInput, FormContainer, Panel } from './Panel';
 
 function formatSyncedTime(timestamp: number | null): string {
@@ -209,24 +209,10 @@ export function SettingsView() {
 }
 
 const styles = StyleSheet.create({
-  stack: {
-    gap: 14,
-    width: '100%',
-    maxWidth: 680,
-  },
-  sectionBody: {
-    gap: 12,
-  },
-  hint: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    lineHeight: 17,
-  },
-  themeGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
+  stack: { gap: 14, width: '100%', maxWidth: 680 },
+  sectionBody: { gap: 12 },
+  hint: mono(11, '400', undefined, { lineHeight: 17 }),
+  themeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   themeCard: {
     flexGrow: 1,
     minWidth: 132,
@@ -236,34 +222,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     gap: 6,
   },
-  themeCardTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  themeSwatch: {
-    width: 10,
-    height: 10,
-  },
-  themeLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.9,
-    flex: 1,
-  },
-  activeTag: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 0.7,
-  },
-  themeHex: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 0.4,
-  },
+  themeCardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  themeSwatch: { width: 10, height: 10 },
+  themeLabel: mono(11, '800', 0.9, { flex: 1 }),
+  activeTag: mono(9, '800', 0.7),
+  themeHex: mono(10, '600', 0.4),
   profileFooter: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -271,9 +234,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
-  saveBtnWrap: {
-    minWidth: 116,
-  },
+  saveBtnWrap: { minWidth: 116 },
   rowBetween: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -281,27 +242,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  infoCol: {
-    gap: 3,
-    flex: 1,
-    minWidth: 180,
-  },
-  infoLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 0.9,
-  },
-  infoValue: {
-    fontFamily: MONO_FONT,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.4,
-  },
-  infoMeta: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-  },
+  infoCol: { gap: 3, flex: 1, minWidth: 180 },
+  infoLabel: mono(9, '700', 0.9),
+  infoValue: mono(12, '700', 0.4),
+  infoMeta: mono(10, '600', 0.5),
 });

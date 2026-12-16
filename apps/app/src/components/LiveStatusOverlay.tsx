@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { MONO_FONT } from '../theme/palette';
+import { mono } from '../theme/palette';
 import { StatusDot } from './Panel';
 
 function formatAge(timestamp: number | null, nowMs: number): string {
@@ -184,7 +184,7 @@ export function LiveStatusOverlay() {
             })
           )}
 
-          <View style={styles.footerRow}>
+          <View style={styles.rowBase}>
             <View style={styles.rowLeft}>
               <Text
                 style={[
@@ -219,12 +219,7 @@ export function LiveStatusOverlay() {
 }
 
 const styles = StyleSheet.create({
-  anchor: {
-    position: 'absolute',
-    right: 14,
-    bottom: 16,
-    zIndex: 30,
-  },
+  anchor: { position: 'absolute', right: 14, bottom: 16, zIndex: 30 },
   collapsedPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -233,22 +228,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  pillTitle: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1,
-  },
-  pillMeta: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
-  panel: {
-    width: 264,
-    borderWidth: 1,
-  },
+  pillTitle: mono(10, '800', 1),
+  pillMeta: mono(10, '700', 0.6),
+  panel: { width: 264, borderWidth: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -257,30 +239,18 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderBottomWidth: 1,
   },
-  headerLeft: {
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  headerTitle: mono(10, '800', 1.1),
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  iconBtn: { paddingHorizontal: 4, paddingVertical: 1 },
+  iconGlyph: mono(13, '700'),
+  rowBase: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-  },
-  headerTitle: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.1,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  iconBtn: {
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-  },
-  iconGlyph: {
-    fontFamily: MONO_FONT,
-    fontSize: 13,
-    fontWeight: '700',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
   },
   row: {
     flexDirection: 'row',
@@ -291,62 +261,12 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderBottomWidth: 1,
   },
-  footerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
-  rowLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    flex: 1,
-    minWidth: 0,
-  },
-  glyph: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    fontWeight: '800',
-    width: 11,
-    textAlign: 'center',
-  },
-  rowName: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    flexShrink: 1,
-  },
-  footerLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 0.6,
-  },
-  rowRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  rowCount: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  rowStatus: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
-  rowAge: {
-    fontFamily: MONO_FONT,
-    fontSize: 9,
-    fontWeight: '600',
-    minWidth: 22,
-    textAlign: 'right',
-  },
+  rowLeft: { flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1, minWidth: 0 },
+  glyph: mono(11, '800', undefined, { width: 11, textAlign: 'center' }),
+  rowName: mono(10, '700', 0.6, { flexShrink: 1 }),
+  footerLabel: mono(10, '600', 0.6),
+  rowRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rowCount: mono(10, '800'),
+  rowStatus: mono(9, '700', 0.6),
+  rowAge: mono(9, '600', undefined, { minWidth: 22, textAlign: 'right' }),
 });

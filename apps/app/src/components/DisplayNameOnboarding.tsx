@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { MONO_FONT } from '../theme/palette';
+import { mono } from '../theme/palette';
 import {
   ActionButton,
   ErrorBanner,
@@ -83,16 +83,6 @@ export function DisplayNameOnboarding() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-    maxWidth: 420,
-    alignSelf: 'center',
-    gap: 12,
-  },
-  hint: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    lineHeight: 17,
-    marginBottom: 12,
-  },
+  container: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: 12 },
+  hint: mono(11, '400', undefined, { lineHeight: 17, marginBottom: 12 }),
 });

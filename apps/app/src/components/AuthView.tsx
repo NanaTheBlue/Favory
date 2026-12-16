@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { IS_WEB } from '../services/api';
-import { MONO_FONT } from '../theme/palette';
+import { mono } from '../theme/palette';
 import {
   ActionButton,
   ErrorBanner,
@@ -177,46 +177,12 @@ export function AuthView() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-    maxWidth: 420,
-    alignSelf: 'center',
-    gap: 12,
-  },
-  hero: {
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 6,
-  },
-  eyebrowRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  eyebrow: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.1,
-  },
-  headline: {
-    fontFamily: MONO_FONT,
-    fontSize: 22,
-    fontWeight: '900',
-    letterSpacing: 1,
-  },
-  subcopy: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    lineHeight: 17,
-  },
-  modeRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 14,
-  },
-  flexOne: {
-    flex: 1,
-  },
+  container: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: 12 },
+  hero: { borderWidth: 1, paddingHorizontal: 16, paddingVertical: 14, gap: 6 },
+  eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  eyebrow: mono(10, '700', 1.1),
+  headline: mono(22, '900', 1),
+  subcopy: mono(11, '400', undefined, { lineHeight: 17 }),
+  modeRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  flexOne: { flex: 1 },
 });

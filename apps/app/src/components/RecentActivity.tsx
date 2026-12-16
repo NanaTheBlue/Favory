@@ -10,7 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
-import { MONO_FONT } from '../theme/palette';
+import { MONO_FONT, mono } from '../theme/palette';
 
 const WEEKS = 13;
 const DAYS_PER_WEEK = 7;
@@ -359,68 +359,36 @@ export function RecentActivity({ favors, style }: RecentActivityProps) {
           style={[styles.footer, { borderTopColor: palette.borderSubtle }]}
         >
           <View style={styles.footerLeft}>
-            {activeCell ? (
-              <>
-                <Text style={[styles.totalNum, { color: palette.text }]}>
-                  {activeCell.count}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.totalLabel, { color: palette.textMuted }]}
-                >
-                  {activeCell.count === 1 ? 'QUEST' : 'QUESTS'} ·{' '}
-                  {activeCell.label}
-                </Text>
-              </>
-            ) : (
-              <>
-                <Text style={[styles.totalNum, { color: palette.text }]}>
-                  {totalCount}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.totalLabel, { color: palette.textMuted }]}
-                >
-                  {totalCount === 1 ? 'QUEST' : 'QUESTS'} (90D)
-                </Text>
-              </>
-            )}
+            <Text style={[styles.totalNum, { color: palette.text }]}>
+              {activeCell ? activeCell.count : totalCount}
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={[styles.totalLabel, { color: palette.textMuted }]}
+            >
+              {activeCell
+                ? `${activeCell.count === 1 ? 'QUEST' : 'QUESTS'} · ${activeCell.label}`
+                : `${totalCount === 1 ? 'QUEST' : 'QUESTS'} (90D)`}
+            </Text>
           </View>
 
           <View style={styles.legend}>
             <Text style={[styles.legendText, { color: palette.textMuted }]}>
               1
             </Text>
-            <View
-              style={[
-                styles.legendDot,
-                {
-                  width: legendSize,
-                  height: legendSize,
-                  backgroundColor: HEAT_LEVELS[1],
-                },
-              ]}
-            />
-            <View
-              style={[
-                styles.legendDot,
-                {
-                  width: legendSize,
-                  height: legendSize,
-                  backgroundColor: HEAT_LEVELS[2],
-                },
-              ]}
-            />
-            <View
-              style={[
-                styles.legendDot,
-                {
-                  width: legendSize,
-                  height: legendSize,
-                  backgroundColor: HEAT_LEVELS[3],
-                },
-              ]}
-            />
+            {([1, 2, 3] as const).map((lvl) => (
+              <View
+                key={lvl}
+                style={[
+                  styles.legendDot,
+                  {
+                    width: legendSize,
+                    height: legendSize,
+                    backgroundColor: HEAT_LEVELS[lvl],
+                  },
+                ]}
+              />
+            ))}
             <Text style={[styles.legendText, { color: palette.textMuted }]}>
               5+
             </Text>
@@ -432,11 +400,7 @@ export function RecentActivity({ favors, style }: RecentActivityProps) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderWidth: 1,
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
+  card: { borderWidth: 1, borderRadius: 2, overflow: 'hidden' },
   header: {
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -444,12 +408,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-  },
+  headerTitle: mono(11, '800', 1.5),
   body: {
     flexGrow: 1,
     justifyContent: 'space-between',
@@ -458,29 +417,16 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     gap: 14,
   },
-  gridTrack: {
-    width: '100%',
-    alignItems: 'center',
-  },
+  gridTrack: { width: '100%', alignItems: 'center' },
   gridWrap: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'center',
   },
-  dayLabelsCol: {
-    alignItems: 'flex-end',
-  },
-  dayLabelSlot: {
-    justifyContent: 'center',
-  },
-  axisText: {
-    fontFamily: MONO_FONT,
-    fontWeight: '600',
-    letterSpacing: 0.4,
-  },
-  monthRow: {
-    position: 'relative',
-  },
+  dayLabelsCol: { alignItems: 'flex-end' },
+  dayLabelSlot: { justifyContent: 'center' },
+  axisText: { fontFamily: MONO_FONT, fontWeight: '600', letterSpacing: 0.4 },
+  monthRow: { position: 'relative' },
   monthLabel: {
     position: 'absolute',
     top: 1,
@@ -488,12 +434,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 0.5,
   },
-  columnsRow: {
-    flexDirection: 'row',
-  },
-  cell: {
-    borderWidth: 1,
-  },
+  columnsRow: { flexDirection: 'row' },
+  cell: { borderWidth: 1 },
   footer: {
     borderTopWidth: 1,
     paddingTop: 10,
@@ -508,28 +450,9 @@ const styles = StyleSheet.create({
     gap: 6,
     flexShrink: 1,
   },
-  totalNum: {
-    fontFamily: MONO_FONT,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  totalLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 0.6,
-  },
-  legend: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  legendDot: {
-    borderRadius: 2,
-  },
-  legendText: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '600',
-  },
+  totalNum: mono(15, '800'),
+  totalLabel: mono(10, '600', 0.6),
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  legendDot: { borderRadius: 2 },
+  legendText: mono(10, '600'),
 });

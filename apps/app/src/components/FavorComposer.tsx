@@ -4,8 +4,15 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { getCategoryLabel, MONO_FONT } from '../theme/palette';
-import { ActionButton, Chip, FieldInput, FormContainer, Panel } from './Panel';
+import { getCategoryLabel, mono } from '../theme/palette';
+import {
+  ActionButton,
+  Chip,
+  FieldInput,
+  FormContainer,
+  NoPartnerPanel,
+  Panel,
+} from './Panel';
 
 const CATEGORIES: readonly FavorCategory[] = [
   'general',
@@ -34,23 +41,12 @@ export function FavorComposer() {
   if (partners.length === 0) {
     return (
       <View style={styles.wrap}>
-        <Panel
+        <NoPartnerPanel
           title="NEW QUEST"
           meta="NO PARTNER"
-          tone="amber"
-          dotColor={palette.amber}
-        >
-          <View style={styles.emptyBox}>
-            <Text style={[styles.emptyCopy, { color: palette.textSecondary }]}>
-              Pair up with a partner using an invite link before posting a quest.
-            </Text>
-            <ActionButton
-              variant="primary"
-              label="OPEN PARTNERS →"
-              onPress={() => router.push('/partners')}
-            />
-          </View>
-        </Panel>
+          message="Pair up with a partner using an invite link before posting a quest."
+          onOpenPartners={() => router.push('/partners')}
+        />
       </View>
     );
   }
@@ -192,40 +188,11 @@ export function FavorComposer() {
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    width: '100%',
-    maxWidth: 640,
-  },
-  emptyBox: {
-    gap: 12,
-  },
-  emptyCopy: {
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  roleRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  flexOne: {
-    flex: 1,
-  },
-  field: {
-    gap: 6,
-  },
-  label: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.9,
-  },
-  textarea: {
-    minHeight: 76,
-    textAlignVertical: 'top',
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
+  wrap: { width: '100%', maxWidth: 640 },
+  roleRow: { flexDirection: 'row', gap: 8 },
+  flexOne: { flex: 1 },
+  field: { gap: 6 },
+  label: mono(10, '700', 0.9),
+  textarea: { minHeight: 76, textAlignVertical: 'top' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

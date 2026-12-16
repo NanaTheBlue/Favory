@@ -19,7 +19,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
-import { MONO_FONT, type Palette } from '../theme/palette';
+import { MONO_FONT, mono, type Palette } from '../theme/palette';
 
 const IS_WEB = Platform.OS === 'web';
 
@@ -570,11 +570,37 @@ export function ErrorBanner({
   );
 }
 
+export function NoPartnerPanel({
+  title,
+  meta,
+  message,
+  onOpenPartners,
+}: {
+  title: string;
+  meta?: string;
+  message: string;
+  onOpenPartners: () => void;
+}) {
+  const { palette } = useTheme();
+  return (
+    <Panel title={title} meta={meta} tone="amber" dotColor={palette.amber}>
+      <View style={styles.calloutRow}>
+        <Text style={[styles.calloutText, { color: palette.textSecondary }]}>
+          {message}
+        </Text>
+        <ActionButton
+          size="sm"
+          variant="primary"
+          label="OPEN PARTNERS →"
+          onPress={onOpenPartners}
+        />
+      </View>
+    </Panel>
+  );
+}
+
 const styles = StyleSheet.create({
-  card: {
-    borderWidth: 1,
-    borderRadius: 1,
-  },
+  card: { borderWidth: 1, borderRadius: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -591,27 +617,10 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  slash: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  title: {
-    fontFamily: MONO_FONT,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 1.1,
-    flexShrink: 1,
-  },
-  meta: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '600',
-    letterSpacing: 0.7,
-  },
-  body: {
-    padding: 14,
-  },
+  slash: mono(11, '700'),
+  title: mono(12, '800', 1.1, { flexShrink: 1 }),
+  meta: mono(10, '600', 0.7),
+  body: { padding: 14 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -620,39 +629,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
   },
-  chipLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
-  chipCount: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-  },
+  chipLabel: mono(10, '700', 0.6),
+  chipCount: mono(10, '700'),
   btnBase: {
     borderWidth: 1,
     borderRadius: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  btnText: {
-    fontFamily: MONO_FONT,
-  },
-  field: {
-    gap: 6,
-  },
-  fieldLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.9,
-  },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-  },
+  btnText: { fontFamily: MONO_FONT },
+  field: { gap: 6 },
+  fieldLabel: mono(10, '700', 0.9),
+  inputRow: { flexDirection: 'row', alignItems: 'stretch' },
   input: {
     flex: 1,
     borderWidth: 1,
@@ -662,9 +650,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
   },
-  inputWithToggle: {
-    borderRightWidth: 0,
-  },
+  inputWithToggle: { borderRightWidth: 0 },
   toggleBtn: {
     borderWidth: 1,
     borderRadius: 1,
@@ -672,12 +658,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  toggleText: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
+  toggleText: mono(10, '700', 0.6),
   noticeBox: {
     borderWidth: 1,
     borderRadius: 1,
@@ -685,40 +666,19 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     gap: 10,
   },
-  noticeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  noticeTag: {
-    borderWidth: 1,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  noticeTagText: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-  },
-  noticeText: {
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 19,
-    fontWeight: '500',
-  },
-  noticeActions: {
+  noticeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  noticeTag: { borderWidth: 1, paddingHorizontal: 6, paddingVertical: 2 },
+  noticeTagText: mono(10, '800', 0.8),
+  noticeText: { flex: 1, fontSize: 13, lineHeight: 19, fontWeight: '500' },
+  noticeActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  dismissBtn: { paddingHorizontal: 6, paddingVertical: 2 },
+  dismissGlyph: mono(16, '700'),
+  calloutRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
   },
-  dismissBtn: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  dismissGlyph: {
-    fontFamily: MONO_FONT,
-    fontSize: 16,
-    fontWeight: '700',
-  },
+  calloutText: { flex: 1, minWidth: 200, fontSize: 13, lineHeight: 19 },
 });

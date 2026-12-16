@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { MONO_FONT } from '../theme/palette';
+import { mono } from '../theme/palette';
 import { StatusDot } from './Panel';
 
 interface NavItem {
@@ -334,15 +334,8 @@ export function MobileTopBar({ onOpenDrawer }: MobileTopBarProps) {
 }
 
 const styles = StyleSheet.create({
-  sidebar: {
-    width: 224,
-    borderRightWidth: 1,
-    justifyContent: 'space-between',
-  },
-  drawer: {
-    width: 256,
-    height: '100%',
-  },
+  sidebar: { width: 224, borderRightWidth: 1, justifyContent: 'space-between' },
+  drawer: { width: 256, height: '100%' },
   brandHeader: {
     height: 52,
     paddingHorizontal: 14,
@@ -352,38 +345,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  brandTitle: {
-    fontFamily: MONO_FONT,
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-  },
-  closeBtn: {
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-  },
-  closeGlyph: {
-    fontFamily: MONO_FONT,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  navBody: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 14,
-    gap: 20,
-  },
-  navGroup: {
-    gap: 6,
-  },
-  groupLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1,
-    paddingHorizontal: 6,
-    marginBottom: 2,
-  },
+  brandTitle: mono(13, '900', 1.2),
+  closeBtn: { paddingHorizontal: 4, paddingVertical: 2 },
+  closeGlyph: mono(18, '700'),
+  navBody: { flex: 1, paddingHorizontal: 12, paddingVertical: 14, gap: 20 },
+  navGroup: { gap: 6 },
+  groupLabel: mono(10, '700', 1, { paddingHorizontal: 6, marginBottom: 2 }),
   navItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -393,34 +360,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 1,
   },
-  navItemLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-  },
-  navGlyph: {
-    fontFamily: MONO_FONT,
-    fontSize: 12,
-    fontWeight: '700',
-    width: 14,
-    textAlign: 'center',
-  },
-  navLabel: {
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.9,
-  },
-  navCount: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  footer: {
-    padding: 12,
-    borderTopWidth: 1,
-    gap: 8,
-  },
+  navItemLeft: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  navGlyph: mono(12, '700', undefined, { width: 14, textAlign: 'center' }),
+  navLabel: mono(11, '700', 0.9),
+  navCount: mono(10, '700'),
+  footer: { padding: 12, borderTopWidth: 1, gap: 8 },
   playerBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -429,24 +373,14 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderWidth: 1,
   },
-  playerName: {
-    flex: 1,
-    fontFamily: MONO_FONT,
-    fontSize: 11,
-    fontWeight: '700',
-  },
+  playerName: mono(11, '700', undefined, { flex: 1 }),
   logoutBtn: {
     borderWidth: 1,
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoutText: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
+  logoutText: mono(10, '700', 1),
   mobileBar: {
     height: 52,
     borderBottomWidth: 1,
@@ -456,17 +390,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  mobileSide: {
-    minWidth: 72,
-    alignItems: 'flex-start',
-  },
-  mobileSideRight: {
-    alignItems: 'flex-end',
-  },
-  mobilePlaceholder: {
-    width: 34,
-    height: 34,
-  },
+  mobileSide: { minWidth: 72, alignItems: 'flex-start' },
+  mobileSideRight: { alignItems: 'flex-end' },
+  mobilePlaceholder: { width: 34, height: 34 },
   menuBtn: {
     width: 34,
     height: 34,
@@ -480,21 +406,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  hamburgerBar: {
-    width: 14,
-    height: 1.5,
-  },
-  mobileCenter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  mobileBrand: {
-    fontFamily: MONO_FONT,
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-  },
+  hamburgerBar: { width: 14, height: 1.5 },
+  mobileCenter: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  mobileBrand: mono(13, '900', 1.2),
   mobileActionBtn: {
     maxWidth: 112,
     height: 32,
@@ -504,11 +418,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  mobileActionText: {
-    fontFamily: MONO_FONT,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    flexShrink: 1,
-  },
+  mobileActionText: mono(10, '700', 0.6, { flexShrink: 1 }),
 });
