@@ -53,6 +53,8 @@ interface MonthMarker {
 
 interface RecentActivityProps {
   favors: Favor[];
+  compact?: boolean;
+  maxHeight?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -83,7 +85,12 @@ function countToLevel(count: number): 0 | 1 | 2 | 3 {
   return 3;
 }
 
-export function RecentActivity({ favors, style }: RecentActivityProps) {
+export function RecentActivity({
+  favors,
+  compact = false,
+  maxHeight,
+  style,
+}: RecentActivityProps) {
   const { palette } = useTheme();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
@@ -208,14 +215,30 @@ export function RecentActivity({ favors, style }: RecentActivityProps) {
   const labelColWidth = effectiveWidth >= 360 ? 30 : 26;
   const labelGap = effectiveWidth >= 360 ? 10 : 8;
   const availableForGrid = Math.max(160, effectiveWidth - labelColWidth - labelGap);
-  const cellGap = availableForGrid >= 420 ? 5 : availableForGrid >= 260 ? 4 : 3;
+  const cellGap =
+    compact && maxHeight && maxHeight < 210
+      ? 3
+      : availableForGrid >= 420
+        ? 5
+        : availableForGrid >= 260
+          ? 4
+          : 3;
   const rawCellSize = Math.floor(
     (availableForGrid - (WEEKS - 1) * cellGap) / WEEKS
   );
-  const cellSize = Math.max(12, Math.min(32, rawCellSize));
+  const chromeHeight = compact ? 92 : 114;
+  const maxCellByHeight =
+    typeof maxHeight === 'number'
+      ? Math.floor(
+          (Math.max(82, maxHeight - chromeHeight) -
+            (DAYS_PER_WEEK - 1) * cellGap) /
+            DAYS_PER_WEEK
+        )
+      : 32;
+  const cellSize = Math.max(10, Math.min(32, rawCellSize, maxCellByHeight));
   const cellRadius = cellSize >= 22 ? 4 : cellSize >= 16 ? 3 : 2;
   const axisFontSize = cellSize >= 22 ? 10 : 9;
-  const monthRowHeight = axisFontSize + 10;
+  const monthRowHeight = axisFontSize + (compact ? 7 : 10);
   const step = cellSize + cellGap;
   const gridWidth = WEEKS * cellSize + (WEEKS - 1) * cellGap;
   const legendSize = Math.max(9, Math.min(12, Math.round(cellSize * 0.55)));
@@ -236,6 +259,7 @@ export function RecentActivity({ favors, style }: RecentActivityProps) {
       <View
         style={[
           styles.header,
+          compact && styles.headerCompact,
           {
             backgroundColor: palette.surfaceElevated,
             borderBottomColor: palette.borderSubtle,
@@ -251,7 +275,7 @@ export function RecentActivity({ favors, style }: RecentActivityProps) {
         </Text>
       </View>
 
-      <View style={styles.body}>
+      <View style={[styles.body, compact && styles.bodyCompact]}>
         <View style={styles.gridTrack} onLayout={handleTrackLayout}>
           <View style={[styles.gridWrap, { gap: labelGap }]}>
             <View style={[styles.dayLabelsCol, { width: labelColWidth }]}>
@@ -356,7 +380,11 @@ export function RecentActivity({ favors, style }: RecentActivityProps) {
         </View>
 
         <View
-          style={[styles.footer, { borderTopColor: palette.borderSubtle }]}
+          style={[
+            styles.footer,
+            compact && styles.footerCompact,
+            { borderTopColor: palette.borderSubtle },
+          ]}
         >
           <View style={styles.footerLeft}>
             <Text style={[styles.totalNum, { color: palette.text }]}>
@@ -408,6 +436,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  headerCompact: { paddingVertical: 6 },
   headerTitle: mono(11, '800', 1.5),
   body: {
     flexGrow: 1,
@@ -416,6 +445,12 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 12,
     gap: 14,
+  },
+  bodyCompact: {
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    paddingBottom: 8,
+    gap: 8,
   },
   gridTrack: { width: '100%', alignItems: 'center' },
   gridWrap: {
@@ -444,6 +479,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
+  footerCompact: { paddingTop: 7 },
   footerLeft: {
     flexDirection: 'row',
     alignItems: 'baseline',

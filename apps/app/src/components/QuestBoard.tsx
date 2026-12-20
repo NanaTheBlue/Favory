@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { IS_WEB } from '../services/api';
@@ -25,7 +26,8 @@ export function QuestBoard() {
     handleRefresh,
   } = useWorkspace();
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isDesktop = width >= 900;
   const isWideGrid = width >= 1080;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -54,17 +56,34 @@ export function QuestBoard() {
     { key: 'done', label: 'ARCHIVE', count: favors.length - waitingCount - activeCount },
   ];
 
+  const showPairBanner = partners.length === 0 && !loading;
+  // Budget remaining mobile viewport height for RecentActivity so the main page fits without scrolling
+  const mobileActivityMaxHeight = !isDesktop
+    ? Math.max(
+        165,
+        height -
+          insets.top -
+          insets.bottom -
+          (48 + // MobileTopBar
+            20 + // AppShell vertical scroll padding
+            132 + // compact Hero + stats
+            (showPairBanner ? 54 : 0) +
+            (visibleFavors.length === 0 ? 148 : 176) +
+            (showPairBanner ? 24 : 16))
+      )
+    : undefined;
+
   return (
-    <View style={styles.pageStack}>
+    <View style={[styles.pageStack, !isDesktop && styles.pageStackMobile]}>
       <View style={[styles.topSection, isDesktop && styles.topSectionDesktop]}>
         <View
           style={[
             styles.heroPanel,
-            isDesktop && styles.heroPanelDesktop,
+            isDesktop ? styles.heroPanelDesktop : styles.heroPanelMobile,
             { backgroundColor: palette.surface, borderColor: palette.border },
           ]}
         >
-          <View style={styles.heroLeft}>
+          <View style={[styles.heroLeft, !isDesktop && styles.heroLeftMobile]}>
             <View style={styles.liveRow}>
               <StatusDot
                 color={partners.length > 0 ? palette.green : palette.amber}
@@ -76,26 +95,32 @@ export function QuestBoard() {
               </Text>
             </View>
 
-            <Text style={[styles.heroHeadline, { color: palette.text }]}>
+            <Text
+              style={[
+                styles.heroHeadline,
+                !isDesktop && styles.heroHeadlineMobile,
+                { color: palette.text },
+              ]}
+            >
               QUEST BOARD
             </Text>
 
             <View style={styles.heroActions}>
               <ActionButton
-                size="sm"
+                size={isDesktop ? 'sm' : 'xs'}
                 variant="primary"
                 label="+ NEW QUEST"
                 onPress={() => router.push('/new')}
               />
               <ActionButton
-                size="sm"
+                size={isDesktop ? 'sm' : 'xs'}
                 variant="secondary"
                 label={`PARTNERS (${partners.length})`}
                 onPress={() => router.push('/partners')}
               />
               {IS_WEB && (
                 <ActionButton
-                  size="sm"
+                  size={isDesktop ? 'sm' : 'xs'}
                   variant="secondary"
                   disabled={refreshing}
                   label={refreshing ? 'SYNCING...' : '↻ SYNC'}
@@ -108,6 +133,7 @@ export function QuestBoard() {
           <View
             style={[
               styles.statsRow,
+              !isDesktop && styles.statsRowMobile,
               { borderTopColor: palette.borderSubtle },
             ]}
           >
@@ -117,7 +143,13 @@ export function QuestBoard() {
               { num: doneCount, label: 'DONE', color: palette.textSecondary },
             ].map((stat) => (
               <View key={stat.label} style={styles.statBlock}>
-                <Text style={[styles.statNum, { color: stat.color }]}>
+                <Text
+                  style={[
+                    styles.statNum,
+                    !isDesktop && styles.statNumMobile,
+                    { color: stat.color },
+                  ]}
+                >
                   {stat.num}
                 </Text>
                 <Text style={[styles.statLabel, { color: palette.textMuted }]}>
@@ -143,19 +175,25 @@ export function QuestBoard() {
         )}
       </View>
 
-      {partners.length === 0 && !loading && (
+      {showPairBanner && (
         <NoPartnerPanel
           title="PAIR UP FIRST"
-          message="Generate a single-use invite link in Partners (or paste a code from your partner) to start trading quests together."
+          compact={!isDesktop}
+          message={
+            isDesktop
+              ? 'Generate a single-use invite link in Partners (or paste a code from your partner) to start trading quests together.'
+              : 'Link a partner via invite code to start trading quests.'
+          }
           onOpenPartners={() => router.push('/partners')}
         />
       )}
 
       <Panel
         title="QUESTS"
+        compact={!isDesktop}
         meta={`${visibleFavors.length} ${visibleFavors.length === 1 ? 'LISTING' : 'LISTINGS'}`}
       >
-        <View style={styles.boardBody}>
+        <View style={[styles.boardBody, !isDesktop && styles.boardBodyMobile]}>
           <View style={styles.filterBar}>
             <View role="group" aria-label="Filter by status" style={styles.filterRow}>
               {statusTabs.map((tab) => (
@@ -199,6 +237,7 @@ export function QuestBoard() {
             <View
               style={[
                 styles.emptyBox,
+                !isDesktop && styles.emptyBoxMobile,
                 {
                   backgroundColor: palette.surfaceInset,
                   borderColor: palette.borderSubtle,
@@ -233,16 +272,24 @@ export function QuestBoard() {
         </View>
       </Panel>
 
-      {!isDesktop && <RecentActivity favors={favors} />}
+      {!isDesktop && (
+        <RecentActivity
+          favors={favors}
+          compact
+          maxHeight={mobileActivityMaxHeight}
+        />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   pageStack: { gap: 14 },
+  pageStackMobile: { gap: 8 },
   topSection: { gap: 14 },
   topSectionDesktop: { flexDirection: 'row', alignItems: 'stretch' },
   heroPanel: { borderWidth: 1, padding: 16, gap: 14 },
+  heroPanelMobile: { padding: 11, gap: 9 },
   heroPanelDesktop: {
     flex: 1,
     justifyContent: 'space-between',
@@ -253,9 +300,11 @@ const styles = StyleSheet.create({
   activityDesktopWide: { width: 356 },
   activityCardDesktop: { flex: 1 },
   heroLeft: { gap: 10 },
+  heroLeftMobile: { gap: 6 },
   liveRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   liveText: mono(10, '700', 1),
   heroHeadline: mono(20, '900', 0.9),
+  heroHeadlineMobile: { fontSize: 17 },
   heroActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   statsRow: {
     flexDirection: 'row',
@@ -264,13 +313,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
     gap: 18,
   },
+  statsRowMobile: { paddingTop: 8 },
   statBlock: { alignItems: 'center', gap: 2 },
   statNum: mono(18, '900'),
+  statNumMobile: { fontSize: 15 },
   statLabel: mono(9, '700', 0.8),
   boardBody: { gap: 12 },
+  boardBodyMobile: { gap: 8 },
   filterBar: { gap: 8 },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   emptyBox: { borderWidth: 1, padding: 24, alignItems: 'center', gap: 5 },
+  emptyBoxMobile: { paddingVertical: 12, paddingHorizontal: 14, gap: 3 },
   emptyTitle: mono(11, '800', 0.9),
   emptyCopy: mono(11, '400', undefined, { textAlign: 'center', lineHeight: 17 }),
   grid: { gap: 10 },

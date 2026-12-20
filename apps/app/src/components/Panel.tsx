@@ -100,6 +100,7 @@ interface PanelProps {
   tone?: PanelTone;
   dotColor?: string;
   noPadding?: boolean;
+  compact?: boolean;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }
@@ -110,6 +111,7 @@ export function Panel({
   tone = 'default',
   dotColor,
   noPadding = false,
+  compact = false,
   style,
   children,
 }: PanelProps) {
@@ -151,6 +153,7 @@ export function Panel({
         <View
           style={[
             styles.header,
+            compact && styles.headerCompact,
             {
               borderBottomColor:
                 tone === 'default' ? palette.borderSubtle : borderColor,
@@ -180,7 +183,9 @@ export function Panel({
         </View>
       )}
 
-      <View style={!noPadding && styles.body}>{children}</View>
+      <View style={!noPadding && (compact ? styles.bodyCompact : styles.body)}>
+        {children}
+      </View>
     </View>
   );
 }
@@ -574,14 +579,45 @@ export function NoPartnerPanel({
   title,
   meta,
   message,
+  compact = false,
   onOpenPartners,
 }: {
   title: string;
   meta?: string;
   message: string;
+  compact?: boolean;
   onOpenPartners: () => void;
 }) {
   const { palette } = useTheme();
+  if (compact) {
+    return (
+      <View
+        role="region"
+        aria-label={title}
+        style={[
+          styles.compactCallout,
+          {
+            backgroundColor: palette.amberSoft,
+            borderColor: palette.amberBorder,
+          },
+        ]}
+      >
+        <StatusDot color={palette.amber} />
+        <Text
+          numberOfLines={2}
+          style={[styles.compactCalloutText, { color: palette.textSecondary }]}
+        >
+          {message}
+        </Text>
+        <ActionButton
+          size="xs"
+          variant="primary"
+          label="PARTNERS →"
+          onPress={onOpenPartners}
+        />
+      </View>
+    );
+  }
   return (
     <Panel title={title} meta={meta} tone="amber" dotColor={palette.amber}>
       <View style={styles.calloutRow}>
@@ -610,6 +646,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: 1,
   },
+  headerCompact: {
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -621,6 +661,7 @@ const styles = StyleSheet.create({
   title: mono(12, '800', 1.1, { flexShrink: 1 }),
   meta: mono(10, '600', 0.7),
   body: { padding: 14 },
+  bodyCompact: { padding: 10 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -681,4 +722,14 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   calloutText: { flex: 1, minWidth: 200, fontSize: 13, lineHeight: 19 },
+  compactCallout: {
+    borderWidth: 1,
+    borderRadius: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  compactCalloutText: { flex: 1, fontSize: 12, lineHeight: 16 },
 });

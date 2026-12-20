@@ -52,7 +52,7 @@ export function AppShell({
           styles.scrollContent,
           isDesktop && styles.scrollContentDesktop,
           !isDesktop &&
-            !centered && { paddingBottom: Math.max(24, insets.bottom + 16) },
+            !centered && { paddingBottom: Math.max(10, insets.bottom + 8) },
           centered && styles.scrollContentCentered,
         ]}
         keyboardShouldPersistTaps="handled"
@@ -145,8 +145,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   scrollContent: {
-    padding: 14,
-    paddingBottom: 28,
+    padding: 10,
+    paddingBottom: 14,
   },
   scrollContentDesktop: {
     paddingHorizontal: 28,
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 960,
     alignSelf: 'center',
-    gap: 14,
+    gap: 10,
   },
   innerContainerCentered: {
     maxWidth: 440,

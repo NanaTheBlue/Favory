@@ -382,9 +382,9 @@ const styles = StyleSheet.create({
   },
   logoutText: mono(10, '700', 1),
   mobileBar: {
-    height: 52,
+    height: 48,
     borderBottomWidth: 1,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
