@@ -1,17 +1,18 @@
 # PartnerQuest Universal App (`@favory/app`)
 
-Single React Native + Expo (SDK 58) client for **Android, iOS, and Web**, sharing typed Hono RPC (`@favory/api`) with the Cloudflare Workers backend.
+Single React Native + Expo (SDK 58) + Expo Router client for **Android, iOS, and Web**, sharing typed Hono RPC (`@favory/api`) with the Cloudflare Workers backend.
 
-- **Web (`Platform.OS === 'web'`)**: Uses `credentials: 'include'` (`HttpOnly` cookies, zero tokens in browser storage), desktop split-screen (`>= 900px`), and exports a static SPA (`dist/`) with Cloudflare Pages `_headers` and `_redirects`.
+- **Routing & State**: File-based routes under `src/app/` (`/`, `/new`, `/partners`, `/settings`, `/login`, `/onboarding`, `/invite/[code]`) backed by React Context (`AuthContext`, `ThemeContext`, `WorkspaceContext`), a 90-day activity heatmap, and a `/settings` page for accent themes (`ROSE`, `AMBER`, `MINT`, `ICE`) and display-name updates.
+- **Web (`Platform.OS === 'web'`)**: Uses `credentials: 'include'` (`HttpOnly` cookies, zero tokens in browser storage), a persistent desktop sidebar (`>= 900px`) with a desktop-only live status pill, a slide-out drawer on mobile, and exports a static SPA (`dist/`) with Cloudflare Pages `_headers` and `_redirects`.
 - **Android / iOS**: Uses `X-Auth-Transport: bearer` with JWTs encrypted in Android Keystore / iOS Keychain via `expo-secure-store`, pull-to-refresh, native share sheet, and deep-link/paste invite redemption.
 
 ## Quick Start (Android Phone + Web)
 
-1. Install workspace dependencies from the repo root and align Expo SDK 58 packages:
+1. Install workspace dependencies from the repo root:
    ```powershell
    npm install
-   cd apps/app; npx expo install --fix; cd ../..
    ```
+   *(When adding or updating app dependencies, install from the repo root with `npm install -w @favory/app <package>` so the root `package-lock.json` stays in sync for CI.)*
 2. Create `apps/app/.env` from `.env.example`:
    ```env
    EXPO_PUBLIC_API_URL=https://api.partnerquest.app

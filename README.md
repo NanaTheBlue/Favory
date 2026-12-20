@@ -1,8 +1,8 @@
 # PartnerQuest
 
-Live at **[partnerquest.app](https://partnerquest.app)** — full-stack TypeScript monorepo for a cozy 2-player co-op favors app:
+Live at **[partnerquest.app](https://partnerquest.app)** — full-stack TypeScript monorepo for a 2-player co-op favors & quests app:
 - **API (`apps/api`)**: [Hono](https://hono.dev/) on **Cloudflare Workers** + **Cloudflare D1 (SQLite)** using a **Repository → Service → API** layered architecture
-- **Universal App (`apps/app`)**: **React Native + Expo (SDK 58)** running on **Android, iOS, and Web (Cloudflare Pages)** from a single UI codebase with typed Hono RPC (`hc<AppType>`)
+- **Universal App (`apps/app`)**: **React Native + Expo (SDK 58) + Expo Router** running on **Android, iOS, and Web (Cloudflare Pages)** from a single UI codebase with typed Hono RPC (`hc<AppType>`)
 
 ## Architecture
 
@@ -21,27 +21,27 @@ Live at **[partnerquest.app](https://partnerquest.app)** — full-stack TypeScri
 │   │   │   ├── errors/app-error.ts      # Typed domain/HTTP errors
 │   │   │   ├── middleware/
 │   │   │   │   ├── auth.middleware.ts       # HttpOnly cookie + Bearer JWT auth, token_version & CSRF guard
-│   │   │   │   └── rate-limit.middleware.ts # Global + Auth Cloudflare RateLimit guards
+│   │   │   │   └── rate-limit.middleware.ts # Pre-auth IP, post-auth user & strict auth Cloudflare RateLimit guards
 │   │   │   ├── repositories/            # D1 SQLite persistence layer
 │   │   │   ├── services/                # Business logic & validation rules
 │   │   │   ├── routes/                  # Hono HTTP handlers & Zod request validation
 │   │   │   ├── types/
 │   │   │   ├── utils/                   # crypto.ts, origin.ts, session-cookie.ts
-│   │   │   └── index.ts                 # App composition, CORS, secureHeaders, AppType
+│   │   │   └── index.ts                 # App composition, CORS, secureHeaders, centralized auth guards, AppType
 │   │   └── wrangler.jsonc
-│   └── app/                             # Universal Expo App (Android + iOS + Cloudflare Pages Web)
+│   └── app/                             # Universal Expo Router App (Android + iOS + Cloudflare Pages Web)
 │       ├── public/
 │       │   ├── _headers                 # Anti-clickjacking & CSP headers for Cloudflare Pages
 │       │   └── _redirects               # SPA fallback for Cloudflare Pages
 │       ├── src/
-│       │   ├── components/              # HeaderBar, AuthView, DisplayNameOnboarding, Panel, QuestBoard, FavorTicket, FavorComposer, PartnersView, InviteAlert
-│       │   ├── hooks/                   # useAuth, useInviteLink, usePartners, useFavors, useForegroundSync, usePushNotifications
+│       │   ├── app/                     # Expo Router screens (_layout, (auth)/login, onboarding, (app)/{index,new,partners,settings}, invite/[code], +not-found)
+│       │   ├── components/              # AppShell, HeaderBar, AuthView, DisplayNameOnboarding, Panel, QuestBoard, RecentActivity, FavorTicket, FavorComposer, PartnersView, SettingsView, InviteAlert, LiveStatusOverlay
+│       │   ├── context/                 # AuthContext, ThemeContext, WorkspaceContext
+│       │   ├── hooks/                   # useInviteLink, usePartners, useFavors, useForegroundSync, usePushNotifications
 │       │   ├── services/                # api.ts, token-storage.ts
-│       │   ├── theme/palette.ts         # Cozy handheld light & dark color palette
-│       │   └── App.tsx
+│       │   └── theme/palette.ts         # Dark obsidian theme with 4 accent presets (ROSE, AMBER, MINT, ICE)
 │       ├── app.config.js                # Attaches optional google-services.json if present (kept out of git)
 │       ├── app.json
-│       ├── index.ts
 │       ├── metro.config.js
 │       └── wrangler.jsonc
 ├── scripts/dev.mjs                      # One-command local dev bootstrapper
@@ -52,13 +52,13 @@ Live at **[partnerquest.app](https://partnerquest.app)** — full-stack TypeScri
 
 - `POST /api/auth/register` — Register with `{ email, password }` (optional `displayName`; PBKDF2-SHA256 `100,000` iterations; sets `HttpOnly` cookie on web, or returns `{ user, token }` when native clients send `X-Auth-Transport: bearer` without an `Origin` header)
 - `POST /api/auth/login` — Sign in with `{ email, password }` (constant-time dummy hash on unknown emails; per-IP and per-email rate limited)
-- `POST /api/auth/logout` — Revokes active JWTs server-side by incrementing `users.token_version` and clears the browser cookie
+- `POST /api/auth/logout` — Revokes active JWTs server-side by incrementing `users.token_version`, removes stored FCM push tokens for the user, and clears the browser cookie
 - `GET /api/auth/me` / `PATCH /api/auth/me` — Fetch current authenticated user or update `displayName` (completes post-signup onboarding)
-- `POST /api/invites` — Create a 7-day single-use partner invite code (`?invite=<code>`, capped at 10 active invites)
+- `POST /api/invites` — Create a 7-day single-use partner invite code (`/invite/<code>` and `/?invite=<code>`, atomically capped at 3 active invites)
 - `DELETE /api/invites/:id` — Revoke an unaccepted active invite link immediately
 - `GET /api/invites/:code` — Public invite preview (inviter display name & status)
-- `POST /api/invites/:code/accept` — Accept invite and pair accounts (supports multiple paired partners)
-- `GET /api/partners` — List paired partners (with masked emails) and active pending invite links
+- `POST /api/invites/:code/accept` — Accept invite and pair accounts (supports multiple paired partners; rejects replayed invites after unpairing with `409 INVITE_ALREADY_USED`)
+- `GET /api/partners` — List paired partners (with masked emails), active pending invite links, and `maxActiveInvites`
 - `DELETE /api/partners/:partnerId` — Mutually unpair a partner and cancel any open favors between you
 - `POST /api/push-tokens` / `DELETE /api/push-tokens` — Register or remove a native Android FCM device token for push notifications
 
@@ -70,7 +70,7 @@ Protected by `authMiddleware` (`HttpOnly` cookie or `Authorization: Bearer <jwt>
   - `Authorization: Bearer <jwt>` (native clients) or `favory_session` `HttpOnly` cookie (web)
   - `Idempotency-Key: <uuid>` (optional; prevents duplicate favors on mobile network retries — identical retries return `200` with `Idempotency-Replayed: true`, conflicting payloads return `409`)
 - **Rate Limiting (`ratelimits` in `apps/api/wrangler.jsonc`)**:
-  - `API_RATE_LIMITER`: global middleware (`120 req / 60s`), keyed by `user:<id>` on authenticated routes and `ip:<cf-connecting-ip>` on public routes
+  - `API_RATE_LIMITER`: two-stage rate limiting (`120 req / 60s`) — `ipRateLimitMiddleware` runs pre-auth keyed by `ip:<cf-connecting-ip>`, and `userRateLimitMiddleware` runs post-auth keyed by `user:<id>`
   - `AUTH_RATE_LIMITER`: strict auth limiter (`10 req / 60s`) keyed by both IP and normalized email on `/api/auth/login` and `/api/auth/register`
 
 ## Local Development
