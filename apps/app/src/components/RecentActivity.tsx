@@ -1,4 +1,13 @@
 import type { Favor } from '@favory/api';
+import { addDays } from 'date-fns/addDays';
+import { format } from 'date-fns/format';
+import { isAfter } from 'date-fns/isAfter';
+import { isFirstDayOfMonth } from 'date-fns/isFirstDayOfMonth';
+import { isValid } from 'date-fns/isValid';
+import { parseISO } from 'date-fns/parseISO';
+import { startOfDay } from 'date-fns/startOfDay';
+import { startOfWeek } from 'date-fns/startOfWeek';
+import { subWeeks } from 'date-fns/subWeeks';
 import { useMemo, useState } from 'react';
 import {
   type LayoutChangeEvent,
@@ -14,20 +23,6 @@ import { MONO_FONT, mono } from '../theme/palette';
 
 const WEEKS = 13;
 const DAYS_PER_WEEK = 7;
-const MONTH_NAMES = [
-  'JAN',
-  'FEB',
-  'MAR',
-  'APR',
-  'MAY',
-  'JUN',
-  'JUL',
-  'AUG',
-  'SEP',
-  'OCT',
-  'NOV',
-  'DEC',
-] as const;
 
 const DAY_ROW_LABELS: Readonly<Record<number, string>> = {
   1: 'TUE',
@@ -56,26 +51,6 @@ interface RecentActivityProps {
   compact?: boolean;
   maxHeight?: number;
   style?: StyleProp<ViewStyle>;
-}
-
-function parseTimestamp(raw: string): Date | null {
-  if (!raw) return null;
-  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(raw)
-    ? `${raw.replace(' ', 'T')}Z`
-    : raw;
-  const parsed = new Date(normalized);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
-
-function toLocalDateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function formatDayLabel(date: Date): string {
-  return `${MONTH_NAMES[date.getMonth()]} ${date.getDate()}`;
 }
 
 function countToLevel(count: number): 0 | 1 | 2 | 3 {
@@ -108,28 +83,16 @@ export function RecentActivity({
 
     for (const favor of favors) {
       if (favor.status === 'declined' || favor.status === 'cancelled') continue;
-      const sourceTimestamp =
-        favor.status === 'completed' ? favor.updatedAt : favor.createdAt;
-      const date = parseTimestamp(sourceTimestamp);
-      if (!date) continue;
-      const key = toLocalDateKey(date);
+      const date = parseISO(
+        favor.status === 'completed' ? favor.updatedAt : favor.createdAt
+      );
+      if (!isValid(date)) continue;
+      const key = format(date, 'yyyy-MM-dd');
       countsByDay.set(key, (countsByDay.get(key) ?? 0) + 1);
     }
 
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const todayMs = today.getTime();
-    const mondayOffset = (today.getDay() + 6) % 7;
-    const currentWeekMonday = new Date(
-      today.getFullYear(),
-      today.getMonth(),
-      today.getDate() - mondayOffset
-    );
-    const gridStart = new Date(
-      currentWeekMonday.getFullYear(),
-      currentWeekMonday.getMonth(),
-      currentWeekMonday.getDate() - (WEEKS - 1) * 7
-    );
+    const today = startOfDay(new Date());
+    const gridStart = subWeeks(startOfWeek(today, { weekStartsOn: 1 }), WEEKS - 1);
 
     const cols: ActivityCell[][] = [];
     const lookup = new Map<string, ActivityCell>();
@@ -141,25 +104,19 @@ export function RecentActivity({
       let monthTransition: string | null = null;
 
       for (let d = 0; d < DAYS_PER_WEEK; d++) {
-        const cellDate = new Date(
-          gridStart.getFullYear(),
-          gridStart.getMonth(),
-          gridStart.getDate() + w * 7 + d
-        );
-        const key = toLocalDateKey(cellDate);
-        const isFuture = cellDate.getTime() > todayMs;
+        const cellDate = addDays(gridStart, w * DAYS_PER_WEEK + d);
+        const key = format(cellDate, 'yyyy-MM-dd');
+        const isFuture = isAfter(cellDate, today);
         const count = isFuture ? 0 : (countsByDay.get(key) ?? 0);
 
-        if (!isFuture) {
-          sum += count;
-        }
-        if (cellDate.getDate() === 1) {
-          monthTransition = MONTH_NAMES[cellDate.getMonth()];
+        if (!isFuture) sum += count;
+        if (isFirstDayOfMonth(cellDate)) {
+          monthTransition = format(cellDate, 'MMM').toUpperCase();
         }
 
         const cell: ActivityCell = {
           key,
-          label: formatDayLabel(cellDate),
+          label: format(cellDate, 'MMM d').toUpperCase(),
           count,
           level: countToLevel(count),
           isFuture,
@@ -169,14 +126,9 @@ export function RecentActivity({
       }
 
       if (w === 0) {
-        const startDate = new Date(
-          gridStart.getFullYear(),
-          gridStart.getMonth(),
-          gridStart.getDate()
-        );
         rawMonths.push({
           weekIndex: 0,
-          label: monthTransition ?? MONTH_NAMES[startDate.getMonth()],
+          label: monthTransition ?? format(gridStart, 'MMM').toUpperCase(),
         });
       } else if (monthTransition) {
         rawMonths.push({ weekIndex: w, label: monthTransition });
