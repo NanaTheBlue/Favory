@@ -6,6 +6,12 @@ import { useTheme } from '../context/ThemeContext';
 import { useCreateFavor, usePartnersQuery } from '../services/queries';
 import { getCategoryLabel, mono } from '../theme/palette';
 import {
+  DUE_PRESETS,
+  type DuePresetKey,
+  formatDuePreview,
+  resolveDuePresetIso,
+} from '../utils/due-dates';
+import {
   ActionButton,
   Chip,
   FieldInput,
@@ -33,9 +39,11 @@ export function FavorComposer() {
   const [selectedPartnerId, setSelectedPartnerId] = useState(paramPartnerId);
   const [role, setRole] = useState<FavorRole>('request');
   const [category, setCategory] = useState<FavorCategory>('general');
+  const [duePreset, setDuePreset] = useState<DuePresetKey>('none');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const submitting = createFavor.isPending;
+  const duePreview = formatDuePreview(duePreset);
 
   useEffect(() => {
     if (paramPartnerId) setSelectedPartnerId(paramPartnerId);
@@ -69,6 +77,7 @@ export function FavorComposer() {
         partnerId: effectivePartnerId,
         role,
         category,
+        dueAt: resolveDuePresetIso(duePreset),
         title: trimmedTitle,
         description: description.trim(),
       },
@@ -77,6 +86,7 @@ export function FavorComposer() {
           setTitle('');
           setDescription('');
           setCategory('general');
+          setDuePreset('none');
           router.push('/');
         },
       }
@@ -161,6 +171,31 @@ export function FavorComposer() {
             </View>
           </View>
 
+          <View style={styles.field}>
+            <View style={styles.labelRow}>
+              <Text style={[styles.label, { color: palette.textMuted }]}>
+                DUE (OPTIONAL)
+              </Text>
+              {duePreview && (
+                <Text style={[styles.duePreview, { color: palette.amber }]}>
+                  {duePreview}
+                </Text>
+              )}
+            </View>
+            <View role="group" aria-label="Due time" style={styles.chips}>
+              {DUE_PRESETS.map((preset) => (
+                <Chip
+                  key={preset.key}
+                  label={preset.label}
+                  tone="amber"
+                  selected={duePreset === preset.key}
+                  disabled={submitting}
+                  onPress={() => setDuePreset(preset.key)}
+                />
+              ))}
+            </View>
+          </View>
+
           <FieldInput
             label="Note (optional)"
             name="description"
@@ -198,7 +233,14 @@ const styles = StyleSheet.create({
   roleRow: { flexDirection: 'row', gap: 8 },
   flexOne: { flex: 1 },
   field: { gap: 6 },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   label: mono(10, '700', 0.9),
+  duePreview: mono(10, '700', 0.5),
   textarea: { minHeight: 76, textAlignVertical: 'top' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

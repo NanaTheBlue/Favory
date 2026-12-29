@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { getCategoryLabel, getStatusStyle, mono } from '../theme/palette';
+import { formatDueBadge } from '../utils/due-dates';
 import { ActionButton, StatusDot } from './Panel';
 
 interface FavorTicketProps {
@@ -40,6 +41,7 @@ export function FavorTicket({
 
   const status = getStatusStyle(favor.status, palette);
   const category = getCategoryLabel(favor.category);
+  const dueBadge = formatDueBadge(favor.dueAt, isFinal);
 
   return (
     <View
@@ -72,8 +74,44 @@ export function FavorTicket({
             {category}
           </Text>
         </View>
+        {dueBadge && (
+          <View
+            style={[
+              styles.catBadge,
+              {
+                borderColor:
+                  dueBadge.tone === 'danger'
+                    ? palette.dangerBorder
+                    : dueBadge.tone === 'amber'
+                      ? palette.amberBorder
+                      : palette.border,
+                backgroundColor:
+                  dueBadge.tone === 'danger'
+                    ? palette.dangerSoft
+                    : dueBadge.tone === 'amber'
+                      ? palette.amberSoft
+                      : 'transparent',
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.catText,
+                {
+                  color:
+                    dueBadge.tone === 'danger'
+                      ? palette.danger
+                      : dueBadge.tone === 'amber'
+                        ? palette.amber
+                        : palette.textDim,
+                },
+              ]}
+            >
+              {dueBadge.label}
+            </Text>
+          </View>
+        )}
         <Text style={[styles.dateText, { color: palette.textDim }]}>
-          {favor.dueAt ? `DUE ${new Date(favor.dueAt).toLocaleDateString()} · ` : ''}
           {new Date(favor.createdAt).toLocaleDateString()}
         </Text>
       </View>
