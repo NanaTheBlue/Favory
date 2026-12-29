@@ -3,6 +3,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useWorkspace } from '../context/WorkspaceContext';
+import {
+  queryClient,
+  queryKeys,
+  useFavorsQuery,
+  usePartnersQuery,
+  useWorkspaceSync,
+} from '../services/queries';
 import { ACCENT_KEYS, ACCENT_PRESETS, mono } from '../theme/palette';
 import { ActionButton, FieldInput, FormContainer, Panel } from './Panel';
 
@@ -18,7 +25,10 @@ function formatSyncedTime(timestamp: number | null): string {
 export function SettingsView() {
   const { user, submitting, updateDisplayName, clearError } = useAuth();
   const { palette, accentKey, setAccentKey } = useTheme();
-  const workspace = useWorkspace();
+  const { handleLogout } = useWorkspace();
+  const { partners } = usePartnersQuery();
+  const { favors } = useFavorsQuery();
+  const { syncing, lastSyncedAt, refresh } = useWorkspaceSync();
 
   const currentName = user?.displayName ?? '';
   const [displayName, setDisplayName] = useState(currentName);
@@ -38,7 +48,7 @@ export function SettingsView() {
     clearError();
     const ok = await updateDisplayName(trimmed);
     if (ok) {
-      workspace.reloadFavorsSilent();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.favors });
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 2500);
     }
@@ -151,35 +161,25 @@ export function SettingsView() {
 
       <Panel
         title="SYNC"
-        meta={workspace.syncing || workspace.refreshing ? 'SYNCING' : 'SYNCED'}
-        dotColor={
-          workspace.syncing || workspace.refreshing
-            ? palette.amber
-            : palette.green
-        }
+        meta={syncing ? 'SYNCING' : 'SYNCED'}
+        dotColor={syncing ? palette.amber : palette.green}
       >
         <View style={styles.rowBetween}>
           <View style={styles.infoCol}>
             <Text style={[styles.infoValue, { color: palette.text }]}>
-              {workspace.partners.length}{' '}
-              {workspace.partners.length === 1 ? 'PARTNER' : 'PARTNERS'} ·{' '}
-              {workspace.favors.length}{' '}
-              {workspace.favors.length === 1 ? 'QUEST' : 'QUESTS'}
+              {partners.length} {partners.length === 1 ? 'PARTNER' : 'PARTNERS'} ·{' '}
+              {favors.length} {favors.length === 1 ? 'QUEST' : 'QUESTS'}
             </Text>
             <Text style={[styles.infoMeta, { color: palette.textMuted }]}>
-              LAST SYNCED · {formatSyncedTime(workspace.lastSyncedAt)}
+              LAST SYNCED · {formatSyncedTime(lastSyncedAt)}
             </Text>
           </View>
           <ActionButton
             size="sm"
             variant="secondary"
-            disabled={workspace.syncing || workspace.refreshing}
-            label={
-              workspace.syncing || workspace.refreshing
-                ? 'SYNCING...'
-                : '↻ SYNC NOW'
-            }
-            onPress={() => void workspace.handleRefresh()}
+            disabled={syncing}
+            label={syncing ? 'SYNCING...' : '↻ SYNC NOW'}
+            onPress={() => void refresh()}
           />
         </View>
       </Panel>
@@ -199,7 +199,7 @@ export function SettingsView() {
               size="sm"
               variant="danger"
               label="LOG OUT"
-              onPress={() => void workspace.handleLogout()}
+              onPress={() => void handleLogout()}
             />
           </View>
         </Panel>

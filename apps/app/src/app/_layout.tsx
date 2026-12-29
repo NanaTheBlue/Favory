@@ -7,7 +7,7 @@ import { AppShell } from '../components/AppShell';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
 import { WorkspaceProvider } from '../context/WorkspaceContext';
-import { queryClient } from '../services/query-client';
+import { queryClient } from '../services/queries';
 import { MONO_FONT } from '../theme/palette';
 
 function RootContent() {

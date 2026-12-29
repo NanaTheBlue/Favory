@@ -37,8 +37,8 @@ Live at **[partnerquest.app](https://partnerquest.app)** — full-stack TypeScri
 │       │   ├── app/                     # Expo Router screens (_layout, (auth)/login, onboarding, (app)/{index,new,partners,settings}, invite/[code], +not-found)
 │       │   ├── components/              # AppShell, HeaderBar, AuthView, DisplayNameOnboarding, Panel, QuestBoard, RecentActivity, FavorTicket, FavorComposer, PartnersView, SettingsView, InviteAlert, LiveStatusOverlay
 │       │   ├── context/                 # AuthContext, ThemeContext, WorkspaceContext
-│       │   ├── hooks/                   # useInviteLink, usePartners, useFavors, useForegroundSync, usePushNotifications
-│       │   ├── services/                # api.ts, token-storage.ts
+│       │   ├── hooks/                   # useInviteLink, usePushNotifications
+│       │   ├── services/                # api.ts, queries.ts, token-storage.ts
 │       │   └── theme/palette.ts         # Dark obsidian theme with 4 accent presets (ROSE, AMBER, MINT, ICE)
 │       ├── app.config.js                # Attaches optional google-services.json if present (kept out of git)
 │       ├── app.json

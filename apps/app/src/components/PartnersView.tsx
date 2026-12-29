@@ -5,47 +5,46 @@ import { useState } from 'react';
 import { Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { buildInviteUrl } from '../hooks/usePartners';
+import { buildInviteUrl } from '../hooks/useInviteLink';
 import { IS_WEB } from '../services/api';
+import {
+  useCreateInvite,
+  usePartnersQuery,
+  useRemovePartner,
+  useRevokeInvite,
+} from '../services/queries';
 import { mono } from '../theme/palette';
 import { ActionButton, Panel } from './Panel';
 
 export function PartnersView() {
   const { palette } = useTheme();
-  const {
-    partners,
-    activeInvites,
-    maxActiveInvites,
-    partnersLoading: loading,
-    creatingInvite,
-    revokingInviteId,
-    removingPartnerId,
-    generateInvite,
-    revokeInvite,
-    setPreferredPartnerId,
-    handleRemovePartner,
-    invite,
-  } = useWorkspace();
+  const { partners, activeInvites, maxActiveInvites, loading } = usePartnersQuery();
+  const createInvite = useCreateInvite();
+  const revokeInvite = useRevokeInvite();
+  const removePartner = useRemovePartner();
+  const { invite } = useWorkspace();
   const router = useRouter();
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [pasteInput, setPasteInput] = useState('');
 
+  const removingPartnerId = removePartner.isPending ? removePartner.variables : null;
+  const revokingInviteId = revokeInvite.isPending ? revokeInvite.variables : null;
   const atInviteLimit = activeInvites.length >= maxActiveInvites;
   const canNativeShare =
     !IS_WEB ||
     (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
 
-  async function handleCopy(invite: PartnerInvite) {
-    await Clipboard.setStringAsync(buildInviteUrl(invite.code));
-    setCopiedId(invite.id);
+  async function handleCopy(item: PartnerInvite) {
+    await Clipboard.setStringAsync(buildInviteUrl(item.code));
+    setCopiedId(item.id);
     setTimeout(() => {
-      setCopiedId((current) => (current === invite.id ? null : current));
+      setCopiedId((current) => (current === item.id ? null : current));
     }, 2000);
   }
 
-  async function handleShare(invite: PartnerInvite) {
-    const url = buildInviteUrl(invite.code);
+  async function handleShare(item: PartnerInvite) {
+    const url = buildInviteUrl(item.code);
     try {
       if (IS_WEB && typeof navigator !== 'undefined' && navigator.share) {
         await navigator.share({ title: 'Pair with me on PartnerQuest', url });
@@ -54,12 +53,6 @@ export function PartnersView() {
       }
     } catch {
       // User dismissed share sheet
-    }
-  }
-
-  async function handleConfirmRemove(partnerId: string) {
-    if (await handleRemovePartner(partnerId)) {
-      setConfirmingId(null);
     }
   }
 
@@ -123,7 +116,11 @@ export function PartnersView() {
                           disabled={anyRemoving}
                           accessibilityLabel={`Confirm removing ${partner.displayName}`}
                           label={isRemoving ? 'REMOVING...' : 'CONFIRM'}
-                          onPress={() => void handleConfirmRemove(partner.id)}
+                          onPress={() =>
+                            removePartner.mutate(partner.id, {
+                              onSuccess: () => setConfirmingId(null),
+                            })
+                          }
                         />
                         <ActionButton
                           size="xs"
@@ -141,10 +138,12 @@ export function PartnersView() {
                           disabled={anyRemoving}
                           accessibilityLabel={`Send quest to ${partner.displayName}`}
                           label="+ QUEST"
-                          onPress={() => {
-                            setPreferredPartnerId(partner.id);
-                            router.push('/new');
-                          }}
+                          onPress={() =>
+                            router.push({
+                              pathname: '/new',
+                              params: { partnerId: partner.id },
+                            })
+                          }
                         />
                         <ActionButton
                           size="xs"
@@ -178,21 +177,21 @@ export function PartnersView() {
             <ActionButton
               size="sm"
               variant="primary"
-              disabled={creatingInvite || atInviteLimit}
+              disabled={createInvite.isPending || atInviteLimit}
               label={
-                creatingInvite
+                createInvite.isPending
                   ? 'CREATING...'
                   : atInviteLimit
                     ? `LIMIT (${activeInvites.length}/${maxActiveInvites})`
                     : '+ CREATE INVITE LINK'
               }
-              onPress={() => void generateInvite()}
+              onPress={() => createInvite.mutate()}
             />
           </View>
 
-          {activeInvites.map((invite) => (
+          {activeInvites.map((item) => (
             <View
-              key={invite.id}
+              key={item.id}
               style={[
                 styles.inviteBox,
                 {
@@ -202,33 +201,33 @@ export function PartnersView() {
               ]}
             >
               <Text selectable style={[styles.urlText, { color: palette.text }]}>
-                {buildInviteUrl(invite.code)}
+                {buildInviteUrl(item.code)}
               </Text>
               <View style={styles.inviteFooter}>
                 <Text style={[styles.meta, { color: palette.textDim }]}>
-                  EXPIRES {new Date(invite.expiresAt).toLocaleDateString()}
+                  EXPIRES {new Date(item.expiresAt).toLocaleDateString()}
                 </Text>
                 <View style={styles.rowBtns}>
                   <ActionButton
                     size="xs"
-                    variant={copiedId === invite.id ? 'success' : 'secondary'}
-                    label={copiedId === invite.id ? 'COPIED ✓' : 'COPY'}
-                    onPress={() => void handleCopy(invite)}
+                    variant={copiedId === item.id ? 'success' : 'secondary'}
+                    label={copiedId === item.id ? 'COPIED ✓' : 'COPY'}
+                    onPress={() => void handleCopy(item)}
                   />
                   {canNativeShare && (
                     <ActionButton
                       size="xs"
                       variant="secondary"
                       label="SHARE"
-                      onPress={() => void handleShare(invite)}
+                      onPress={() => void handleShare(item)}
                     />
                   )}
                   <ActionButton
                     size="xs"
                     variant="danger"
                     disabled={revokingInviteId !== null}
-                    label={revokingInviteId === invite.id ? 'REVOKING...' : 'REVOKE'}
-                    onPress={() => void revokeInvite(invite.id)}
+                    label={revokingInviteId === item.id ? 'REVOKING...' : 'REVOKE'}
+                    onPress={() => revokeInvite.mutate(item.id)}
                   />
                 </View>
               </View>
