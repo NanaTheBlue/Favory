@@ -14,6 +14,7 @@ import {
   loginAccount,
   logoutAccount,
   registerAccount,
+  setUnauthorizedListener,
   updateProfile,
 } from '../services/api';
 import { clearAuthToken, loadAuthToken } from '../services/token-storage';
@@ -40,6 +41,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [initializing, setInitializing] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setUnauthorizedListener(() => {
+      if (!IS_WEB) void clearAuthToken();
+      setUser((prev) => (prev ? null : prev));
+      setError(null);
+    });
+    return () => setUnauthorizedListener(null);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;

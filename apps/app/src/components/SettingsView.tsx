@@ -48,7 +48,7 @@ export function SettingsView() {
     clearError();
     const ok = await updateDisplayName(trimmed);
     if (ok) {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.favors });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.favorsAll });
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 2500);
     }

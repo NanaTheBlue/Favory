@@ -63,8 +63,23 @@ export const rpc = hc<AppType>(API_BASE_URL, {
   },
 });
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+  }
+}
+
+let unauthorizedListener: (() => void) | null = null;
+
+export function setUnauthorizedListener(listener: (() => void) | null): void {
+  unauthorizedListener = listener;
+}
+
 async function throwApiError(
-  res: { json(): Promise<unknown> },
+  res: { status: number; json(): Promise<unknown> },
   fallback: string
 ): Promise<never> {
   let message = fallback;
@@ -77,7 +92,7 @@ async function throwApiError(
   } catch {
     // Use fallback message on non-JSON error responses
   }
-  throw new Error(message);
+  throw new ApiError(message, res.status);
 }
 
 type OkJson<R> = R extends { status: infer S; json(): Promise<infer T> }
@@ -86,12 +101,16 @@ type OkJson<R> = R extends { status: infer S; json(): Promise<infer T> }
     : T
   : never;
 
-async function unwrap<R extends { ok: boolean; json(): Promise<unknown> }>(
-  req: Promise<R>,
-  fallback: string
-): Promise<OkJson<R>> {
+async function unwrap<
+  R extends { ok: boolean; status: number; json(): Promise<unknown> },
+>(req: Promise<R>, fallback: string, skipSessionExpiry = false): Promise<OkJson<R>> {
   const res = await req;
-  if (!res.ok) return throwApiError(res, fallback);
+  if (!res.ok) {
+    if (res.status === 401 && !skipSessionExpiry) {
+      unauthorizedListener?.();
+    }
+    return throwApiError(res, fallback);
+  }
   return (await res.json()) as OkJson<R>;
 }
 
@@ -121,13 +140,18 @@ export const registerAccount = (input: RegisterInput): Promise<User> =>
   authenticate(
     unwrap(
       rpc.api.auth.register.$post({ json: input }, BEARER_OPT),
-      'Failed to create account'
+      'Failed to create account',
+      true
     )
   );
 
 export const loginAccount = (input: LoginInput): Promise<User> =>
   authenticate(
-    unwrap(rpc.api.auth.login.$post({ json: input }, BEARER_OPT), 'Failed to sign in')
+    unwrap(
+      rpc.api.auth.login.$post({ json: input }, BEARER_OPT),
+      'Failed to sign in',
+      true
+    )
   );
 
 export async function logoutAccount(): Promise<void> {

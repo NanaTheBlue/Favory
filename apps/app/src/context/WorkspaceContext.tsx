@@ -25,6 +25,9 @@ function useWorkspaceSession(onOpenSection?: (section: 'quests' | 'partners') =>
     if (workspaceReady) return;
     clearWorkspaceError();
     queryClient.removeQueries({ queryKey: queryKeys.workspace });
+    void queryClient
+      .cancelQueries({ queryKey: queryKeys.workspace })
+      .then(() => queryClient.removeQueries({ queryKey: queryKeys.workspace }));
   }, [workspaceReady]);
 
   const push = usePushNotifications({

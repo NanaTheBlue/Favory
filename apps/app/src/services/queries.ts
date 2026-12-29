@@ -17,6 +17,7 @@ import { useCallback, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import {
+  ApiError,
   createFavor,
   createPartnerInvite,
   fetchFavors,
@@ -41,6 +42,9 @@ declare module '@tanstack/react-query' {
 export const getErrorMessage = (err: unknown, fallback: string): string =>
   err instanceof Error && err.message ? err.message : fallback;
 
+const isUnauthorized = (err: unknown): boolean =>
+  err instanceof ApiError && err.status === 401;
+
 let workspaceError: string | null = null;
 const errorListeners = new Set<() => void>();
 
@@ -63,8 +67,10 @@ export const useWorkspaceError = (): string | null =>
 
 export const queryKeys = {
   workspace: ['workspace'] as const,
-  partners: ['workspace', 'partners'] as const,
-  favors: ['workspace', 'favors'] as const,
+  partnersAll: ['workspace', 'partners'] as const,
+  partners: (userId: string) => ['workspace', 'partners', userId] as const,
+  favorsAll: ['workspace', 'favors'] as const,
+  favors: (userId: string) => ['workspace', 'favors', userId] as const,
   invitePreview: (code: string) => ['invitePreview', code] as const,
 };
 
@@ -80,7 +86,11 @@ if (Platform.OS !== 'web') {
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (err, query) => {
-      if (query.state.data === undefined && query.queryKey[0] === 'workspace') {
+      if (
+        !isUnauthorized(err) &&
+        query.state.data === undefined &&
+        query.queryKey[0] === 'workspace'
+      ) {
         setWorkspaceError(getErrorMessage(err, 'Failed to load workspace'));
       }
     },
@@ -90,7 +100,7 @@ export const queryClient = new QueryClient({
       if (!mutation.options.meta?.localError) clearWorkspaceError();
     },
     onError: (err, _vars, _ctx, mutation) => {
-      if (!mutation.options.meta?.localError) {
+      if (!isUnauthorized(err) && !mutation.options.meta?.localError) {
         setWorkspaceError(getErrorMessage(err, 'Request failed'));
       }
     },
@@ -98,7 +108,7 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 3_000,
-      retry: 1,
+      retry: (failureCount, err) => !isUnauthorized(err) && failureCount < 1,
       refetchOnWindowFocus: true,
       refetchOnReconnect: true,
     },
@@ -111,15 +121,24 @@ const invalidate = (queryKey: readonly unknown[]) => () =>
 export const syncWorkspaceSilent = (): Promise<void> =>
   queryClient.invalidateQueries({ queryKey: queryKeys.workspace });
 
-function useWorkspaceEnabled(): boolean {
+function useWorkspaceUserId(): string | null {
   const { user } = useAuth();
-  return Boolean(user && !user.needsDisplayName);
+  return user && !user.needsDisplayName ? user.id : null;
 }
 
-function usePollingQuery<T>(queryKey: readonly unknown[], queryFn: () => Promise<T>) {
-  const enabled = useWorkspaceEnabled();
+function usePollingQuery<T>(
+  buildKey: (userId: string) => readonly unknown[],
+  queryFn: () => Promise<T>
+) {
+  const userId = useWorkspaceUserId();
+  const enabled = Boolean(userId);
   const refetchInterval = useIsMutating() > 0 ? false : SYNC_INTERVAL_MS;
-  const query = useQuery({ queryKey, queryFn, enabled, refetchInterval });
+  const query = useQuery({
+    queryKey: buildKey(userId ?? 'anon'),
+    queryFn,
+    enabled,
+    refetchInterval,
+  });
   return { data: enabled ? query.data : undefined, loading: enabled && query.isPending };
 }
 
@@ -141,13 +160,13 @@ export function useFavorsQuery() {
 export const useCreateInvite = () =>
   useMutation({
     mutationFn: createPartnerInvite,
-    onSuccess: invalidate(queryKeys.partners),
+    onSuccess: invalidate(queryKeys.partnersAll),
   });
 
 export const useRevokeInvite = () =>
   useMutation({
     mutationFn: revokePartnerInvite,
-    onSuccess: invalidate(queryKeys.partners),
+    onSuccess: invalidate(queryKeys.partnersAll),
   });
 
 export const useRemovePartner = () =>
@@ -159,7 +178,7 @@ export const useRemovePartner = () =>
 export const useCreateFavor = () =>
   useMutation({
     mutationFn: createFavor,
-    onSuccess: invalidate(queryKeys.favors),
+    onSuccess: invalidate(queryKeys.favorsAll),
   });
 
 export const useUpdateFavorStatus = () =>
@@ -172,20 +191,24 @@ export const useUpdateFavorStatus = () =>
       status: UpdatableFavorStatus;
     }) => updateFavorStatus(favorId, status),
     onSuccess: (updated) => {
-      queryClient.setQueryData<Favor[]>(queryKeys.favors, (prev) =>
-        prev?.map((f) => (f.id === updated.id ? updated : f))
+      queryClient.setQueriesData<Favor[]>(
+        { queryKey: queryKeys.favorsAll },
+        (prev) => prev?.map((f) => (f.id === updated.id ? updated : f))
       );
     },
   });
 
 export function useWorkspaceSync() {
-  const enabled = useWorkspaceEnabled();
+  const userId = useWorkspaceUserId();
+  const enabled = Boolean(userId);
   const [refreshing, setRefreshing] = useState(false);
   const fetchingCount = useIsFetching({ queryKey: queryKeys.workspace });
-  const latest = Math.max(
-    queryClient.getQueryState(queryKeys.partners)?.dataUpdatedAt ?? 0,
-    queryClient.getQueryState(queryKeys.favors)?.dataUpdatedAt ?? 0
-  );
+  const latest = userId
+    ? Math.max(
+        queryClient.getQueryState(queryKeys.partners(userId))?.dataUpdatedAt ?? 0,
+        queryClient.getQueryState(queryKeys.favors(userId))?.dataUpdatedAt ?? 0
+      )
+    : 0;
 
   const refresh = useCallback(async () => {
     if (!enabled) return;
@@ -197,7 +220,9 @@ export function useWorkspaceSync() {
       );
       clearWorkspaceError();
     } catch (err) {
-      setWorkspaceError(getErrorMessage(err, 'Failed to sync workspace'));
+      if (!isUnauthorized(err)) {
+        setWorkspaceError(getErrorMessage(err, 'Failed to sync workspace'));
+      }
     } finally {
       setRefreshing(false);
     }
