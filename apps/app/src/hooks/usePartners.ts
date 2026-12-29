@@ -1,5 +1,6 @@
-import type { Partner, PartnerInvite } from '@favory/api';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Partner, PartnerInvite, PartnersOverview } from '@favory/api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo, useState } from 'react';
 import {
   createPartnerInvite,
   fetchPartnersOverview,
@@ -8,8 +9,11 @@ import {
   revokePartnerInvite,
   WEB_APP_URL,
 } from '../services/api';
+import { getErrorMessage, queryKeys } from '../services/query-client';
 
 const DEFAULT_MAX_ACTIVE_INVITES = 3;
+const EMPTY_PARTNERS: Partner[] = [];
+const EMPTY_INVITES: PartnerInvite[] = [];
 
 export function buildInviteUrl(code: string): string {
   const base =
@@ -18,142 +22,137 @@ export function buildInviteUrl(code: string): string {
 }
 
 export function usePartners(enabled: boolean) {
-  const [partners, setPartners] = useState<Partner[]>([]);
-  const [activeInvites, setActiveInvites] = useState<PartnerInvite[]>([]);
-  const [maxActiveInvites, setMaxActiveInvites] = useState(DEFAULT_MAX_ACTIVE_INVITES);
-  const [loading, setLoading] = useState(false);
-  const [creatingInvite, setCreatingInvite] = useState(false);
-  const [revokingInviteId, setRevokingInviteId] = useState<string | null>(null);
-  const [removingPartnerId, setRemovingPartnerId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const requestSeqRef = useRef(0);
-  const activeLoadsRef = useRef(0);
+  const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [dismissedErrorAt, setDismissedErrorAt] = useState(0);
+
+  const partnersQuery = useQuery({
+    queryKey: queryKeys.partners,
+    queryFn: fetchPartnersOverview,
+    enabled,
+  });
+
+  const patchCache = (updater: (prev: PartnersOverview) => PartnersOverview) =>
+    queryClient.setQueryData<PartnersOverview>(queryKeys.partners, (prev) =>
+      prev ? updater(prev) : prev
+    );
+
+  const onMutate = () => {
+    setActionError(null);
+    return queryClient.cancelQueries({ queryKey: queryKeys.partners });
+  };
+
+  const createInviteMutation = useMutation({
+    mutationFn: createPartnerInvite,
+    onMutate,
+    onSuccess: (invite) =>
+      patchCache((prev) => ({ ...prev, activeInvites: [invite, ...prev.activeInvites] })),
+    onError: (err) => setActionError(getErrorMessage(err, 'Could not create invite')),
+  });
+
+  const revokeInviteMutation = useMutation({
+    mutationFn: revokePartnerInvite,
+    onMutate,
+    onSuccess: (_, id) =>
+      patchCache((prev) => ({
+        ...prev,
+        activeInvites: prev.activeInvites.filter((item) => item.id !== id),
+      })),
+    onError: (err) => setActionError(getErrorMessage(err, 'Could not revoke invite')),
+  });
+
+  const removePartnerMutation = useMutation({
+    mutationFn: removePartner,
+    onMutate,
+    onSuccess: (_, partnerId) =>
+      patchCache((prev) => ({
+        ...prev,
+        partners: prev.partners.filter((existing) => existing.id !== partnerId),
+      })),
+    onError: (err) => setActionError(getErrorMessage(err, 'Could not remove partner')),
+  });
 
   const reloadPartners = useCallback(
     async (options?: { silent?: boolean }) => {
       if (!enabled) return;
       const silent = Boolean(options?.silent);
-      const seq = ++requestSeqRef.current;
-      if (!silent) {
-        activeLoadsRef.current += 1;
-        setLoading(true);
-      }
       try {
-        const overview = await fetchPartnersOverview();
-        if (seq !== requestSeqRef.current) return;
-        setPartners(overview.partners);
-        setActiveInvites(overview.activeInvites);
-        if (typeof overview.maxActiveInvites === 'number') {
-          setMaxActiveInvites(overview.maxActiveInvites);
-        }
-        setError(null);
+        await partnersQuery.refetch({ throwOnError: !silent });
+        if (!silent) setActionError(null);
       } catch (err) {
-        if (!silent && seq === requestSeqRef.current) {
-          setError(err instanceof Error ? err.message : 'Failed to load partners');
-        }
-      } finally {
-        if (!silent) {
-          activeLoadsRef.current = Math.max(0, activeLoadsRef.current - 1);
-          if (activeLoadsRef.current === 0) setLoading(false);
-        }
+        if (!silent) setActionError(getErrorMessage(err, 'Failed to load partners'));
       }
     },
-    [enabled]
+    [enabled, partnersQuery.refetch]
   );
 
-  useEffect(() => {
-    if (!enabled) {
-      requestSeqRef.current += 1;
-      activeLoadsRef.current = 0;
-      setLoading(false);
-      setPartners([]);
-      setActiveInvites([]);
-      setMaxActiveInvites(DEFAULT_MAX_ACTIVE_INVITES);
-      return;
-    }
-    void reloadPartners();
-    return () => {
-      requestSeqRef.current += 1;
-    };
-  }, [enabled, reloadPartners]);
-
-  const runMutation = useCallback(
-    async <T>(
-      action: () => Promise<T>,
-      fallback: string,
-      onFinally: () => void
-    ): Promise<T | null> => {
-      requestSeqRef.current += 1;
-      setError(null);
-      try {
-        const result = await action();
-        requestSeqRef.current += 1;
-        return result;
-      } catch (err) {
-        setError(err instanceof Error ? err.message : fallback);
-        return null;
-      } finally {
-        onFinally();
-      }
-    },
-    []
+  const generateInvite = useCallback(
+    () => createInviteMutation.mutateAsync().catch(() => null),
+    [createInviteMutation.mutateAsync]
   );
-
-  const generateInvite = useCallback(async (): Promise<PartnerInvite | null> => {
-    setCreatingInvite(true);
-    return runMutation(
-      async () => {
-        const invite = await createPartnerInvite();
-        setActiveInvites((prev) => [invite, ...prev]);
-        return invite;
-      },
-      'Could not create invite',
-      () => setCreatingInvite(false)
-    );
-  }, [runMutation]);
 
   const revokeInvite = useCallback(
-    async (inviteId: string): Promise<boolean> => {
-      setRevokingInviteId(inviteId);
-      const ok = await runMutation(
-        async () => {
-          await revokePartnerInvite(inviteId);
-          setActiveInvites((prev) => prev.filter((item) => item.id !== inviteId));
-          return true;
-        },
-        'Could not revoke invite',
-        () => setRevokingInviteId(null)
-      );
-      return Boolean(ok);
-    },
-    [runMutation]
+    (inviteId: string) =>
+      revokeInviteMutation.mutateAsync(inviteId).then(() => true, () => false),
+    [revokeInviteMutation.mutateAsync]
   );
-
-  const mergeAcceptedPartner = useCallback((partner: Partner) => {
-    requestSeqRef.current += 1;
-    setPartners((prev) =>
-      prev.some((existing) => existing.id === partner.id) ? prev : [partner, ...prev]
-    );
-  }, []);
 
   const unpairPartner = useCallback(
-    async (partnerId: string): Promise<boolean> => {
-      setRemovingPartnerId(partnerId);
-      const ok = await runMutation(
-        async () => {
-          await removePartner(partnerId);
-          setPartners((prev) => prev.filter((existing) => existing.id !== partnerId));
-          return true;
-        },
-        'Could not remove partner',
-        () => setRemovingPartnerId(null)
-      );
-      return Boolean(ok);
-    },
-    [runMutation]
+    (partnerId: string) =>
+      removePartnerMutation.mutateAsync(partnerId).then(() => true, () => false),
+    [removePartnerMutation.mutateAsync]
   );
 
-  const clearError = useCallback(() => setError(null), []);
+  const mergeAcceptedPartner = useCallback(
+    (partner: Partner) => {
+      void queryClient.cancelQueries({ queryKey: queryKeys.partners });
+      queryClient.setQueryData<PartnersOverview>(queryKeys.partners, (prev) => {
+        if (!prev) {
+          return {
+            partners: [partner],
+            activeInvites: [],
+            maxActiveInvites: DEFAULT_MAX_ACTIVE_INVITES,
+          };
+        }
+        return prev.partners.some((p) => p.id === partner.id)
+          ? prev
+          : { ...prev, partners: [partner, ...prev.partners] };
+      });
+    },
+    [queryClient]
+  );
+
+  const clearError = useCallback(() => {
+    setActionError(null);
+    setDismissedErrorAt(partnersQuery.errorUpdatedAt);
+  }, [partnersQuery.errorUpdatedAt]);
+
+  const initialError =
+    enabled &&
+    !partnersQuery.data &&
+    partnersQuery.error &&
+    partnersQuery.errorUpdatedAt > dismissedErrorAt
+      ? getErrorMessage(partnersQuery.error, 'Failed to load partners')
+      : null;
+
+  const partners = enabled ? (partnersQuery.data?.partners ?? EMPTY_PARTNERS) : EMPTY_PARTNERS;
+  const activeInvites = enabled
+    ? (partnersQuery.data?.activeInvites ?? EMPTY_INVITES)
+    : EMPTY_INVITES;
+  const maxActiveInvites = enabled
+    ? (partnersQuery.data?.maxActiveInvites ?? DEFAULT_MAX_ACTIVE_INVITES)
+    : DEFAULT_MAX_ACTIVE_INVITES;
+  const loading = enabled && partnersQuery.isPending;
+  const fetching = enabled && partnersQuery.isFetching;
+  const dataUpdatedAt = enabled ? partnersQuery.dataUpdatedAt : 0;
+  const creatingInvite = createInviteMutation.isPending;
+  const revokingInviteId = revokeInviteMutation.isPending
+    ? revokeInviteMutation.variables
+    : null;
+  const removingPartnerId = removePartnerMutation.isPending
+    ? removePartnerMutation.variables
+    : null;
+  const error = actionError ?? initialError;
 
   return useMemo(
     () => ({
@@ -161,6 +160,8 @@ export function usePartners(enabled: boolean) {
       activeInvites,
       maxActiveInvites,
       loading,
+      fetching,
+      dataUpdatedAt,
       creatingInvite,
       revokingInviteId,
       removingPartnerId,
@@ -173,9 +174,10 @@ export function usePartners(enabled: boolean) {
       clearError,
     }),
     [
-      partners, activeInvites, maxActiveInvites, loading, creatingInvite,
-      revokingInviteId, removingPartnerId, error, reloadPartners,
-      generateInvite, revokeInvite, mergeAcceptedPartner, unpairPartner, clearError,
+      partners, activeInvites, maxActiveInvites, loading, fetching, dataUpdatedAt,
+      creatingInvite, revokingInviteId, removingPartnerId, error,
+      reloadPartners, generateInvite, revokeInvite, mergeAcceptedPartner,
+      unpairPartner, clearError,
     ]
   );
 }

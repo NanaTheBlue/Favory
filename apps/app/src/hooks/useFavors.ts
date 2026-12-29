@@ -1,106 +1,119 @@
 import type { Favor, UpdatableFavorStatus } from '@favory/api';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo, useState } from 'react';
 import {
   type CreateFavorPayload,
   createFavor,
   fetchFavors,
   updateFavorStatus,
 } from '../services/api';
+import { getErrorMessage, queryKeys } from '../services/query-client';
+
+const EMPTY_FAVORS: Favor[] = [];
 
 export function useFavors(enabled: boolean) {
-  const [favors, setFavors] = useState<Favor[]>([]);
+  const queryClient = useQueryClient();
   const [filterPartnerId, setFilterPartnerId] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [pendingFavorId, setPendingFavorId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const requestSeqRef = useRef(0);
-  const activeLoadsRef = useRef(0);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [dismissedErrorAt, setDismissedErrorAt] = useState(0);
+
+  const activeQueryKey = queryKeys.favors(filterPartnerId || undefined);
+
+  const favorsQuery = useQuery({
+    queryKey: activeQueryKey,
+    queryFn: () => fetchFavors(filterPartnerId || undefined),
+    enabled,
+  });
+
+  const onMutate = () => {
+    setActionError(null);
+    return queryClient.cancelQueries({ queryKey: queryKeys.favorsAll });
+  };
+
+  const addFavorMutation = useMutation({
+    mutationFn: createFavor,
+    onMutate,
+    onSuccess: (created) => {
+      queryClient.setQueryData<Favor[]>(queryKeys.favors(), (prev) =>
+        prev
+          ? prev.some((entry) => entry.id === created.id)
+            ? prev
+            : [created, ...prev]
+          : [created]
+      );
+      if (filterPartnerId) {
+        void queryClient.invalidateQueries({ queryKey: activeQueryKey });
+      }
+    },
+    onError: (err) => setActionError(getErrorMessage(err, 'Could not add favor')),
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: ({
+      favorId,
+      status,
+    }: {
+      favorId: string;
+      status: UpdatableFavorStatus;
+    }) => updateFavorStatus(favorId, status),
+    onMutate,
+    onSuccess: (updated) => {
+      queryClient.setQueriesData<Favor[]>(
+        { queryKey: queryKeys.favorsAll },
+        (prev) => prev?.map((entry) => (entry.id === updated.id ? updated : entry))
+      );
+    },
+    onError: (err) => setActionError(getErrorMessage(err, 'Could not update favor status')),
+  });
 
   const reloadFavors = useCallback(
     async (options?: { silent?: boolean }) => {
       if (!enabled) return;
       const silent = Boolean(options?.silent);
-      const seq = ++requestSeqRef.current;
-      if (!silent) {
-        activeLoadsRef.current += 1;
-        setLoading(true);
-      }
       try {
-        const nextFavors = await fetchFavors(filterPartnerId || undefined);
-        if (seq !== requestSeqRef.current) return;
-        setFavors(nextFavors);
-        setError(null);
+        await favorsQuery.refetch({ throwOnError: !silent });
+        if (!silent) setActionError(null);
       } catch (err) {
-        if (!silent && seq === requestSeqRef.current) {
-          setError(err instanceof Error ? err.message : 'Failed to load favors');
-        }
-      } finally {
-        if (!silent) {
-          activeLoadsRef.current = Math.max(0, activeLoadsRef.current - 1);
-          if (activeLoadsRef.current === 0) setLoading(false);
-        }
+        if (!silent) setActionError(getErrorMessage(err, 'Failed to load favors'));
       }
     },
-    [enabled, filterPartnerId]
+    [enabled, favorsQuery.refetch]
   );
 
-  useEffect(() => {
-    if (!enabled) {
-      requestSeqRef.current += 1;
-      activeLoadsRef.current = 0;
-      setLoading(false);
-      setFavors([]);
-      return;
-    }
-    void reloadFavors();
-    return () => {
-      requestSeqRef.current += 1;
-    };
-  }, [enabled, reloadFavors]);
-
-  const addFavor = useCallback(async (payload: CreateFavorPayload): Promise<boolean> => {
-    requestSeqRef.current += 1;
-    setSubmitting(true);
-    setError(null);
-    try {
-      const created = await createFavor(payload);
-      requestSeqRef.current += 1;
-      setFavors((prev) =>
-        prev.some((entry) => entry.id === created.id) ? prev : [created, ...prev]
-      );
-      return true;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add favor');
-      return false;
-    } finally {
-      setSubmitting(false);
-    }
-  }, []);
+  const addFavor = useCallback(
+    (payload: CreateFavorPayload) =>
+      addFavorMutation.mutateAsync(payload).then(() => true, () => false),
+    [addFavorMutation.mutateAsync]
+  );
 
   const changeFavorStatus = useCallback(
-    async (favorId: string, status: UpdatableFavorStatus): Promise<boolean> => {
-      requestSeqRef.current += 1;
-      setPendingFavorId(favorId);
-      setError(null);
-      try {
-        const updated = await updateFavorStatus(favorId, status);
-        requestSeqRef.current += 1;
-        setFavors((prev) =>
-          prev.map((entry) => (entry.id === updated.id ? updated : entry))
-        );
-        return true;
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Could not update favor status');
-        return false;
-      } finally {
-        setPendingFavorId(null);
-      }
-    },
-    []
+    (favorId: string, status: UpdatableFavorStatus) =>
+      statusMutation.mutateAsync({ favorId, status }).then(() => true, () => false),
+    [statusMutation.mutateAsync]
   );
 
-  const clearError = useCallback(() => setError(null), []);
+  const clearError = useCallback(() => {
+    setActionError(null);
+    setDismissedErrorAt(favorsQuery.errorUpdatedAt);
+  }, [favorsQuery.errorUpdatedAt]);
+
+  const initialError =
+    enabled &&
+    !favorsQuery.data &&
+    favorsQuery.error &&
+    favorsQuery.errorUpdatedAt > dismissedErrorAt
+      ? getErrorMessage(favorsQuery.error, 'Failed to load favors')
+      : null;
+
+  const favors = enabled ? (favorsQuery.data ?? EMPTY_FAVORS) : EMPTY_FAVORS;
+  const loading = enabled && favorsQuery.isPending;
+  const fetching = enabled && favorsQuery.isFetching;
+  const dataUpdatedAt = enabled ? favorsQuery.dataUpdatedAt : 0;
+  const submitting = addFavorMutation.isPending;
+  const pendingFavorId = statusMutation.isPending
+    ? statusMutation.variables.favorId
+    : null;
+  const error = actionError ?? initialError;
 
   return useMemo(
     () => ({
@@ -108,6 +121,8 @@ export function useFavors(enabled: boolean) {
       filterPartnerId,
       setFilterPartnerId,
       loading,
+      fetching,
+      dataUpdatedAt,
       submitting,
       pendingFavorId,
       error,
@@ -117,8 +132,9 @@ export function useFavors(enabled: boolean) {
       clearError,
     }),
     [
-      favors, filterPartnerId, loading, submitting, pendingFavorId,
-      error, reloadFavors, addFavor, changeFavorStatus, clearError,
+      favors, filterPartnerId, loading, fetching, dataUpdatedAt,
+      submitting, pendingFavorId, error, reloadFavors, addFavor,
+      changeFavorStatus, clearError,
     ]
   );
 }

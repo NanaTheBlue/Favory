@@ -3,6 +3,9 @@ import { AppState, Platform } from 'react-native';
 
 export const SYNC_INTERVAL_MS = 25_000;
 
+export const getErrorMessage = (err: unknown, fallback: string): string =>
+  err instanceof Error && err.message ? err.message : fallback;
+
 export const queryKeys = {
   partners: ['partners'] as const,
   favorsAll: ['favors'] as const,
