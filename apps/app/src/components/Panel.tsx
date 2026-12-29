@@ -38,7 +38,7 @@ interface ChipProps {
   label: string;
   count?: number;
   selected: boolean;
-  tone?: 'accent' | 'green';
+  tone?: 'accent' | 'green' | 'amber';
   disabled?: boolean;
   onPress: () => void;
 }
@@ -53,9 +53,23 @@ export function Chip({
 }: ChipProps) {
   const { palette } = useTheme();
   const activeBorder =
-    tone === 'green' ? palette.greenBorder : palette.accentBorder;
-  const activeBg = tone === 'green' ? palette.greenSoft : palette.accentSoft;
-  const activeFg = tone === 'green' ? palette.green : palette.accent;
+    tone === 'green'
+      ? palette.greenBorder
+      : tone === 'amber'
+        ? palette.amberBorder
+        : palette.accentBorder;
+  const activeBg =
+    tone === 'green'
+      ? palette.greenSoft
+      : tone === 'amber'
+        ? palette.amberSoft
+        : palette.accentSoft;
+  const activeFg =
+    tone === 'green'
+      ? palette.green
+      : tone === 'amber'
+        ? palette.amber
+        : palette.accent;
 
   return (
     <Pressable
