@@ -93,7 +93,22 @@ jobs:
             echo "::error::EXPO_PUBLIC_API_URL was not found in the exported Expo web bundle."
             exit 1
           fi
-          echo "Verified API URL is baked into exported Expo web bundle."
+          node -e '
+            const fs = require("node:fs");
+            const path = "apps/app/dist/_headers";
+            const apiOrigin = new URL(process.env.EXPO_PUBLIC_API_URL).origin;
+            let content = fs.readFileSync(path, "utf8");
+            if (!/connect-src\s+[^;\r\n]+/.test(content)) {
+              console.error("::error::Missing connect-src directive in apps/app/dist/_headers.");
+              process.exit(1);
+            }
+            content = content.replace(/(connect-src\s+[^;\r\n]+)/, (match) => {
+              const tokens = match.trim().split(/\s+/);
+              return tokens.includes(apiOrigin) ? match : `${match.trim()} ${apiOrigin}`;
+            });
+            fs.writeFileSync(path, content, "utf8");
+          '
+          echo "Verified API URL is baked into exported Expo web bundle and CSP connect-src."
 
       - name: Apply remote Cloudflare D1 migrations
         uses: cloudflare/wrangler-action@v4
