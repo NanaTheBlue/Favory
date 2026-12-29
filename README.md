@@ -113,7 +113,7 @@ Three GitHub Actions workflows automate verification, deploys, and Android APK b
      - `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare Account ID
      - `D1_DATABASE_ID` — UUID returned by `npx wrangler d1 create favory-db`
    - **Variables**:
-     - `EXPO_PUBLIC_API_URL` *(or legacy `VITE_API_URL`)* — your Worker API origin, e.g. `https://api.partnerquest.app`
+     - `EXPO_PUBLIC_API_URL` *(optional; defaults to `https://api.partnerquest.app`)*
      - `EXPO_PUBLIC_WEB_URL` *(optional; defaults to `https://partnerquest.app`)*
 
 3. **Custom Domains (recommended for first-party cookies across Safari/Firefox/Chrome):**

@@ -201,13 +201,8 @@ export const removePartner = async (partnerId: string): Promise<void> => {
   );
 };
 
-export const fetchFavors = async (partnerId?: string): Promise<Favor[]> =>
-  (
-    await unwrap(
-      rpc.api.favors.$get({ query: partnerId ? { partnerId } : {} }),
-      'Failed to load favors'
-    )
-  ).favors;
+export const fetchFavors = async (): Promise<Favor[]> =>
+  (await unwrap(rpc.api.favors.$get(), 'Failed to load favors')).favors;
 
 export const createFavor = async (payload: CreateFavorPayload): Promise<Favor> =>
   (

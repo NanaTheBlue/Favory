@@ -8,7 +8,7 @@
   },
   "vars": {
     // Production frontend origin(s) allowed by CORS/CSRF (local dev overrides this via apps/api/.dev.vars)
-    "CORS_ORIGIN": "https://partnerquest.app,https://www.partnerquest.app,https://favory-web.pages.dev",
+    "CORS_ORIGIN": "https://partnerquest.app,https://www.partnerquest.app",
     "COOKIE_DOMAIN": ".partnerquest.app",
     "JWT_ISSUER": "favory-api",
     "JWT_AUDIENCE": "favory-web"

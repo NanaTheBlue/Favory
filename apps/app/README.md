@@ -42,7 +42,7 @@ Single React Native + Expo (SDK 58) + Expo Router client for **Android, iOS, and
 - Version tags (`v*`) — creates/updates a full GitHub Release with the APK attached
 - Manual runs via **Actions → Build Android APK → Run workflow**
 
-The workflow reads `EXPO_PUBLIC_API_URL` (falling back to `VITE_API_URL`) from GitHub Actions Variables and uploads a direct `.apk` artifact (no zip extraction needed).
+The workflow reads `EXPO_PUBLIC_API_URL` (defaulting to `https://api.partnerquest.app`) from GitHub Actions Variables and uploads a direct `.apk` artifact (no zip extraction needed).
 
 By default, builds use Expo's debug signing key (ready for personal sideloading). To sign with your own private release keystore, generate one locally and add all four **GitHub Repository Secrets**:
 - `ANDROID_KEYSTORE_BASE64` — base64-encoded `.jks`/`.keystore` file (`[Convert]::ToBase64String([IO.File]::ReadAllBytes("favory-release.jks"))`)

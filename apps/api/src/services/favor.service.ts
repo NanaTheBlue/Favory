@@ -41,8 +41,8 @@ export class FavorService {
     private readonly partnerRepo: PartnerRepository
   ) {}
 
-  listFavors(actorUserId: string, partnerId?: string): Promise<Favor[]> {
-    return this.favorRepo.listForUser(actorUserId, partnerId?.trim() || undefined);
+  listFavors(actorUserId: string): Promise<Favor[]> {
+    return this.favorRepo.listForUser(actorUserId);
   }
 
   async addFavor(

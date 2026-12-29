@@ -153,7 +153,7 @@ export function usePartnersQuery() {
 }
 
 export function useFavorsQuery() {
-  const { data, loading } = usePollingQuery(queryKeys.favors, () => fetchFavors());
+  const { data, loading } = usePollingQuery(queryKeys.favors, fetchFavors);
   return { favors: data ?? EMPTY_FAVORS, loading };
 }
 

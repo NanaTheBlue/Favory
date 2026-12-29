@@ -33,7 +33,7 @@ jobs:
 
       - name: Validate API URL and optional signing secrets
         env:
-          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || vars.VITE_API_URL || secrets.EXPO_PUBLIC_API_URL || secrets.VITE_API_URL }}
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://api.partnerquest.app' }}
           EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL || 'https://partnerquest.app' }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -41,10 +41,6 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           API_URL="$(printf '%s' "$EXPO_PUBLIC_API_URL" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
-          if [ -z "$API_URL" ]; then
-            echo "::error::Missing EXPO_PUBLIC_API_URL (or VITE_API_URL). Add it under GitHub Settings -> Secrets and variables -> Actions -> Variables (e.g. https://api.partnerquest.app)."
-            exit 1
-          fi
           case "$API_URL" in
             https://*) ;;
             *)
@@ -242,8 +238,6 @@ jobs:
               gh api --method PATCH "repos/${GH_REPO}/git/refs/tags/${TAG}" -f sha="$COMMIT_SHA" -F force=true >/dev/null
               gh release upload "$TAG" "$APK_FILE" --clobber
               gh release delete-asset "$TAG" "$OTHER_APK" --yes >/dev/null 2>&1 || true
-              gh release delete-asset "$TAG" "favory-android-release.apk" --yes >/dev/null 2>&1 || true
-              gh release delete-asset "$TAG" "favory-android-debug-signed.apk" --yes >/dev/null 2>&1 || true
               gh release edit "$TAG" --prerelease --title "PartnerQuest Android Pre-release (main)" --notes "$NOTES"
             else
               gh release create "$TAG" "$APK_FILE" \

@@ -59,27 +59,17 @@ export class FavorRepository {
     return row ? mapFavorRow(row) : null;
   }
 
-  async listForUser(userId: string, partnerId?: string): Promise<Favor[]> {
-    const stmt = partnerId
-      ? this.db
-          .prepare(
-            `${SELECT_FAVOR_QUERY}
-             WHERE (f.requester_id = ? AND f.recipient_id = ?)
-                OR (f.requester_id = ? AND f.recipient_id = ?)
-             ORDER BY f.created_at DESC
-             LIMIT 200`
-          )
-          .bind(userId, partnerId, partnerId, userId)
-      : this.db
-          .prepare(
-            `${SELECT_FAVOR_QUERY}
-             WHERE f.requester_id = ? OR f.recipient_id = ?
-             ORDER BY f.created_at DESC
-             LIMIT 200`
-          )
-          .bind(userId, userId);
+  async listForUser(userId: string): Promise<Favor[]> {
+    const { results } = await this.db
+      .prepare(
+        `${SELECT_FAVOR_QUERY}
+         WHERE f.requester_id = ? OR f.recipient_id = ?
+         ORDER BY f.created_at DESC
+         LIMIT 200`
+      )
+      .bind(userId, userId)
+      .all<FavorRow>();
 
-    const { results } = await stmt.all<FavorRow>();
     return (results ?? []).map(mapFavorRow);
   }
 

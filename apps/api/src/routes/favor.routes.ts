@@ -20,10 +20,6 @@ const idempotencyKeySchema = z
   .min(1, 'Idempotency-Key header cannot be empty')
   .max(128, 'Idempotency-Key header cannot exceed 128 characters');
 
-const listFavorsQuerySchema = z.object({
-  partnerId: z.string().trim().min(1).max(128).optional(),
-});
-
 const favorIdParamSchema = z.object({
   id: z.string().trim().min(1).max(128),
 });
@@ -58,10 +54,9 @@ function parseOptionalIdempotencyKey(rawHeader: string | undefined): string | un
 }
 
 export const favorRoutes = new Hono<AppEnv>()
-  .get('/', validate('query', listFavorsQuerySchema), async (c) => {
+  .get('/', async (c) => {
     const favors = await createFavorService(c.env.DB).listFavors(
-      c.get('authUser').id,
-      c.req.valid('query').partnerId
+      c.get('authUser').id
     );
     return c.json({ favors });
   })
