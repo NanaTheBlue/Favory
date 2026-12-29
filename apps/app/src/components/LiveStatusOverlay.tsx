@@ -2,7 +2,11 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
-import { useWorkspace } from '../context/WorkspaceContext';
+import {
+  useFavorsQuery,
+  usePartnersQuery,
+  useWorkspaceSync,
+} from '../services/queries';
 import { mono } from '../theme/palette';
 import { StatusDot } from './Panel';
 
@@ -18,17 +22,10 @@ function formatAge(timestamp: number | null, nowMs: number): string {
 
 export function LiveStatusOverlay() {
   const { palette } = useTheme();
-  const {
-    partners,
-    favors,
-    lastSyncedAt,
-    syncing: silentSyncing,
-    refreshing,
-    runSilentSync,
-    setFilterPartnerId,
-  } = useWorkspace();
+  const { partners } = usePartnersQuery();
+  const { favors } = useFavorsQuery();
+  const { syncing, lastSyncedAt, syncSilent } = useWorkspaceSync();
   const router = useRouter();
-  const syncing = silentSyncing || refreshing;
   const [expanded, setExpanded] = useState(true);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -93,7 +90,7 @@ export function LiveStatusOverlay() {
               role="button"
               aria-label="Sync now"
               disabled={syncing}
-              onPress={() => void runSilentSync()}
+              onPress={() => void syncSilent()}
               style={styles.iconBtn}
             >
               <Text
@@ -142,10 +139,12 @@ export function LiveStatusOverlay() {
                   key={partner.partnershipId}
                   role="button"
                   aria-label={`Filter quests for ${partner.displayName}`}
-                  onPress={() => {
-                    setFilterPartnerId(partner.id);
-                    router.push('/');
-                  }}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/',
+                      params: { partnerId: partner.id },
+                    })
+                  }
                   style={[
                     styles.row,
                     { borderBottomColor: palette.borderSubtle },

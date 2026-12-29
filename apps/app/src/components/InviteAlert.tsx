@@ -5,7 +5,7 @@ import { ActionButton, NoticeBanner } from './Panel';
 
 export function InviteAlert() {
   const { user } = useAuth();
-  const { invite, handleAcceptInvite } = useWorkspace();
+  const { invite } = useWorkspace();
   const router = useRouter();
 
   if (!invite.inviteCode) return null;
@@ -43,7 +43,7 @@ export function InviteAlert() {
       : `${invite.preview.inviterDisplayName} sent you a partner invite.`;
 
   async function onAccept() {
-    if (await handleAcceptInvite()) {
+    if (await invite.acceptCurrentInvite()) {
       router.push('/');
     }
   }

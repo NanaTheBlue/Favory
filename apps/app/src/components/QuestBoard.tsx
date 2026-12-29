@@ -1,10 +1,15 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
-import { useWorkspace } from '../context/WorkspaceContext';
 import { IS_WEB } from '../services/api';
+import {
+  useFavorsQuery,
+  usePartnersQuery,
+  useUpdateFavorStatus,
+  useWorkspaceSync,
+} from '../services/queries';
 import { mono } from '../theme/palette';
 import { FavorTicket } from './FavorTicket';
 import { ActionButton, Chip, NoPartnerPanel, Panel, StatusDot } from './Panel';
@@ -14,23 +19,27 @@ type StatusFilter = 'all' | 'pending' | 'accepted' | 'done';
 
 export function QuestBoard() {
   const { palette } = useTheme();
-  const {
-    favors,
-    partners,
-    filterPartnerId,
-    favorsLoading: loading,
-    refreshing,
-    pendingFavorId,
-    setFilterPartnerId,
-    changeFavorStatus,
-    handleRefresh,
-  } = useWorkspace();
+  const { favors: allFavors, loading } = useFavorsQuery();
+  const { partners } = usePartnersQuery();
+  const { refreshing, refresh } = useWorkspaceSync();
+  const updateStatus = useUpdateFavorStatus();
+  const { partnerId } = useLocalSearchParams<{ partnerId?: string }>();
   const router = useRouter();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isDesktop = width >= 900;
   const isWideGrid = width >= 1080;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+
+  const rawPartnerId = typeof partnerId === 'string' ? partnerId : '';
+  const filterPartnerId = partners.some((p) => p.id === rawPartnerId)
+    ? rawPartnerId
+    : '';
+  const favors = filterPartnerId
+    ? allFavors.filter(
+        (f) => f.requesterId === filterPartnerId || f.recipientId === filterPartnerId
+      )
+    : allFavors;
 
   const waitingCount = favors.filter((f) => f.status === 'pending').length;
   const activeCount = favors.filter((f) => f.status === 'accepted').length;
@@ -124,7 +133,7 @@ export function QuestBoard() {
                   variant="secondary"
                   disabled={refreshing}
                   label={refreshing ? 'SYNCING...' : '↻ SYNC'}
-                  onPress={() => void handleRefresh()}
+                  onPress={() => void refresh()}
                 />
               )}
             </View>
@@ -222,7 +231,13 @@ export function QuestBoard() {
                     label={item.label}
                     tone="accent"
                     selected={filterPartnerId === item.id}
-                    onPress={() => setFilterPartnerId(item.id)}
+                    onPress={() =>
+                      router.replace(
+                        item.id
+                          ? { pathname: '/', params: { partnerId: item.id } }
+                          : '/'
+                      )
+                    }
                   />
                 ))}
               </View>
@@ -262,8 +277,13 @@ export function QuestBoard() {
                 >
                   <FavorTicket
                     favor={favor}
-                    busy={pendingFavorId === favor.id}
-                    onUpdateStatus={changeFavorStatus}
+                    busy={
+                      updateStatus.isPending &&
+                      updateStatus.variables?.favorId === favor.id
+                    }
+                    onUpdateStatus={(favorId, status) =>
+                      updateStatus.mutate({ favorId, status })
+                    }
                   />
                 </View>
               ))}

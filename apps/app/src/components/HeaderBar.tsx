@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useWorkspace } from '../context/WorkspaceContext';
+import { useFavorsQuery, usePartnersQuery } from '../services/queries';
 import { mono } from '../theme/palette';
 import { StatusDot } from './Panel';
 
@@ -26,6 +27,8 @@ export function AppSidebar({
   const { user } = useAuth();
   const { palette } = useTheme();
   const workspace = useWorkspace();
+  const { favors } = useFavorsQuery();
+  const { partners } = usePartnersQuery();
   const pathname = usePathname();
   const router = useRouter();
   const canNavigate = workspace.workspaceReady;
@@ -39,7 +42,7 @@ export function AppSidebar({
           path: '/',
           glyph: '□',
           label: 'QUESTS',
-          count: workspace.favors.length,
+          count: favors.length,
         },
         { href: '/new', path: '/new', glyph: '+', label: 'NEW QUEST' },
         {
@@ -47,7 +50,7 @@ export function AppSidebar({
           path: '/partners',
           glyph: '◇',
           label: 'PARTNERS',
-          count: workspace.partners.length,
+          count: partners.length,
         },
       ],
     },

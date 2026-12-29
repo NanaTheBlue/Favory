@@ -8,7 +8,7 @@ import { ActionButton, StatusDot } from './Panel';
 interface FavorTicketProps {
   favor: Favor;
   busy: boolean;
-  onUpdateStatus: (favorId: string, status: UpdatableFavorStatus) => Promise<boolean>;
+  onUpdateStatus: (favorId: string, status: UpdatableFavorStatus) => void;
 }
 
 function formatDirection(favor: Favor, currentUserId: string): string {
@@ -92,7 +92,7 @@ export function FavorTicket({
               variant="success"
               disabled={busy}
               label="ACCEPT"
-              onPress={() => void onUpdateStatus(favor.id, 'accepted')}
+              onPress={() => onUpdateStatus(favor.id, 'accepted')}
             />
           )}
           {favor.status === 'accepted' && (
@@ -101,7 +101,7 @@ export function FavorTicket({
               variant="primary"
               disabled={busy}
               label="✓ MARK DONE"
-              onPress={() => void onUpdateStatus(favor.id, 'completed')}
+              onPress={() => onUpdateStatus(favor.id, 'completed')}
             />
           )}
           {isRecipient && favor.status === 'pending' && (
@@ -110,7 +110,7 @@ export function FavorTicket({
               variant="danger"
               disabled={busy}
               label="DECLINE"
-              onPress={() => void onUpdateStatus(favor.id, 'declined')}
+              onPress={() => onUpdateStatus(favor.id, 'declined')}
             />
           )}
           {isRequester && (
@@ -119,7 +119,7 @@ export function FavorTicket({
               variant="secondary"
               disabled={busy}
               label="CANCEL"
-              onPress={() => void onUpdateStatus(favor.id, 'cancelled')}
+              onPress={() => onUpdateStatus(favor.id, 'cancelled')}
             />
           )}
         </View>

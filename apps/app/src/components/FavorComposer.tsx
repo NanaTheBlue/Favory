@@ -1,9 +1,9 @@
 import type { FavorCategory, FavorRole } from '@favory/api';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
-import { useWorkspace } from '../context/WorkspaceContext';
+import { useCreateFavor, usePartnersQuery } from '../services/queries';
 import { getCategoryLabel, mono } from '../theme/palette';
 import {
   ActionButton,
@@ -25,18 +25,21 @@ const CATEGORIES: readonly FavorCategory[] = [
 
 export function FavorComposer() {
   const { palette } = useTheme();
-  const {
-    partners,
-    preferredPartnerId,
-    submittingFavor: submitting,
-    handleCreateFavor,
-  } = useWorkspace();
+  const { partners } = usePartnersQuery();
+  const createFavor = useCreateFavor();
+  const { partnerId } = useLocalSearchParams<{ partnerId?: string }>();
   const router = useRouter();
-  const [selectedPartnerId, setSelectedPartnerId] = useState(preferredPartnerId);
+  const paramPartnerId = typeof partnerId === 'string' ? partnerId : '';
+  const [selectedPartnerId, setSelectedPartnerId] = useState(paramPartnerId);
   const [role, setRole] = useState<FavorRole>('request');
   const [category, setCategory] = useState<FavorCategory>('general');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const submitting = createFavor.isPending;
+
+  useEffect(() => {
+    if (paramPartnerId) setSelectedPartnerId(paramPartnerId);
+  }, [paramPartnerId]);
 
   if (partners.length === 0) {
     return (
@@ -53,28 +56,31 @@ export function FavorComposer() {
 
   const effectivePartnerId = partners.some((p) => p.id === selectedPartnerId)
     ? selectedPartnerId
-    : partners.some((p) => p.id === preferredPartnerId)
-      ? preferredPartnerId
+    : partners.some((p) => p.id === paramPartnerId)
+      ? paramPartnerId
       : partners[0]!.id;
 
-  async function handleSubmit() {
+  function handleSubmit() {
     const trimmedTitle = title.trim();
     if (!trimmedTitle || !effectivePartnerId || submitting) return;
 
-    const ok = await handleCreateFavor({
-      partnerId: effectivePartnerId,
-      role,
-      category,
-      title: trimmedTitle,
-      description: description.trim(),
-    });
-
-    if (ok) {
-      setTitle('');
-      setDescription('');
-      setCategory('general');
-      router.push('/');
-    }
+    createFavor.mutate(
+      {
+        partnerId: effectivePartnerId,
+        role,
+        category,
+        title: trimmedTitle,
+        description: description.trim(),
+      },
+      {
+        onSuccess: () => {
+          setTitle('');
+          setDescription('');
+          setCategory('general');
+          router.push('/');
+        },
+      }
+    );
   }
 
   return (
@@ -84,7 +90,7 @@ export function FavorComposer() {
         meta={role === 'offer' ? 'OFFER' : 'REQUEST'}
         dotColor={role === 'offer' ? palette.green : palette.accent}
       >
-        <FormContainer onSubmit={() => void handleSubmit()} gap={14}>
+        <FormContainer onSubmit={handleSubmit} gap={14}>
           <View
             role="group"
             aria-label="Quest direction"
@@ -179,7 +185,7 @@ export function FavorComposer() {
                   ? '+ POST QUEST'
                   : '+ POST OFFER'
             }
-            onPress={() => void handleSubmit()}
+            onPress={handleSubmit}
           />
         </FormContainer>
       </Panel>
