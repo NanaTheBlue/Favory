@@ -41,6 +41,8 @@ export interface FavorRow {
   category: FavorCategory;
   status: FavorStatus;
   due_at: string | null;
+  status_note: string | null;
+  status_note_by_id: string | null;
   idempotency_key: string | null;
   created_at: string;
   updated_at: string;
@@ -58,6 +60,8 @@ export interface Favor {
   category: FavorCategory;
   status: FavorStatus;
   dueAt: string | null;
+  statusNote: string | null;
+  statusNoteById: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -102,6 +106,8 @@ export function mapFavorRow(row: FavorRow): Favor {
     category: row.category,
     status: row.status,
     dueAt: row.due_at,
+    statusNote: row.status_note,
+    statusNoteById: row.status_note_by_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

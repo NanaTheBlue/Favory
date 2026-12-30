@@ -16,7 +16,8 @@ Live at **[partnerquest.app](https://partnerquest.app)** — full-stack TypeScri
 │   │   │   ├── 0004_drop_items.sql
 │   │   │   ├── 0005_security_hardening.sql
 │   │   │   ├── 0006_push_tokens.sql
-│   │   │   └── 0007_onboarding.sql
+│   │   │   ├── 0007_onboarding.sql
+│   │   │   └── 0008_status_note.sql
 │   │   ├── src/
 │   │   │   ├── errors/app-error.ts      # Typed domain/HTTP errors
 │   │   │   ├── middleware/

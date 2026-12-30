@@ -111,7 +111,8 @@ export class FavorService {
   async updateFavorStatus(
     actorUserId: string,
     favorId: string,
-    nextStatus: UpdatableFavorStatus
+    nextStatus: UpdatableFavorStatus,
+    note?: string
   ): Promise<Favor> {
     const favor = await this.favorRepo.findById(favorId);
     if (!favor) {
@@ -173,7 +174,13 @@ export class FavorService {
       );
     }
 
-    const updated = await this.favorRepo.updateStatus(favorId, favor.status, nextStatus);
+    const trimmedNote = note?.trim();
+    const updated = await this.favorRepo.updateStatus(
+      favorId,
+      favor.status,
+      nextStatus,
+      trimmedNote ? { text: trimmedNote, byId: actorUserId } : null
+    );
     if (!updated) {
       throw new ConflictError(
         'Favor status was already updated. Refresh and try again.',

@@ -290,9 +290,13 @@ export class PushService {
         return;
     }
 
+    const body = favor.statusNote
+      ? `${favor.title} — ${favor.statusNote}`
+      : favor.title;
+
     await this.sendToUser(targetUserId, {
       title: truncateText(title, 80),
-      body: truncateText(favor.title, 140),
+      body: truncateText(body, 140),
       data: {
         type: 'favor_status',
         favorId: favor.id,

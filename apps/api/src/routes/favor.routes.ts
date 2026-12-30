@@ -35,6 +35,11 @@ const addFavorSchema = z.object({
 
 const updateFavorStatusSchema = z.object({
   status: z.enum(UPDATABLE_FAVOR_STATUSES),
+  note: z
+    .string()
+    .trim()
+    .max(240, 'Status note cannot exceed 240 characters')
+    .optional(),
 });
 
 function createFavorService(db: D1DatabaseBinding): FavorService {
@@ -82,10 +87,12 @@ export const favorRoutes = new Hono<AppEnv>()
     validate('json', updateFavorStatusSchema),
     async (c) => {
       const actorUserId = c.get('authUser').id;
+      const body = c.req.valid('json');
       const favor = await createFavorService(c.env.DB).updateFavorStatus(
         actorUserId,
         c.req.valid('param').id,
-        c.req.valid('json').status
+        body.status,
+        body.note
       );
 
       const pushService = new PushService(new PushTokenRepository(c.env.DB), c.env);

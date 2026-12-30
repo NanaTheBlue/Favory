@@ -1,5 +1,6 @@
 import type { Favor, UpdatableFavorStatus } from '@favory/api';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { getCategoryLabel, getStatusStyle, mono } from '../theme/palette';
@@ -9,7 +10,11 @@ import { ActionButton, StatusDot } from './Panel';
 interface FavorTicketProps {
   favor: Favor;
   busy: boolean;
-  onUpdateStatus: (favorId: string, status: UpdatableFavorStatus) => void;
+  onUpdateStatus: (
+    favorId: string,
+    status: UpdatableFavorStatus,
+    note?: string
+  ) => void;
   onRepeat?: (favor: Favor) => void;
 }
 
@@ -25,6 +30,16 @@ function formatDirection(favor: Favor, currentUserId: string): string {
     : `FROM ${favor.requesterName.toUpperCase()}`;
 }
 
+function getNoteAuthor(favor: Favor, currentUserId: string): string {
+  if (!favor.statusNoteById) return 'NOTE';
+  if (favor.statusNoteById === currentUserId) return 'YOU';
+  return (
+    favor.statusNoteById === favor.requesterId
+      ? favor.requesterName
+      : favor.recipientName
+  ).toUpperCase();
+}
+
 export function FavorTicket({
   favor,
   busy,
@@ -33,6 +48,8 @@ export function FavorTicket({
 }: FavorTicketProps) {
   const { user } = useAuth();
   const { palette } = useTheme();
+  const [showNoteInput, setShowNoteInput] = useState(false);
+  const [noteDraft, setNoteDraft] = useState('');
   const currentUserId = user?.id ?? '';
   const isRequester = favor.requesterId === currentUserId;
   const isRecipient = favor.recipientId === currentUserId;
@@ -44,6 +61,19 @@ export function FavorTicket({
   const status = getStatusStyle(favor.status, palette);
   const category = getCategoryLabel(favor.category);
   const dueBadge = formatDueBadge(favor.dueAt, isFinal);
+  const defaultSubmitStatus: UpdatableFavorStatus | null =
+    isRecipient && favor.status === 'pending'
+      ? 'accepted'
+      : favor.status === 'accepted'
+        ? 'completed'
+        : null;
+
+  function submitStatus(nextStatus: UpdatableFavorStatus) {
+    const trimmed = noteDraft.trim();
+    onUpdateStatus(favor.id, nextStatus, trimmed || undefined);
+    setNoteDraft('');
+    setShowNoteInput(false);
+  }
 
   return (
     <View
@@ -124,54 +154,124 @@ export function FavorTicket({
         </Text>
       )}
 
+      {Boolean(favor.statusNote) && (
+        <View
+          style={[
+            styles.noteBox,
+            {
+              backgroundColor: palette.surfaceInset,
+              borderColor: palette.borderSubtle,
+              borderLeftColor: isFinal ? palette.borderStrong : status.dot,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.noteAuthor,
+              { color: isFinal ? palette.textDim : status.fg },
+            ]}
+          >
+            {`> ${getNoteAuthor(favor, currentUserId)}`}
+          </Text>
+          <Text style={[styles.noteBody, { color: palette.textSecondary }]}>
+            {favor.statusNote}
+          </Text>
+        </View>
+      )}
+
       {!isFinal ? (
-        <View style={[styles.actions, { borderTopColor: palette.borderSubtle }]}>
-          {isRecipient && favor.status === 'pending' && (
-            <ActionButton
-              size="xs"
-              variant="success"
-              disabled={busy}
-              label="ACCEPT"
-              onPress={() => onUpdateStatus(favor.id, 'accepted')}
+        <View style={[styles.actionsWrap, { borderTopColor: palette.borderSubtle }]}>
+          {showNoteInput && (
+            <TextInput
+              value={noteDraft}
+              onChangeText={setNoteDraft}
+              aria-label="Status note"
+              placeholder={
+                favor.status === 'accepted'
+                  ? 'Completion note (e.g. left on the counter!)'
+                  : 'Quick reply (e.g. on my way, got oat milk)'
+              }
+              placeholderTextColor={palette.textDim}
+              maxLength={240}
+              editable={!busy}
+              autoFocus
+              enterKeyHint={defaultSubmitStatus ? 'send' : 'done'}
+              onSubmitEditing={() => {
+                if (defaultSubmitStatus && !busy) {
+                  submitStatus(defaultSubmitStatus);
+                }
+              }}
+              style={[
+                styles.noteInput,
+                {
+                  backgroundColor: palette.surfaceInset,
+                  borderColor: palette.borderStrong,
+                  color: palette.text,
+                },
+              ]}
             />
           )}
-          {favor.status === 'accepted' && (
+
+          <View style={styles.actions}>
+            {isRecipient && favor.status === 'pending' && (
+              <ActionButton
+                size="xs"
+                variant="success"
+                disabled={busy}
+                label="ACCEPT"
+                onPress={() => submitStatus('accepted')}
+              />
+            )}
+            {favor.status === 'accepted' && (
+              <ActionButton
+                size="xs"
+                variant="primary"
+                disabled={busy}
+                label="✓ MARK DONE"
+                onPress={() => submitStatus('completed')}
+              />
+            )}
+            {isRecipient && favor.status === 'pending' && (
+              <ActionButton
+                size="xs"
+                variant="danger"
+                disabled={busy}
+                label="DECLINE"
+                onPress={() => submitStatus('declined')}
+              />
+            )}
+            {isRequester && (
+              <ActionButton
+                size="xs"
+                variant="secondary"
+                disabled={busy}
+                label="CANCEL"
+                onPress={() => submitStatus('cancelled')}
+              />
+            )}
             <ActionButton
               size="xs"
-              variant="primary"
+              variant={showNoteInput ? 'accentOutline' : 'secondary'}
               disabled={busy}
-              label="✓ MARK DONE"
-              onPress={() => onUpdateStatus(favor.id, 'completed')}
+              accessibilityLabel={
+                showNoteInput ? 'Hide status note input' : 'Add a status note'
+              }
+              label={showNoteInput ? '× NOTE' : '+ NOTE'}
+              onPress={() => setShowNoteInput((open) => !open)}
             />
-          )}
-          {isRecipient && favor.status === 'pending' && (
-            <ActionButton
-              size="xs"
-              variant="danger"
-              disabled={busy}
-              label="DECLINE"
-              onPress={() => onUpdateStatus(favor.id, 'declined')}
-            />
-          )}
-          {isRequester && (
+          </View>
+        </View>
+      ) : onRepeat ? (
+        <View style={[styles.actionsWrap, { borderTopColor: palette.borderSubtle }]}>
+          <View style={styles.actions}>
             <ActionButton
               size="xs"
               variant="secondary"
-              disabled={busy}
-              label="CANCEL"
-              onPress={() => onUpdateStatus(favor.id, 'cancelled')}
+              accessibilityLabel={`Repeat ${favor.title}`}
+              label="↻ REPEAT"
+              onPress={() => onRepeat(favor)}
             />
-          )}
-        </View>
-      ) : onRepeat ? (
-        <View style={[styles.actions, { borderTopColor: palette.borderSubtle }]}>
-          <ActionButton
-            size="xs"
-            variant="secondary"
-            accessibilityLabel={`Repeat ${favor.title}`}
-            label="↻ REPEAT"
-            onPress={() => onRepeat(favor)}
-          />
+          </View>
         </View>
       ) : null}
     </View>
@@ -207,12 +307,31 @@ const styles = StyleSheet.create({
   catText: mono(9, '700', 0.5),
   dateText: mono(10, '500'),
   description: { fontSize: 13, lineHeight: 18, paddingLeft: 14 },
+  noteBox: {
+    marginLeft: 14,
+    borderWidth: 1,
+    borderLeftWidth: 2,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    gap: 2,
+  },
+  noteAuthor: mono(9, '800', 0.7),
+  noteBody: { fontSize: 12, lineHeight: 17 },
+  actionsWrap: {
+    paddingTop: 9,
+    marginTop: 2,
+    borderTopWidth: 1,
+    gap: 8,
+  },
+  noteInput: {
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    fontSize: 12,
+  },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 7,
-    paddingTop: 9,
-    marginTop: 2,
-    borderTopWidth: 1,
   },
 });

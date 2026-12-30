@@ -186,10 +186,12 @@ export const useUpdateFavorStatus = () =>
     mutationFn: ({
       favorId,
       status,
+      note,
     }: {
       favorId: string;
       status: UpdatableFavorStatus;
-    }) => updateFavorStatus(favorId, status),
+      note?: string;
+    }) => updateFavorStatus(favorId, status, note),
     onSuccess: (updated) => {
       queryClient.setQueriesData<Favor[]>(
         { queryKey: queryKeys.favorsAll },
