@@ -217,11 +217,15 @@ export const createFavor = async (payload: CreateFavorPayload): Promise<Favor> =
 
 export const updateFavorStatus = async (
   id: string,
-  status: UpdatableFavorStatus
+  status: UpdatableFavorStatus,
+  note?: string
 ): Promise<Favor> =>
   (
     await unwrap(
-      rpc.api.favors[':id'].status.$patch({ param: { id }, json: { status } }),
+      rpc.api.favors[':id'].status.$patch({
+        param: { id },
+        json: note ? { status, note } : { status },
+      }),
       'Failed to update favor'
     )
   ).favor;

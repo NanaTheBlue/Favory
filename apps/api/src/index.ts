@@ -1,4 +1,5 @@
 import { type Context, Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { secureHeaders } from 'hono/secure-headers';
@@ -73,6 +74,18 @@ app.use('/api/*', async (c, next) => {
   c.header('Cache-Control', 'no-store');
   await next();
 });
+
+app.use(
+  '/api/*',
+  bodyLimit({
+    maxSize: 16 * 1024,
+    onError: (c) =>
+      c.json(
+        { error: 'Request payload too large', code: 'PAYLOAD_TOO_LARGE' },
+        413
+      ),
+  })
+);
 
 app.use('*', ipRateLimitMiddleware);
 

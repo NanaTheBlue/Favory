@@ -289,8 +289,8 @@ export function QuestBoard() {
                         updateStatus.isPending &&
                         updateStatus.variables?.favorId === favor.id
                       }
-                      onUpdateStatus={(favorId, status) =>
-                        updateStatus.mutate({ favorId, status })
+                      onUpdateStatus={(favorId, status, note) =>
+                        updateStatus.mutate({ favorId, status, note })
                       }
                       onRepeat={
                         canRepeat

@@ -21,6 +21,8 @@ const SELECT_FAVOR_QUERY = `
     f.category,
     f.status,
     f.due_at,
+    f.status_note,
+    f.status_note_by_id,
     f.idempotency_key,
     f.created_at,
     f.updated_at
@@ -125,16 +127,29 @@ export class FavorRepository {
   async updateStatus(
     id: string,
     expectedStatus: FavorStatus,
-    status: FavorStatus
+    status: FavorStatus,
+    note?: { text: string; byId: string } | null
   ): Promise<Favor | null> {
-    const result = await this.db
-      .prepare(
-        `UPDATE favors
-         SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-         WHERE id = ? AND status = ?`
-      )
-      .bind(status, id, expectedStatus)
-      .run();
+    const result = note
+      ? await this.db
+          .prepare(
+            `UPDATE favors
+             SET status = ?,
+                 status_note = ?,
+                 status_note_by_id = ?,
+                 updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+             WHERE id = ? AND status = ?`
+          )
+          .bind(status, note.text, note.byId, id, expectedStatus)
+          .run()
+      : await this.db
+          .prepare(
+            `UPDATE favors
+             SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+             WHERE id = ? AND status = ?`
+          )
+          .bind(status, id, expectedStatus)
+          .run();
 
     return (result.meta.changes ?? 0) > 0 ? this.findById(id) : null;
   }
