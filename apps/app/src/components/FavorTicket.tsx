@@ -10,6 +10,7 @@ interface FavorTicketProps {
   favor: Favor;
   busy: boolean;
   onUpdateStatus: (favorId: string, status: UpdatableFavorStatus) => void;
+  onRepeat?: (favor: Favor) => void;
 }
 
 function formatDirection(favor: Favor, currentUserId: string): string {
@@ -28,6 +29,7 @@ export function FavorTicket({
   favor,
   busy,
   onUpdateStatus,
+  onRepeat,
 }: FavorTicketProps) {
   const { user } = useAuth();
   const { palette } = useTheme();
@@ -122,7 +124,7 @@ export function FavorTicket({
         </Text>
       )}
 
-      {!isFinal && (
+      {!isFinal ? (
         <View style={[styles.actions, { borderTopColor: palette.borderSubtle }]}>
           {isRecipient && favor.status === 'pending' && (
             <ActionButton
@@ -161,7 +163,17 @@ export function FavorTicket({
             />
           )}
         </View>
-      )}
+      ) : onRepeat ? (
+        <View style={[styles.actions, { borderTopColor: palette.borderSubtle }]}>
+          <ActionButton
+            size="xs"
+            variant="secondary"
+            accessibilityLabel={`Repeat ${favor.title}`}
+            label="↻ REPEAT"
+            onPress={() => onRepeat(favor)}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }

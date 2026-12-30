@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { IS_WEB } from '../services/api';
 import {
@@ -18,6 +19,7 @@ import { RecentActivity } from './RecentActivity';
 type StatusFilter = 'all' | 'pending' | 'accepted' | 'done';
 
 export function QuestBoard() {
+  const { user } = useAuth();
   const { palette } = useTheme();
   const { favors: allFavors, loading } = useFavorsQuery();
   const { partners } = usePartnersQuery();
@@ -270,23 +272,39 @@ export function QuestBoard() {
             </View>
           ) : (
             <View style={[styles.grid, isWideGrid && styles.gridWide]}>
-              {visibleFavors.map((favor) => (
-                <View
-                  key={favor.id}
-                  style={isWideGrid ? styles.gridCellWide : undefined}
-                >
-                  <FavorTicket
-                    favor={favor}
-                    busy={
-                      updateStatus.isPending &&
-                      updateStatus.variables?.favorId === favor.id
-                    }
-                    onUpdateStatus={(favorId, status) =>
-                      updateStatus.mutate({ favorId, status })
-                    }
-                  />
-                </View>
-              ))}
+              {visibleFavors.map((favor) => {
+                const otherPartnerId =
+                  favor.requesterId === user?.id
+                    ? favor.recipientId
+                    : favor.requesterId;
+                const canRepeat = partners.some((p) => p.id === otherPartnerId);
+                return (
+                  <View
+                    key={favor.id}
+                    style={isWideGrid ? styles.gridCellWide : undefined}
+                  >
+                    <FavorTicket
+                      favor={favor}
+                      busy={
+                        updateStatus.isPending &&
+                        updateStatus.variables?.favorId === favor.id
+                      }
+                      onUpdateStatus={(favorId, status) =>
+                        updateStatus.mutate({ favorId, status })
+                      }
+                      onRepeat={
+                        canRepeat
+                          ? (item) =>
+                              router.push({
+                                pathname: '/new',
+                                params: { repeat: item.id },
+                              })
+                          : undefined
+                      }
+                    />
+                  </View>
+                );
+              })}
             </View>
           )}
         </View>
