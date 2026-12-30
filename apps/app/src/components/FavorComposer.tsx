@@ -1,9 +1,14 @@
-import type { FavorCategory, FavorRole } from '@favory/api';
+import type { Favor, FavorCategory, FavorRole } from '@favory/api';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { useCreateFavor, usePartnersQuery } from '../services/queries';
+import {
+  useCreateFavor,
+  useFavorsQuery,
+  usePartnersQuery,
+} from '../services/queries';
 import { getCategoryLabel, mono } from '../theme/palette';
 import {
   DUE_PRESETS,
@@ -29,13 +34,28 @@ const CATEGORIES: readonly FavorCategory[] = [
   'other',
 ];
 
+const MAX_QUICK_REPEATS = 5;
+
+function truncateChipLabel(text: string): string {
+  const upper = text.trim().toUpperCase();
+  return upper.length > 24 ? `${upper.slice(0, 23)}…` : upper;
+}
+
 export function FavorComposer() {
+  const { user } = useAuth();
   const { palette } = useTheme();
   const { partners } = usePartnersQuery();
+  const { favors } = useFavorsQuery();
   const createFavor = useCreateFavor();
-  const { partnerId } = useLocalSearchParams<{ partnerId?: string }>();
+  const { partnerId, repeat } = useLocalSearchParams<{
+    partnerId?: string;
+    repeat?: string;
+  }>();
   const router = useRouter();
+  const currentUserId = user?.id ?? '';
   const paramPartnerId = typeof partnerId === 'string' ? partnerId : '';
+  const repeatId = typeof repeat === 'string' ? repeat : '';
+  const appliedRepeatRef = useRef<string | null>(null);
   const [selectedPartnerId, setSelectedPartnerId] = useState(paramPartnerId);
   const [role, setRole] = useState<FavorRole>('request');
   const [category, setCategory] = useState<FavorCategory>('general');
@@ -45,9 +65,57 @@ export function FavorComposer() {
   const submitting = createFavor.isPending;
   const duePreview = formatDuePreview(duePreset);
 
+  const applyTemplate = useCallback(
+    (source: Favor) => {
+      const otherPartnerId =
+        source.requesterId === currentUserId
+          ? source.recipientId
+          : source.requesterId;
+      setSelectedPartnerId(otherPartnerId);
+      setRole(source.requesterId === currentUserId ? 'request' : 'offer');
+      setCategory(source.category);
+      setTitle(source.title);
+      setDescription(source.description);
+    },
+    [currentUserId]
+  );
+
   useEffect(() => {
     if (paramPartnerId) setSelectedPartnerId(paramPartnerId);
   }, [paramPartnerId]);
+
+  useEffect(() => {
+    if (!repeatId) {
+      appliedRepeatRef.current = null;
+      return;
+    }
+    if (appliedRepeatRef.current === repeatId) return;
+    const match = favors.find((f) => f.id === repeatId);
+    if (!match) return;
+    appliedRepeatRef.current = repeatId;
+    applyTemplate(match);
+  }, [repeatId, favors, applyTemplate]);
+
+  const recentTemplates = useMemo(() => {
+    const pairedIds = new Set(partners.map((p) => p.id));
+    const seen = new Set<string>();
+    const list: Favor[] = [];
+    const ordered = [
+      ...favors.filter((f) => f.status === 'completed'),
+      ...favors.filter((f) => f.status !== 'completed'),
+    ];
+    for (const favor of ordered) {
+      const otherId =
+        favor.requesterId === currentUserId ? favor.recipientId : favor.requesterId;
+      if (!pairedIds.has(otherId)) continue;
+      const key = favor.title.trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      list.push(favor);
+      if (list.length >= MAX_QUICK_REPEATS) break;
+    }
+    return list;
+  }, [favors, partners, currentUserId]);
 
   if (partners.length === 0) {
     return (
@@ -87,6 +155,7 @@ export function FavorComposer() {
           setDescription('');
           setCategory('general');
           setDuePreset('none');
+          appliedRepeatRef.current = null;
           router.push('/');
         },
       }
@@ -101,6 +170,28 @@ export function FavorComposer() {
         dotColor={role === 'offer' ? palette.green : palette.accent}
       >
         <FormContainer onSubmit={handleSubmit} gap={14}>
+          {recentTemplates.length > 0 && (
+            <View style={styles.field}>
+              <Text style={[styles.label, { color: palette.textMuted }]}>
+                QUICK REPEAT
+              </Text>
+              <View role="group" aria-label="Quick repeat recent quest" style={styles.chips}>
+                {recentTemplates.map((item) => (
+                  <Chip
+                    key={item.id}
+                    label={`↻ ${truncateChipLabel(item.title)}`}
+                    tone="accent"
+                    selected={
+                      title.trim().toLowerCase() === item.title.trim().toLowerCase()
+                    }
+                    disabled={submitting}
+                    onPress={() => applyTemplate(item)}
+                  />
+                ))}
+              </View>
+            </View>
+          )}
+
           <View
             role="group"
             aria-label="Quest direction"
