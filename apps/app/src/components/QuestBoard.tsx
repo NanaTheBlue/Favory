@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
@@ -12,6 +12,7 @@ import {
   useWorkspaceSync,
 } from '../services/queries';
 import { mono } from '../theme/palette';
+import { computeCoopStats } from '../utils/coop-stats';
 import { FavorTicket } from './FavorTicket';
 import { ActionButton, Chip, NoPartnerPanel, Panel, StatusDot } from './Panel';
 import {
@@ -56,6 +57,7 @@ export function QuestBoard() {
   const waitingCount = favors.filter((f) => f.status === 'pending').length;
   const activeCount = favors.filter((f) => f.status === 'accepted').length;
   const doneCount = favors.filter((f) => f.status === 'completed').length;
+  const coopStats = useMemo(() => computeCoopStats(favors), [favors]);
 
   const visibleFavors = favors.filter((f) => {
     if (selectedDay && getFavorActivityDayKey(f) !== selectedDay.key) {
@@ -108,15 +110,64 @@ export function QuestBoard() {
           ]}
         >
           <View style={[styles.heroLeft, !isDesktop && styles.heroLeftMobile]}>
-            <View style={styles.liveRow}>
-              <StatusDot
-                color={partners.length > 0 ? palette.green : palette.amber}
-              />
-              <Text style={[styles.liveText, { color: palette.textMuted }]}>
-                {partners.length > 0
-                  ? `LIVE · ${partners.length} LINKED ${partners.length === 1 ? 'PARTNER' : 'PARTNERS'}`
-                  : 'READY · NO PARTNER LINKED YET'}
-              </Text>
+            <View style={styles.heroTopRow}>
+              <View style={styles.liveRow}>
+                <StatusDot
+                  color={partners.length > 0 ? palette.green : palette.amber}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={[styles.liveText, { color: palette.textMuted }]}
+                >
+                  {partners.length > 0
+                    ? `LIVE · ${partners.length} LINKED ${partners.length === 1 ? 'PARTNER' : 'PARTNERS'}`
+                    : 'READY · NO PARTNER LINKED YET'}
+                </Text>
+              </View>
+
+              <View
+                accessible
+                accessibilityLabel={
+                  coopStats.streakWeeks === 0
+                    ? 'No active weekly co-op streak yet'
+                    : coopStats.litThisWeek
+                      ? `${coopStats.streakWeeks} week co-op streak, active this week`
+                      : `${coopStats.streakWeeks} week co-op streak, complete a quest this week to keep it lit`
+                }
+                style={[
+                  styles.streakPill,
+                  {
+                    backgroundColor: coopStats.litThisWeek
+                      ? palette.amberSoft
+                      : palette.surfaceInset,
+                    borderColor:
+                      coopStats.streakWeeks > 0
+                        ? palette.amberBorder
+                        : palette.border,
+                    opacity:
+                      coopStats.litThisWeek
+                        ? 1
+                        : coopStats.streakWeeks > 0
+                          ? 0.78
+                          : 0.55,
+                  },
+                ]}
+              >
+                <Text style={styles.streakFlame}>🔥</Text>
+                <Text
+                  style={[
+                    styles.streakCount,
+                    {
+                      color:
+                        coopStats.streakWeeks > 0
+                          ? palette.amber
+                          : palette.textMuted,
+                    },
+                  ]}
+                >
+                  {`${coopStats.streakWeeks}W`}
+                </Text>
+              </View>
             </View>
 
             <Text
@@ -165,6 +216,11 @@ export function QuestBoard() {
               { num: waitingCount, label: 'WAITING', color: palette.amber },
               { num: activeCount, label: 'ACTIVE', color: palette.green },
               { num: doneCount, label: 'DONE', color: palette.textSecondary },
+              {
+                num: `${coopStats.asks}/${coopStats.offers}`,
+                label: 'ASK/OFFER',
+                color: palette.accent,
+              },
             ].map((stat) => (
               <View key={stat.label} style={styles.statBlock}>
                 <Text
@@ -370,8 +426,25 @@ const styles = StyleSheet.create({
   activityCardDesktop: { flex: 1 },
   heroLeft: { gap: 10 },
   heroLeftMobile: { gap: 6 },
-  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  liveText: mono(10, '700', 1),
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  liveRow: { flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 1 },
+  liveText: mono(10, '700', 1, { flexShrink: 1 }),
+  streakPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    flexShrink: 0,
+  },
+  streakFlame: { fontSize: 11, lineHeight: 14 },
+  streakCount: mono(10, '800', 0.6),
   heroHeadline: mono(20, '900', 0.9),
   heroHeadlineMobile: { fontSize: 17 },
   heroActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
@@ -380,9 +453,9 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     paddingTop: 12,
     justifyContent: 'space-around',
-    gap: 18,
+    gap: 12,
   },
-  statsRowMobile: { paddingTop: 8 },
+  statsRowMobile: { paddingTop: 8, gap: 8 },
   statBlock: { alignItems: 'center', gap: 2 },
   statNum: mono(18, '900'),
   statNumMobile: { fontSize: 15 },
