@@ -144,8 +144,10 @@ app.onError((err, c) => {
 
 export type {
   AuthSession,
+  ForgotPasswordInput,
   LoginInput,
   RegisterInput,
+  ResetPasswordInput,
   UpdateProfileInput,
   User,
 } from './types/auth';

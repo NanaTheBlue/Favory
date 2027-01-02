@@ -1,4 +1,8 @@
-import { ConflictError, UnauthorizedError } from '../errors/app-error';
+import {
+  BadRequestError,
+  ConflictError,
+  UnauthorizedError,
+} from '../errors/app-error';
 import type { PushTokenRepository } from '../repositories/push-token.repository';
 import type { UserRepository } from '../repositories/user.repository';
 import {
@@ -10,11 +14,16 @@ import {
 } from '../types/auth';
 import type { Bindings } from '../types/env';
 import {
+  generateResetToken,
   hashPassword,
+  sha256Base64Url,
   signAccessToken,
   verifyDummyPassword,
   verifyPassword,
 } from '../utils/crypto';
+import { sendPasswordResetEmail } from './email.service';
+
+const RESET_TOKEN_TTL_MS = 1000 * 60 * 30; // 30 minutes
 
 function deriveFallbackDisplayName(email: string): string {
   const localPart = email.split('@')[0] ?? '';
@@ -100,5 +109,41 @@ export class AuthService {
       throw new UnauthorizedError('Account not found', 'USER_NOT_FOUND');
     }
     return mapUserRow(updated);
+  }
+
+  async requestPasswordReset(email: string, env: Bindings): Promise<void> {
+    const user = await this.userRepo.findByEmail(email.trim().toLowerCase());
+    if (!user) return;
+
+    const nowMs = Date.now();
+    const rawToken = generateResetToken();
+    await this.userRepo.replacePasswordResetToken(
+      user.id,
+      await sha256Base64Url(rawToken),
+      new Date(nowMs + RESET_TOKEN_TTL_MS).toISOString(),
+      new Date(nowMs).toISOString()
+    );
+    await sendPasswordResetEmail(env, user.email, rawToken);
+  }
+
+  async resetPassword(rawToken: string, newPassword: string): Promise<void> {
+    const userId = await this.userRepo.claimPasswordResetToken(
+      await sha256Base64Url(rawToken.trim()),
+      new Date().toISOString()
+    );
+    const updated =
+      userId &&
+      (await this.userRepo.updatePassword(userId, await hashPassword(newPassword)));
+    if (!updated) {
+      throw new BadRequestError(
+        'This reset link is invalid or has expired. Request a new one.',
+        'INVALID_RESET_TOKEN'
+      );
+    }
+
+    await this.userRepo.deletePasswordResetTokens(userId);
+    if (this.pushTokenRepo) {
+      await this.pushTokenRepo.deleteAllForUser(userId);
+    }
   }
 }

@@ -27,6 +27,7 @@ export interface AuthContextValue {
   register: (input: RegisterInput) => Promise<boolean>;
   login: (input: LoginInput) => Promise<boolean>;
   logout: () => Promise<void>;
+  clearSession: () => void;
   updateDisplayName: (displayName: string) => Promise<boolean>;
   clearError: () => void;
 }
@@ -42,14 +43,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setUnauthorizedListener(() => {
-      if (!IS_WEB) void clearAuthToken();
-      setUser((prev) => (prev ? null : prev));
-      setError(null);
-    });
-    return () => setUnauthorizedListener(null);
+  const clearSession = useCallback(() => {
+    if (!IS_WEB) void clearAuthToken();
+    setUser((prev) => (prev ? null : prev));
+    setError(null);
   }, []);
+
+  useEffect(() => {
+    setUnauthorizedListener(clearSession);
+    return () => setUnauthorizedListener(null);
+  }, [clearSession]);
 
   useEffect(() => {
     let cancelled = false;
@@ -132,10 +135,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       login,
       logout,
+      clearSession,
       updateDisplayName,
       clearError,
     }),
-    [user, initializing, submitting, error, register, login, logout, updateDisplayName, clearError]
+    [
+      user, initializing, submitting, error, register, login, logout,
+      clearSession, updateDisplayName, clearError,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

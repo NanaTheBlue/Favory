@@ -9,6 +9,8 @@ import {
 import { PushTokenRepository } from '../repositories/push-token.repository';
 import { UserRepository } from '../repositories/user.repository';
 import { AuthService } from '../services/auth.service';
+import { assertPasswordResetEmailConfigured } from '../services/email.service';
+import { scheduleBackgroundTask } from '../services/push.service';
 import type { AuthSession } from '../types/auth';
 import type { AppEnv, D1DatabaseBinding } from '../types/env';
 import { isValidCookieMutationOrigin } from '../utils/origin';
@@ -49,6 +51,23 @@ const updateProfileSchema = z.object({
 const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'Password is required').max(128),
+});
+
+const forgotPasswordSchema = z.object({
+  email: emailSchema,
+});
+
+const resetPasswordSchema = z.object({
+  token: z
+    .string()
+    .trim()
+    .min(20, 'Invalid or expired reset link')
+    .max(128, 'Invalid or expired reset link')
+    .regex(/^[A-Za-z0-9_-]+$/, 'Invalid or expired reset link'),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .max(128, 'Password cannot exceed 128 characters'),
 });
 
 function createAuthService(db: D1DatabaseBinding): AuthService {
@@ -96,6 +115,35 @@ export const authRoutes = new Hono<AppEnv>()
       await enforceAuthEmailRateLimit(c, payload.email);
       const session = await createAuthService(c.env.DB).login(payload, c.env);
       return issueSessionResponse(c, session, 200);
+    }
+  )
+  .post(
+    '/forgot-password',
+    authRateLimitMiddleware,
+    validate('json', forgotPasswordSchema),
+    async (c) => {
+      const { email } = c.req.valid('json');
+      await enforceAuthEmailRateLimit(c, email);
+      assertPasswordResetEmailConfigured(c.env);
+      scheduleBackgroundTask(
+        c,
+        createAuthService(c.env.DB).requestPasswordReset(email, c.env)
+      );
+      return c.json({
+        ok: true,
+        message: 'If an account exists for that email, a reset link has been sent.',
+      });
+    }
+  )
+  .post(
+    '/reset-password',
+    authRateLimitMiddleware,
+    validate('json', resetPasswordSchema),
+    async (c) => {
+      const { token, password } = c.req.valid('json');
+      await createAuthService(c.env.DB).resetPassword(token, password);
+      clearSessionCookie(c);
+      return c.json({ ok: true });
     }
   )
   .post('/logout', async (c) => {
