@@ -109,6 +109,18 @@ export function generateInviteCode(): string {
   return toBase64Url(crypto.getRandomValues(new Uint8Array(16)));
 }
 
+export function generateResetToken(): string {
+  return toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+export async function sha256Base64Url(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(value)
+  );
+  return toBase64Url(new Uint8Array(digest));
+}
+
 export async function signAccessToken(
   user: { id: string; email: string; tokenVersion: number },
   env: Bindings

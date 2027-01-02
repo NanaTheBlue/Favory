@@ -71,6 +71,21 @@ export class UserRepository {
       .first<UserRow>();
   }
 
+  async updatePassword(id: string, passwordHash: string): Promise<boolean> {
+    const result = await this.db
+      .prepare(
+        `UPDATE users
+         SET password_hash = ?,
+             token_version = token_version + 1,
+             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         WHERE id = ?`
+      )
+      .bind(passwordHash, id)
+      .run();
+
+    return (result.meta.changes ?? 0) > 0;
+  }
+
   async incrementTokenVersion(id: string): Promise<void> {
     await this.db
       .prepare(
@@ -80,6 +95,77 @@ export class UserRepository {
          WHERE id = ?`
       )
       .bind(id)
+      .run();
+  }
+
+  async replacePasswordResetToken(
+    userId: string,
+    tokenHash: string,
+    expiresAt: string,
+    nowIso: string,
+    cooldownSinceIso: string
+  ): Promise<boolean> {
+    const recent = await this.db
+      .prepare(
+        `SELECT 1 AS ok FROM password_reset_tokens
+         WHERE user_id = ? AND used_at IS NULL AND created_at > ?
+         LIMIT 1`
+      )
+      .bind(userId, cooldownSinceIso)
+      .first<{ ok: number }>();
+    if (recent?.ok === 1) return false;
+
+    await this.db
+      .prepare(
+        `DELETE FROM password_reset_tokens
+         WHERE user_id = ? AND (used_at IS NULL OR expires_at <= ?)`
+      )
+      .bind(userId, nowIso)
+      .run();
+
+    const result = await this.db
+      .prepare(
+        `INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at)
+         SELECT ?, ?, ?, ?
+         WHERE NOT EXISTS (
+           SELECT 1 FROM password_reset_tokens
+           WHERE user_id = ? AND used_at IS NULL AND created_at > ?
+         )`
+      )
+      .bind(
+        crypto.randomUUID(),
+        userId,
+        tokenHash,
+        expiresAt,
+        userId,
+        cooldownSinceIso
+      )
+      .run();
+
+    return (result.meta.changes ?? 0) > 0;
+  }
+
+  async claimPasswordResetToken(
+    tokenHash: string,
+    nowIso: string
+  ): Promise<string | null> {
+    const row = await this.db
+      .prepare(
+        `UPDATE password_reset_tokens
+         SET used_at = ?
+         WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?
+         RETURNING user_id`
+      )
+      .bind(nowIso, tokenHash, nowIso)
+      .first<{ user_id: string }>();
+
+    return row?.user_id ?? null;
+  }
+
+  async deletePasswordResetTokens(userId: string): Promise<void> {
+    await this.db
+      .prepare('DELETE FROM password_reset_tokens WHERE user_id = ?')
+      .bind(userId)
       .run();
   }
 }

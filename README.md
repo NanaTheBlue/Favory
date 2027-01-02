@@ -17,7 +17,8 @@ Live at **[partnerquest.app](https://partnerquest.app)** — full-stack TypeScri
 │   │   │   ├── 0005_security_hardening.sql
 │   │   │   ├── 0006_push_tokens.sql
 │   │   │   ├── 0007_onboarding.sql
-│   │   │   └── 0008_status_note.sql
+│   │   │   ├── 0008_status_note.sql
+│   │   │   └── 0009_password_resets.sql
 │   │   ├── src/
 │   │   │   ├── errors/app-error.ts      # Typed domain/HTTP errors
 │   │   │   ├── middleware/
@@ -35,7 +36,7 @@ Live at **[partnerquest.app](https://partnerquest.app)** — full-stack TypeScri
 │       │   ├── _headers                 # Anti-clickjacking & CSP headers for Cloudflare Pages
 │       │   └── _redirects               # SPA fallback for Cloudflare Pages
 │       ├── src/
-│       │   ├── app/                     # Expo Router screens (_layout, (auth)/login, onboarding, (app)/{index,new,partners,settings}, invite/[code], +not-found)
+│       │   ├── app/                     # Expo Router screens (_layout, (auth)/login, reset-password, onboarding, (app)/{index,new,partners,settings}, invite/[code], +not-found)
 │       │   ├── components/              # AppShell, HeaderBar, AuthView, DisplayNameOnboarding, Panel, QuestBoard, RecentActivity, FavorTicket, FavorComposer, PartnersView, SettingsView, InviteAlert, LiveStatusOverlay
 │       │   ├── context/                 # AuthContext, ThemeContext, WorkspaceContext
 │       │   ├── hooks/                   # useInviteLink, usePushNotifications
@@ -53,6 +54,8 @@ Live at **[partnerquest.app](https://partnerquest.app)** — full-stack TypeScri
 
 - `POST /api/auth/register` — Register with `{ email, password }` (optional `displayName`; PBKDF2-SHA256 `100,000` iterations; sets `HttpOnly` cookie on web, or returns `{ user, token }` when native clients send `X-Auth-Transport: bearer` without an `Origin` header)
 - `POST /api/auth/login` — Sign in with `{ email, password }` (constant-time dummy hash on unknown emails; per-IP and per-email rate limited)
+- `POST /api/auth/forgot-password` — Request a 30-minute single-use password reset link via Resend (`RESEND_API_KEY`; SHA-256 hashed in D1, constant `200` response to prevent email enumeration)
+- `POST /api/auth/reset-password` — Reset password with `{ token, password }`, atomically claiming the token, incrementing `users.token_version`, and clearing FCM push tokens
 - `POST /api/auth/logout` — Revokes active JWTs server-side by incrementing `users.token_version`, removes stored FCM push tokens for the user, and clears the browser cookie
 - `GET /api/auth/me` / `PATCH /api/auth/me` — Fetch current authenticated user or update `displayName` (completes post-signup onboarding)
 - `POST /api/invites` — Create a 7-day single-use partner invite code (`/invite/<code>` and `/?invite=<code>`, atomically capped at 3 active invites)

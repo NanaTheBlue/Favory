@@ -7,3 +7,9 @@ JWT_SECRET=replace-with-local-dev-secret-at-least-32-chars
 # Optional: Firebase service account JSON for Android FCM push notifications
 # (in production, set via `wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON`)
 # FIREBASE_SERVICE_ACCOUNT_JSON={"type":"service_account","project_id":"...","client_email":"...","private_key":"-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"}
+
+# Optional: Resend API key for password reset emails
+# (when unset locally, reset links are printed to the wrangler console;
+# in production, set via `wrangler secret put RESEND_API_KEY`)
+# RESEND_API_KEY=re_...
+# EMAIL_FROM=PartnerQuest <noreply@partnerquest.app>

@@ -2,6 +2,7 @@ import type {
   AddFavorCommand,
   AppType,
   Favor,
+  ForgotPasswordInput,
   InvitePreview,
   LoginInput,
   Partner,
@@ -9,6 +10,7 @@ import type {
   PartnersOverview,
   PushPlatform,
   RegisterInput,
+  ResetPasswordInput,
   UpdatableFavorStatus,
   UpdateProfileInput,
   User,
@@ -153,6 +155,25 @@ export const loginAccount = (input: LoginInput): Promise<User> =>
       true
     )
   );
+
+export const requestPasswordReset = async (
+  input: ForgotPasswordInput
+): Promise<string> =>
+  (
+    await unwrap(
+      rpc.api.auth['forgot-password'].$post({ json: input }),
+      'Could not send password reset email',
+      true
+    )
+  ).message;
+
+export const resetPassword = async (input: ResetPasswordInput): Promise<void> => {
+  await unwrap(
+    rpc.api.auth['reset-password'].$post({ json: input }),
+    'Could not reset password',
+    true
+  );
+};
 
 export async function logoutAccount(): Promise<void> {
   if (IS_WEB) {

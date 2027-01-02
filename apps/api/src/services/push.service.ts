@@ -169,7 +169,7 @@ export function scheduleBackgroundTask(
   task: Promise<void>
 ): void {
   const safeTask = task.catch((err) => {
-    console.error('Background push notification failed:', err);
+    console.error('Background task failed:', err);
   });
   try {
     c.executionCtx.waitUntil(safeTask);
