@@ -14,7 +14,11 @@ import {
 import { mono } from '../theme/palette';
 import { FavorTicket } from './FavorTicket';
 import { ActionButton, Chip, NoPartnerPanel, Panel, StatusDot } from './Panel';
-import { RecentActivity } from './RecentActivity';
+import {
+  getFavorActivityDayKey,
+  RecentActivity,
+  type SelectedActivityDay,
+} from './RecentActivity';
 
 type StatusFilter = 'all' | 'pending' | 'accepted' | 'done';
 
@@ -32,6 +36,12 @@ export function QuestBoard() {
   const isDesktop = width >= 900;
   const isWideGrid = width >= 1080;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [selectedDay, setSelectedDay] = useState<SelectedActivityDay | null>(null);
+
+  function handleSelectDay(day: SelectedActivityDay | null) {
+    setSelectedDay(day);
+    if (day) setStatusFilter('all');
+  }
 
   const rawPartnerId = typeof partnerId === 'string' ? partnerId : '';
   const filterPartnerId = partners.some((p) => p.id === rawPartnerId)
@@ -48,6 +58,9 @@ export function QuestBoard() {
   const doneCount = favors.filter((f) => f.status === 'completed').length;
 
   const visibleFavors = favors.filter((f) => {
+    if (selectedDay && getFavorActivityDayKey(f) !== selectedDay.key) {
+      return false;
+    }
     if (statusFilter === 'pending') return f.status === 'pending';
     if (statusFilter === 'accepted') return f.status === 'accepted';
     if (statusFilter === 'done') {
@@ -180,6 +193,8 @@ export function QuestBoard() {
           >
             <RecentActivity
               favors={favors}
+              selectedDayKey={selectedDay?.key ?? null}
+              onSelectDay={handleSelectDay}
               style={styles.activityCardDesktop}
             />
           </View>
@@ -217,6 +232,14 @@ export function QuestBoard() {
                   onPress={() => setStatusFilter(tab.key)}
                 />
               ))}
+              {selectedDay && (
+                <Chip
+                  label={`${selectedDay.label} ×`}
+                  tone="amber"
+                  selected
+                  onPress={() => setSelectedDay(null)}
+                />
+              )}
             </View>
 
             {partners.length > 1 && (
@@ -262,12 +285,18 @@ export function QuestBoard() {
               ]}
             >
               <Text style={[styles.emptyTitle, { color: palette.textSecondary }]}>
-                {favors.length === 0 ? 'NO QUESTS YET' : 'NO MATCHING QUESTS'}
+                {selectedDay
+                  ? `NO QUESTS ON ${selectedDay.label}`
+                  : favors.length === 0
+                    ? 'NO QUESTS YET'
+                    : 'NO MATCHING QUESTS'}
               </Text>
               <Text style={[styles.emptyCopy, { color: palette.textMuted }]}>
-                {favors.length === 0
-                  ? 'Post a quest request or offer something nice for your partner.'
-                  : 'Try switching the status filter above.'}
+                {selectedDay
+                  ? 'Tap the date chip above or the heatmap square to show all days.'
+                  : favors.length === 0
+                    ? 'Post a quest request or offer something nice for your partner.'
+                    : 'Try switching the status filter above.'}
               </Text>
             </View>
           ) : (
@@ -313,6 +342,8 @@ export function QuestBoard() {
       {!isDesktop && (
         <RecentActivity
           favors={favors}
+          selectedDayKey={selectedDay?.key ?? null}
+          onSelectDay={handleSelectDay}
           compact
           maxHeight={mobileActivityMaxHeight}
         />

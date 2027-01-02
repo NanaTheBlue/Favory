@@ -46,11 +46,26 @@ interface MonthMarker {
   label: string;
 }
 
+export interface SelectedActivityDay {
+  key: string;
+  label: string;
+}
+
 interface RecentActivityProps {
   favors: Favor[];
+  selectedDayKey?: string | null;
+  onSelectDay?: (day: SelectedActivityDay | null) => void;
   compact?: boolean;
   maxHeight?: number;
   style?: StyleProp<ViewStyle>;
+}
+
+export function getFavorActivityDayKey(favor: Favor): string | null {
+  if (favor.status === 'declined' || favor.status === 'cancelled') return null;
+  const date = parseISO(
+    favor.status === 'completed' ? favor.updatedAt : favor.createdAt
+  );
+  return isValid(date) ? format(date, 'yyyy-MM-dd') : null;
 }
 
 function countToLevel(count: number): 0 | 1 | 2 | 3 {
@@ -62,14 +77,20 @@ function countToLevel(count: number): 0 | 1 | 2 | 3 {
 
 export function RecentActivity({
   favors,
+  selectedDayKey,
+  onSelectDay,
   compact = false,
   maxHeight,
   style,
 }: RecentActivityProps) {
   const { palette } = useTheme();
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [internalSelectedKey, setInternalSelectedKey] = useState<string | null>(
+    null
+  );
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [trackWidth, setTrackWidth] = useState(0);
+  const selectedKey =
+    selectedDayKey !== undefined ? selectedDayKey : internalSelectedKey;
 
   function handleTrackLayout(event: LayoutChangeEvent) {
     const nextWidth = Math.floor(event.nativeEvent.layout.width);
@@ -82,12 +103,8 @@ export function RecentActivity({
     const countsByDay = new Map<string, number>();
 
     for (const favor of favors) {
-      if (favor.status === 'declined' || favor.status === 'cancelled') continue;
-      const date = parseISO(
-        favor.status === 'completed' ? favor.updatedAt : favor.createdAt
-      );
-      if (!isValid(date)) continue;
-      const key = format(date, 'yyyy-MM-dd');
+      const key = getFavorActivityDayKey(favor);
+      if (!key) continue;
       countsByDay.set(key, (countsByDay.get(key) ?? 0) + 1);
     }
 
@@ -284,7 +301,8 @@ export function RecentActivity({
                 {columns.map((col, weekIdx) => (
                   <View key={weekIdx} style={{ gap: cellGap }}>
                     {col.map((cell) => {
-                      const isFocused = activeKey === cell.key;
+                      const isSelected = selectedKey === cell.key;
+                      const isHovered = hoveredKey === cell.key;
                       const ariaText = cell.isFuture
                         ? `${cell.label}: upcoming`
                         : `${cell.label}: ${cell.count} ${cell.count === 1 ? 'quest' : 'quests'}`;
@@ -292,6 +310,7 @@ export function RecentActivity({
                         <Pressable
                           key={cell.key}
                           role="button"
+                          aria-pressed={isSelected}
                           disabled={cell.isFuture}
                           aria-label={ariaText}
                           onHoverIn={() => {
@@ -304,9 +323,11 @@ export function RecentActivity({
                           }}
                           onPress={() => {
                             if (cell.isFuture) return;
-                            setSelectedKey((prev) =>
-                              prev === cell.key ? null : cell.key
-                            );
+                            const next = isSelected
+                              ? null
+                              : { key: cell.key, label: cell.label };
+                            if (onSelectDay) onSelectDay(next);
+                            else setInternalSelectedKey(next?.key ?? null);
                           }}
                           style={[
                             styles.cell,
@@ -316,9 +337,11 @@ export function RecentActivity({
                               borderRadius: cellRadius,
                               backgroundColor: HEAT_LEVELS[cell.level],
                               opacity: cell.isFuture ? 0.35 : 1,
-                              borderColor: isFocused
-                                ? palette.text
-                                : 'transparent',
+                              borderColor: isSelected
+                                ? palette.accent
+                                : isHovered
+                                  ? palette.text
+                                  : 'transparent',
                             },
                           ]}
                         />
