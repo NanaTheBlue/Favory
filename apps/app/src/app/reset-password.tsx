@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { type ComponentRef, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, type TextInput, View } from 'react-native';
 import { AppShell } from '../components/AppShell';
 import {
@@ -22,7 +22,17 @@ export default function ResetPasswordScreen() {
   const { palette } = useTheme();
   const { token } = useLocalSearchParams<{ token?: string | string[] }>();
   const router = useRouter();
-  const rawToken = (Array.isArray(token) ? token[0] : token)?.trim() ?? '';
+  const paramToken = (Array.isArray(token) ? token[0] : token)?.trim() ?? '';
+  const [rawToken, setRawToken] = useState(paramToken);
+
+  useEffect(() => {
+    if (paramToken) setRawToken(paramToken);
+    if (!IS_WEB || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('token')) return;
+    url.searchParams.delete('token');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [paramToken]);
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');

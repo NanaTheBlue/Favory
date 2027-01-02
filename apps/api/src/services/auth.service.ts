@@ -24,6 +24,7 @@ import {
 import { sendPasswordResetEmail } from './email.service';
 
 const RESET_TOKEN_TTL_MS = 1000 * 60 * 30; // 30 minutes
+const RESET_COOLDOWN_MS = 1000 * 60; // 1 reset email per minute per account
 
 function deriveFallbackDisplayName(email: string): string {
   const localPart = email.split('@')[0] ?? '';
@@ -117,12 +118,14 @@ export class AuthService {
 
     const nowMs = Date.now();
     const rawToken = generateResetToken();
-    await this.userRepo.replacePasswordResetToken(
+    const created = await this.userRepo.replacePasswordResetToken(
       user.id,
       await sha256Base64Url(rawToken),
       new Date(nowMs + RESET_TOKEN_TTL_MS).toISOString(),
-      new Date(nowMs).toISOString()
+      new Date(nowMs).toISOString(),
+      new Date(nowMs - RESET_COOLDOWN_MS).toISOString()
     );
+    if (!created) return;
     await sendPasswordResetEmail(env, user.email, rawToken);
   }
 

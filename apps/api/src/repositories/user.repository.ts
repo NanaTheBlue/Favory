@@ -102,8 +102,19 @@ export class UserRepository {
     userId: string,
     tokenHash: string,
     expiresAt: string,
-    nowIso: string
-  ): Promise<void> {
+    nowIso: string,
+    cooldownSinceIso: string
+  ): Promise<boolean> {
+    const recent = await this.db
+      .prepare(
+        `SELECT 1 AS ok FROM password_reset_tokens
+         WHERE user_id = ? AND used_at IS NULL AND created_at > ?
+         LIMIT 1`
+      )
+      .bind(userId, cooldownSinceIso)
+      .first<{ ok: number }>();
+    if (recent?.ok === 1) return false;
+
     await this.db
       .prepare(
         `DELETE FROM password_reset_tokens
@@ -112,13 +123,26 @@ export class UserRepository {
       .bind(userId, nowIso)
       .run();
 
-    await this.db
+    const result = await this.db
       .prepare(
         `INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at)
-         VALUES (?, ?, ?, ?)`
+         SELECT ?, ?, ?, ?
+         WHERE NOT EXISTS (
+           SELECT 1 FROM password_reset_tokens
+           WHERE user_id = ? AND used_at IS NULL AND created_at > ?
+         )`
       )
-      .bind(crypto.randomUUID(), userId, tokenHash, expiresAt)
+      .bind(
+        crypto.randomUUID(),
+        userId,
+        tokenHash,
+        expiresAt,
+        userId,
+        cooldownSinceIso
+      )
       .run();
+
+    return (result.meta.changes ?? 0) > 0;
   }
 
   async claimPasswordResetToken(
